@@ -1,0 +1,370 @@
+import { Container, Filter, Graphics, Sprite, Texture } from 'pixi.js';
+import { AlphaMask, alphaMaskFor } from './alphaMask';
+import { getEffectiveSanityTier } from './engine';
+import {
+  createCharacterGIFilter,
+  createGroundedShadowFilter,
+  setGroundedShadowAlpha,
+  updateCharacterGIFilter
+} from './shaders';
+import { AbilityKind, Combatant, SanityTier } from './types';
+import { StylisedVFXTextures } from './vfxTextures';
+
+export interface VFXSpriteParticle {
+  sprite: Sprite;
+  vx: number;
+  vy: number;
+  vRot: number;
+  scaleStart: number;
+  scaleEnd: number;
+  alphaStart: number;
+  life: number;
+  maxLife: number;
+  orientToVelocity?: boolean;
+}
+
+const TORCH_LIGHT_X = 360;
+
+export class CombatantActor {
+  readonly id: string;
+  readonly isHero: boolean;
+  readonly isBoss: boolean;
+  readonly baseHeight: number;
+  readonly root = new Container();
+
+  // 2.5D Grounded Lighting & Shadow stack (zero glowing rim borders!)
+  readonly shadowSprite: Sprite;
+  readonly shadowFilter: Filter;
+  readonly contactAO: Graphics;
+  readonly floorBounceSprite: Sprite;
+  readonly sprite: Sprite;
+  readonly giFilter: Filter;
+  readonly sanityHalo = new Graphics();
+
+  readonly baseSpriteScale: number;
+  /** Opacity map of the artwork (hit-testing and health-bar placement). */
+  mask: AlphaMask | null = null;
+
+  targetX = 0;
+  targetY = 0;
+  targetScale = 1;
+  currentScale = 1;
+
+  lungeX = 0;
+  recoilX = 0;
+  hitFlash = 0;
+  supportFlash = 0;
+  private baseTint = 0xffffff;
+  private currentDepth = 0;
+  private targetDepth = 0;
+  private currentSpotlight = 0;
+  private targetSpotlight = 0;
+  private focusTintHex = 0xf4e3b8;
+  private currentTorch = 0.84;
+
+  isDead = false;
+  isForeground = false;
+  isHovered = false;
+  readyKind: AbilityKind | null = null;
+  readyAccent = 0xebd18b;
+  sanityValue = 100;
+  sanityTier: SanityTier = 'lucid';
+
+  isTargeted = false;
+  isPrimaryTarget = false;
+  isActive = false;
+  recessed = false;
+  private wispTimer = 0;
+  private readyMoteTimer = 0;
+  private holdTimer: number | null = null;
+
+  constructor(
+    unit: Combatant,
+    tex: Texture,
+    vfxTex: StylisedVFXTextures,
+    onTap: (id: string) => void,
+    onHoldInspect: (id: string) => void,
+    onHoverChange: (id: string, hovered: boolean) => void,
+    onHoldEnd: (id: string) => void = () => {}
+  ) {
+    this.id = unit.id;
+    this.isHero = unit.isHero;
+    this.isBoss = unit.isBoss;
+    this.baseHeight = unit.baseHeight;
+    this.baseSpriteScale = unit.baseHeight / Math.max(1, tex.height);
+
+    // 1. Directional Projected Cast Shadow with Retina Umbra->Penumbra shader
+    this.shadowSprite = new Sprite(tex);
+    this.shadowSprite.anchor.set(0.5, 1.0);
+    this.shadowSprite.scale.set(this.baseSpriteScale, -this.baseSpriteScale * 0.22);
+    this.shadowSprite.y = 0;
+    this.shadowFilter = createGroundedShadowFilter(0.7);
+    this.shadowSprite.filters = [this.shadowFilter];
+    this.root.addChild(this.shadowSprite);
+
+    // 2. Crisp Two-Tier Contact Ambient Occlusion directly under soles
+    const aoW = unit.isBoss ? 128 : 74;
+    this.contactAO = new Graphics();
+    this.contactAO
+      .ellipse(0, 0, aoW * 0.56, 7.5)
+      .fill({ color: 0x030308, alpha: 0.36 })
+      .ellipse(0, 0, aoW * 0.42, 3.8)
+      .fill({ color: 0x020205, alpha: 0.78 });
+    this.root.addChild(this.contactAO);
+
+    // 3. Warm stone floor-bounce GI glow beneath feet
+    this.floorBounceSprite = new Sprite(vfxTex.floorBounce);
+    this.floorBounceSprite.anchor.set(0.5);
+    this.floorBounceSprite.width = unit.isBoss ? 220 : 145;
+    this.floorBounceSprite.height = 34;
+    this.floorBounceSprite.y = 2;
+    this.floorBounceSprite.blendMode = 'add';
+    this.floorBounceSprite.alpha = 0;
+    this.root.addChild(this.floorBounceSprite);
+
+    // 4. Diegetic Sanity Halo behind head (Afflicted or Virtuous)
+    this.sanityHalo.y = -unit.baseHeight * 0.78;
+    this.sanityHalo.visible = false;
+    this.root.addChild(this.sanityHalo);
+
+    // 5. Main Character Sprite — 100% grounded at y = 0, Retina 2.5D GI shader (NO glowing rim borders!)
+    this.sprite = new Sprite(tex);
+    this.sprite.anchor.set(0.5, 1.0);
+    this.sprite.position.set(0, 0);
+    this.sprite.scale.set(this.baseSpriteScale);
+    this.giFilter = createCharacterGIFilter(unit.isHero ? 1.0 : -1.0);
+    this.sprite.filters = [this.giFilter];
+    this.sprite.eventMode = 'static';
+    this.sprite.cursor = 'pointer';
+    // Only the painted artwork is tappable: taps on transparent areas fall through to whoever is behind.
+    this.mask = alphaMaskFor(tex);
+    if (this.mask) this.sprite.hitArea = this.mask;
+
+    this.sprite.on('pointerover', () => {
+      this.isHovered = true;
+      onHoverChange(this.id, true);
+    });
+    this.sprite.on('pointerout', () => {
+      this.isHovered = false;
+      onHoverChange(this.id, false);
+    });
+
+    let didHold = false;
+    this.sprite.on('pointerdown', () => {
+      didHold = false;
+      if (this.holdTimer !== null) window.clearTimeout(this.holdTimer);
+      this.holdTimer = window.setTimeout(() => {
+        this.holdTimer = null;
+        didHold = true;
+        onHoldInspect(this.id);
+      }, 320);
+    });
+    const clearHold = () => {
+      if (this.holdTimer !== null) {
+        window.clearTimeout(this.holdTimer);
+        this.holdTimer = null;
+      }
+      if (didHold) {
+        didHold = false;
+        onHoldEnd(this.id);
+      }
+    };
+    this.sprite.on('pointerup', () => {
+      const held = didHold;
+      clearHold();
+      if (!held) onTap(this.id);
+    });
+    this.sprite.on('pointerupoutside', clearHold);
+    this.sprite.on('pointercancel', clearHold);
+
+    this.root.addChild(this.sprite);
+  }
+
+  destroy() {
+    if (this.holdTimer !== null) {
+      window.clearTimeout(this.holdTimer);
+      this.holdTimer = null;
+    }
+    this.root.destroy({ children: true });
+  }
+
+  syncData(
+    unit: Combatant,
+    isActive: boolean,
+    isTargeted: boolean,
+    isPrimaryTarget: boolean,
+    isForeground: boolean,
+    recessed: boolean,
+    readyKind: AbilityKind | null,
+    readyAccent: number,
+    torchlight: number
+  ) {
+    this.isActive = isActive;
+    this.isTargeted = isTargeted;
+    this.isPrimaryTarget = isPrimaryTarget;
+    this.isForeground = isForeground;
+    this.recessed = recessed;
+    this.readyKind = readyKind;
+    this.readyAccent = readyAccent;
+    this.sanityValue = unit.sanity;
+    this.sanityTier = getEffectiveSanityTier(unit);
+    this.currentTorch = Math.max(0.1, Math.min(1, torchlight / 100));
+    this.targetDepth = recessed ? 0.88 : 0.0;
+
+    if (unit.currentHP <= 0) {
+      this.isDead = true;
+      this.isHovered = false;
+      this.sprite.eventMode = 'none';
+      if (this.holdTimer !== null) {
+        window.clearTimeout(this.holdTimer);
+        this.holdTimer = null;
+      }
+      return;
+    }
+
+    // Pure lighting focus instead of glowing outlines!
+    if (isTargeted) {
+      this.targetSpotlight = isPrimaryTarget ? 0.34 : 0.24;
+      this.focusTintHex = unit.isHero ? 0x9de6cc : 0xf2a0ac;
+    } else if (isActive && unit.isHero) {
+      this.targetSpotlight = 0.22;
+      this.focusTintHex = 0xf5dfb0;
+    } else {
+      this.targetSpotlight = 0.0;
+      this.focusTintHex = 0xf4e3b8;
+    }
+
+    if (unit.isHero) {
+      if (this.sanityTier === 'afflicted') {
+        this.baseTint = 0xd684aa;
+        this.sanityHalo.visible = true;
+        this.sanityHalo.clear().circle(0, 0, 38).stroke({ color: 0xd93855, width: 1.5, alpha: 0.55 });
+      } else if (this.sanityTier === 'virtuous') {
+        this.baseTint = 0xfff4d9;
+        this.sanityHalo.visible = true;
+        this.sanityHalo.clear().circle(0, 0, 42).stroke({ color: 0xebd18b, width: 1.5, alpha: 0.58 });
+      } else if (unit.sanity <= 34) {
+        this.baseTint = 0xa892cc;
+        this.sanityHalo.visible = false;
+      } else if (unit.sanity < 60) {
+        this.baseTint = 0xd2c8e8;
+        this.sanityHalo.visible = false;
+      } else {
+        this.baseTint = 0xffffff;
+        this.sanityHalo.visible = false;
+      }
+    } else {
+      this.sanityHalo.visible = false;
+      this.baseTint = unit.isBoss && unit.bossPhaseTwo ? 0xf5b8c7 : 0xffffff;
+    }
+
+    if (this.hitFlash <= 0 && this.supportFlash <= 0) {
+      this.sprite.tint = this.baseTint;
+    }
+
+    this.floorBounceSprite.alpha = (isForeground ? 0.24 : 0.08) * this.currentTorch;
+    this.floorBounceSprite.tint = unit.isHero ? 0xffc870 : 0xffb36b;
+  }
+
+  update(dt: number, vfxTex: StylisedVFXTextures, particles: VFXSpriteParticle[], fxParent: Container) {
+    if (this.isDead) {
+      if (this.root.alpha > 0) {
+        this.root.alpha = Math.max(0, this.root.alpha - dt * 2.1);
+      }
+      return;
+    }
+
+    const lerp = Math.min(1, dt * 8.0);
+    this.root.x += (this.targetX + this.lungeX + this.recoilX - this.root.x) * lerp;
+    this.root.y += (this.targetY - this.root.y) * lerp;
+    this.currentScale += (this.targetScale - this.currentScale) * lerp;
+    this.root.scale.set(this.currentScale);
+    this.currentDepth += (this.targetDepth - this.currentDepth) * lerp;
+
+    const goalSpot = this.isHovered ? Math.max(this.targetSpotlight + 0.24, 0.44) : this.targetSpotlight;
+    this.currentSpotlight += (goalSpot - this.currentSpotlight) * Math.min(1, dt * 10);
+
+    // 100% Grounded: zero squish/stretch, zero tilt, zero floating/hovering
+    this.sprite.position.set(0, 0);
+    this.sprite.rotation = 0;
+    this.sprite.scale.set(this.baseSpriteScale);
+
+    // Dynamic 2.5D Directional Cast Shadow relative to lantern light
+    const dxFromTorch = this.root.x - TORCH_LIGHT_X;
+    const normOffset = Math.max(-1.0, Math.min(1.0, dxFromTorch / 560));
+    this.shadowSprite.skew.x = -normOffset * 0.62;
+    this.shadowSprite.scale.set(this.baseSpriteScale, -this.baseSpriteScale * (0.19 + Math.abs(normOffset) * 0.08));
+    setGroundedShadowAlpha(this.shadowFilter, 0.52 + this.currentTorch * 0.28);
+
+    this.recoilX *= Math.pow(0.001, dt);
+    if (this.hitFlash > 0) {
+      this.hitFlash -= dt;
+      if (this.hitFlash <= 0) this.sprite.tint = this.baseTint;
+    }
+    if (this.supportFlash > 0) {
+      this.supportFlash -= dt;
+      if (this.supportFlash <= 0) this.sprite.tint = this.baseTint;
+    }
+
+    // Pure 2.5D GI Lighting & Hover Spotlight (ZERO glowing outline borders!)
+    const lightDir = dxFromTorch >= 0 ? -1.0 : 1.0;
+    updateCharacterGIFilter(this.giFilter, {
+      lightDir,
+      torchStrength: this.currentTorch,
+      depth: this.isHovered ? this.currentDepth * 0.2 : this.currentDepth,
+      spotlight: this.currentSpotlight,
+      focusTintHex: this.isHovered ? 0xf7e8c6 : this.focusTintHex
+    });
+
+    if (this.readyKind === 'skill' || this.readyKind === 'ultimate') {
+      this.readyMoteTimer += dt;
+      const interval = this.readyKind === 'ultimate' ? 0.12 : 0.22;
+      if (this.readyMoteTimer > interval) {
+        this.readyMoteTimer = 0;
+        this.spawnSoftMote(vfxTex.ember, this.readyAccent, particles, fxParent);
+      }
+    }
+
+    if (this.isHero && (this.sanityValue < 60 || this.sanityTier === 'afflicted' || this.sanityTier === 'virtuous')) {
+      this.wispTimer += dt;
+      const interval = this.sanityTier === 'afflicted' || this.sanityValue <= 34 ? 0.26 : 0.55;
+      if (this.wispTimer > interval) {
+        this.wispTimer = 0;
+        const isVirtue = this.sanityTier === 'virtuous';
+        this.spawnSoftMote(
+          isVirtue ? vfxTex.ember : vfxTex.mist,
+          isVirtue ? 0xebd18b : 0x8b4fd9,
+          particles,
+          fxParent
+        );
+      }
+    }
+  }
+
+  private spawnSoftMote(
+    tex: Texture,
+    color: number,
+    particles: VFXSpriteParticle[],
+    fxParent: Container,
+    alpha = 0.62
+  ) {
+    const sp = new Sprite(tex);
+    sp.anchor.set(0.5);
+    sp.tint = color;
+    sp.blendMode = 'add';
+    sp.x = this.root.x + (Math.random() - 0.5) * 90 * this.currentScale;
+    sp.y = this.root.y - (40 + Math.random() * 145) * this.currentScale;
+    fxParent.addChild(sp);
+    particles.push({
+      sprite: sp,
+      vx: (Math.random() - 0.5) * 24,
+      vy: -(42 + Math.random() * 54),
+      vRot: (Math.random() - 0.5) * 1.4,
+      scaleStart: 0.18 + Math.random() * 0.18,
+      scaleEnd: 0.04,
+      alphaStart: alpha,
+      life: 0,
+      maxLife: 0.85 + Math.random() * 0.45
+    });
+  }
+}

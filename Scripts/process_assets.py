@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""
+Process raw character/enemy/backdrop images into transparent 0px-footline sprites,
+square portraits, and resized backdrops in web/public/assets/.
+"""
+import argparse
+import shutil
+from collections import deque
+from pathlib import Path
+from PIL import Image, ImageFilter
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_RAW_DIR = PROJECT_ROOT / "RawAssets"
+DEFAULT_WEB_ASSETS = PROJECT_ROOT / "web" / "public" / "assets"
+
+SOURCE_MAP = {
+    "bg_nave": "Gothic_cathedral_game_battle_bac__89332799.jpg",
+    "bg_shrine": "Ruined_gothic_chapel_altar_lighting_0e91b7cd.jpg",
+    "ult_seraphina": "Paladin_raising_glowing_halberd_6368308a.jpg",
+    "ult_vespera": "Gothic_arcanist_casting_spell_edaa108a.jpg",
+    "ult_rowan": "Lantern_alchemist_holding_brass___bd66e8b9.jpg",
+    "hero_seraphina": "Female_paladin_holding_glowing_h__fe2d0103.jpg",
+    "hero_vespera": "Noblewoman_conjuring_blood-blade_02da1d12.jpg",
+    "hero_rowan": "Lantern_alchemist_character_hold__e7f9937a.jpg",
+    "enemy_acolyte": "Cultist_swinging_brass_censer_fe9c6ed7.jpg",
+    "enemy_stalker": "Gothic_hound_beast_prowling_4e912b95.jpg",
+    "enemy_wraith": "Censer_Wraith_enemy_sprite_illus__971e9544.jpg",
+    "enemy_seraph": "Gothic_angel_holding_golden_spear_c516d654.jpg",
+}
+
+SPRITE_KEYS = [
+    "hero_seraphina",
+    "hero_vespera",
+    "hero_rowan",
+    "enemy_acolyte",
+    "enemy_stalker",
+    "enemy_wraith",
+    "enemy_seraph",
+]
+
+OPAQUE_KEYS = [
+    "bg_nave_stage",
+    "bg_shrine",
+    "ult_seraphina",
+    "ult_vespera",
+    "ult_rowan",
+]
+
+
+def remove_white_background(img: Image.Image) -> Image.Image:
+    """Border flood-fill background removal with soft anti-aliased edge cleanup."""
+    rgba = img.convert("RGBA")
+    w, h = rgba.size
+    pixels = rgba.load()
+
+    bg_samples = [
+        pixels[2, 2], pixels[w - 3, 2], pixels[2, h - 3], pixels[w - 3, h - 3]
+    ]
+    bg_r = sum(p[0] for p in bg_samples) / 4.0
+    bg_g = sum(p[1] for p in bg_samples) / 4.0
+    bg_b = sum(p[2] for p in bg_samples) / 4.0
+
+    def is_bg(r: int, g: int, b: int, tol: float = 34) -> bool:
+        dist = abs(r - bg_r) + abs(g - bg_g) + abs(b - bg_b)
+        max_c = max(r, g, b)
+        min_c = min(r, g, b)
+        sat = max_c - min_c
+        return dist < tol * 2.2 and sat < 28 and min_c > 210
+
+    visited = bytearray(w * h)
+    q: deque[tuple[int, int]] = deque()
+
+    for x in range(w):
+        for y in (0, h - 1):
+            r, g, b, _ = pixels[x, y]
+            if is_bg(r, g, b, tol=42):
+                idx = y * w + x
+                if not visited[idx]:
+                    visited[idx] = 1
+                    q.append((x, y))
+    for y in range(h):
+        for x in (0, w - 1):
+            r, g, b, _ = pixels[x, y]
+            if is_bg(r, g, b, tol=42):
+                idx = y * w + x
+                if not visited[idx]:
+                    visited[idx] = 1
+                    q.append((x, y))
+
+    while q:
+        cx, cy = q.popleft()
+        for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
+            if 0 <= nx < w and 0 <= ny < h:
+                idx = ny * w + nx
+                if not visited[idx]:
+                    r, g, b, _ = pixels[nx, ny]
+                    if is_bg(r, g, b, tol=34):
+                        visited[idx] = 1
+                        q.append((nx, ny))
+
+    alpha = Image.new("L", (w, h), 255)
+    apix = alpha.load()
+    for y in range(h):
+        row = y * w
+        for x in range(w):
+            if visited[row + x]:
+                apix[x, y] = 0
+
+    for y in range(1, h - 1):
+        for x in range(1, w - 1):
+            if apix[x, y] == 255:
+                if (
+                    apix[x - 1, y] == 0
+                    or apix[x + 1, y] == 0
+                    or apix[x, y - 1] == 0
+                    or apix[x, y + 1] == 0
+                ):
+                    r, g, b, _ = pixels[x, y]
+                    lum = (r + g + b) / 3.0
+                    sat = max(r, g, b) - min(r, g, b)
+                    if lum > 228 and sat < 30:
+                        apix[x, y] = 40
+                    elif lum > 205 and sat < 24:
+                        apix[x, y] = 140
+
+    alpha = alpha.filter(ImageFilter.GaussianBlur(radius=0.6))
+    rgba.putalpha(alpha)
+
+    bbox = rgba.getbbox()
+    if bbox:
+        pad = 12
+        x0 = max(0, bbox[0] - pad)
+        y0 = max(0, bbox[1] - pad)
+        x1 = min(w, bbox[2] + pad)
+        y1 = min(h, bbox[3] + pad)
+        rgba = rgba.crop((x0, y0, x1, y1))
+
+    rgba.thumbnail((768, 768), Image.Resampling.LANCZOS)
+    return rgba
+
+
+def trim_sprite_exact_footline(img: Image.Image) -> Image.Image:
+    """
+    Trims the bottom to exactly 0px below the lowest solid pixel (alpha > 45)
+    so boots/paws sit directly on y=0, while adding 18px padding on top/left/right
+    so GLSL shaders never clip at texture edges.
+    """
+    rgba = img.convert("RGBA")
+    w, h = rgba.size
+    alpha = rgba.split()[3]
+    ap = alpha.load()
+
+    min_x, min_y, max_x, max_y = w, h, 0, 0
+    for y in range(h):
+        for x in range(w):
+            if ap[x, y] > 45:
+                if x < min_x: min_x = x
+                if y < min_y: min_y = y
+                if x > max_x: max_x = x
+                if y > max_y: max_y = y
+
+    if max_x <= min_x or max_y <= min_y:
+        return rgba
+
+    cropped = rgba.crop((min_x, min_y, max_x + 1, max_y + 1))
+    cw, ch = cropped.size
+    pad_side = 18
+    pad_top = 18
+    out = Image.new("RGBA", (cw + pad_side * 2, ch + pad_top), (0, 0, 0, 0))
+    out.paste(cropped, (pad_side, pad_top))
+    return out
+
+
+def make_portrait_crop(sprite_rgba: Image.Image) -> Image.Image:
+    """Create a tight upper-body square portrait for HUD medallions & folio sheets."""
+    w, h = sprite_rgba.size
+    size = min(w, int(h * 0.52))
+    cx = w // 2
+    x0 = max(0, cx - size // 2)
+    crop = sprite_rgba.crop((x0, 0, min(w, x0 + size), min(h, size)))
+    bg = Image.new("RGBA", crop.size, (22, 16, 30, 255))
+    bg.alpha_composite(crop)
+    return bg.resize((256, 256), Image.Resampling.LANCZOS)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Process raw Opal artwork into web assets.")
+    parser.add_argument("--input-dir", type=Path, default=None, help="Optional directory containing newly downloaded raw files.")
+    parser.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR, help="Directory for archived raw assets.")
+    parser.add_argument("--output-dir", type=Path, default=DEFAULT_WEB_ASSETS, help="Target web/public/assets directory.")
+    args = parser.parse_args()
+
+    raw_dir: Path = args.raw_dir
+    out_dir: Path = args.output_dir
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "sprites").mkdir(parents=True, exist_ok=True)
+    (out_dir / "bg").mkdir(parents=True, exist_ok=True)
+
+    if args.input_dir:
+        for key, src_name in SOURCE_MAP.items():
+            src_path = args.input_dir / src_name
+            if src_path.exists():
+                shutil.copy2(src_path, raw_dir / f"{key}.jpg")
+                print(f"Copied raw: {key}")
+
+    for key in OPAQUE_KEYS:
+        src = raw_dir / f"{key}.jpg"
+        if not src.exists():
+            continue
+        img = Image.open(src).convert("RGB")
+        img.thumbnail((1600, 900), Image.Resampling.LANCZOS)
+        img.save(out_dir / "bg" / f"{key}.jpg", "JPEG", quality=92)
+        print(f"Processed backdrop: {key} {img.size}")
+
+    for key in SPRITE_KEYS:
+        src = raw_dir / f"{key}.jpg"
+        if not src.exists():
+            continue
+        cutout = remove_white_background(Image.open(src))
+        trimmed = trim_sprite_exact_footline(cutout)
+        trimmed.save(out_dir / "sprites" / f"{key}.png", "PNG", optimize=True)
+        portrait = make_portrait_crop(cutout)
+        portrait.save(out_dir / "sprites" / f"portrait_{key}.png", "PNG", optimize=True)
+        print(f"Processed sprite + portrait: {key} {trimmed.size}")
+
+
+if __name__ == "__main__":
+    main()

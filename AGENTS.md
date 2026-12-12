@@ -1,0 +1,41 @@
+# Working on Opal
+
+Opal is a turn-based dark-fantasy combat prototype. The playable project lives in `web/` (strict TypeScript, PixiJS 8, DOM/CSS, Vite). The npm package is named `veil-of-embers`.
+
+## Run and verify
+
+Run npm commands from `web/`. Use `npm ci` for a fresh checkout or after lockfile changes. Node 24 is a known working version.
+
+- `npm run dev` serves on port 5173. Vite uses a strict port and binds to the network by default. Use `npm exec -- vite --host 127.0.0.1` for local-only work.
+- After code changes, run `npm test` (Vitest) and `npm run build` (TypeScript checks and production bundle). Keep `web/node_modules/` and `web/dist/` out of Git.
+- For visible changes, play the affected interaction in a browser. Start at `/` for the title, `/?battle=1` for the first encounter, `/?shrine=1` for an injured party, or `/?boss=1` for the boss. Check the console and asset requests. Report which checks ran and any gaps.
+
+## Where changes belong
+
+Paths below are relative to `web/src/`.
+
+- `types.ts` defines shared contracts. `content.ts` creates combatants and defines stats, abilities and artwork paths. When changing an ability, trace its ID through `engine.ts` and check that the description, targeting, cost and resolved effect agree.
+- `engine.ts` owns rules, turn sequencing and run state. Keep it independent of Pixi and the DOM. Publish state changes through the existing subscription mechanism. For delayed actions, follow the generation-checked `wait` pattern and return on cancellation so an old turn cannot mutate a restarted run.
+- `engine.test.ts` covers combat behavior. Add regression cases for rule changes. Use the existing fake timers and controlled randomness. For an async cast, start it, advance timers, then await completion. Assert intermediate states when timing matters.
+- `main.ts` connects input and the DOM interface to the engine. `styles.css`, `materials.ts`, `icons.ts` and `scroll.ts` support the interface. Keep pointer and keyboard actions consistent.
+- `BattleStage.ts` stages the Pixi scene. `CombatantActor.ts` handles individual actors. Check `alphaMask.ts` for hit testing, `shaders.ts` and `vfxTextures.ts` for rendering, and `audio.ts` for sound.
+
+## Combat and presentation
+
+Read [Combat Design Principles](Docs/CombatDesignPrinciples.md) before changing gameplay, staging or the HUD. Preserve these decisions unless the task explicitly changes them. Update the guide alongside intentional design changes.
+
+- Hide enemy intent everywhere, including inspection, unless `intentRevealed === true`. Show only active statuses.
+- Basics generate 1 SP up to 5. Skills spend 1 SP without a cooldown. Ultimates spend no SP, start locked and recharge by turn. Preview SP changes on the gems.
+- Keep persistent controls to the Reliquary tray, Journal knob and turn scroll. Use contextual health and inspection cues, environmental lighting for Torchlight and character effects for Sanity.
+- Keep feet planted and silhouettes separate. Use lighting and depth for focus. Avoid glowing outlines, hovering, squashing and stretching. Keep foreground actors clear of the tray in their respective corners through the end of both friendly and enemy actions.
+
+For input or staging changes, check the 1280×720 layout and a resized viewport. Tap to select and confirm, hold for a peek and then the Folio, and verify release does not cast. Try keys 1–3, arrows and Enter. Check that targeting, visible art and hit areas stay aligned through an enemy turn.
+
+## Artwork and assets
+
+Read [Art Style Prompt Guide](Docs/ArtStylePromptGuide.md) for illustrations. Use text-only concept and variant prompts and keep the relevant template’s full style paragraph. The illustration direction applies only to artwork. Follow the existing Reliquary design for UI.
+
+- Keep source art in `RawAssets/` and ship matching runtime files in `web/public/assets/`. Preserve filename case and relative `assets/…` paths for Vite’s relative base.
+- From the repository root, use Python 3 with Pillow. `python3 Scripts/stage_web_assets.py` rebuilds cards, sprites, portraits and backgrounds. It also rewrites `RawAssets/cards_sheet.jpg`, even with a custom output directory. Use a copy of `RawAssets/` with `--raw-dir` and a temporary `--output-dir` for previews.
+- `Scripts/process_assets.py` holds shared processing helpers and the non-card import map. The current cutout pass assumes light backgrounds on JPEGs and replaces alpha. Preserve native transparency when adding RGBA sources.
+- Check for skipped inputs and review the changed files before committing. Inspect sprites at gameplay scale for halos, clipping and foot contact. The current trim leaves 18 px on the sides and top and zero padding below the feet.

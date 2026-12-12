@@ -1,0 +1,59 @@
+import arrowUpSvg from '@phosphor-icons/core/assets/fill/arrow-fat-up-fill.svg?raw';
+import brainSvg from '@phosphor-icons/core/assets/fill/brain-fill.svg?raw';
+import crosshairSvg from '@phosphor-icons/core/assets/fill/crosshair-fill.svg?raw';
+import crownSvg from '@phosphor-icons/core/assets/fill/crown-fill.svg?raw';
+import eyeSvg from '@phosphor-icons/core/assets/fill/eye-fill.svg?raw';
+import flameSvg from '@phosphor-icons/core/assets/fill/flame-fill.svg?raw';
+import hourglassSvg from '@phosphor-icons/core/assets/fill/hourglass-fill.svg?raw';
+import lightningSvg from '@phosphor-icons/core/assets/fill/lightning-fill.svg?raw';
+import listNumbersSvg from '@phosphor-icons/core/assets/fill/list-numbers-fill.svg?raw';
+import shieldSvg from '@phosphor-icons/core/assets/fill/shield-fill.svg?raw';
+import skullSvg from '@phosphor-icons/core/assets/fill/skull-fill.svg?raw';
+import sparkleSvg from '@phosphor-icons/core/assets/fill/sparkle-fill.svg?raw';
+import speakerHighSvg from '@phosphor-icons/core/assets/fill/speaker-high-fill.svg?raw';
+import speakerSlashSvg from '@phosphor-icons/core/assets/fill/speaker-slash-fill.svg?raw';
+import swordSvg from '@phosphor-icons/core/assets/fill/sword-fill.svg?raw';
+import xSvg from '@phosphor-icons/core/assets/fill/x-fill.svg?raw';
+import campfireSvg from '@phosphor-icons/core/assets/fill/campfire-fill.svg?raw';
+import bowlFoodSvg from '@phosphor-icons/core/assets/fill/bowl-food-fill.svg?raw';
+import gearSvg from '@phosphor-icons/core/assets/fill/gear-six-fill.svg?raw';
+import bookSvg from '@phosphor-icons/core/assets/fill/book-open-text-fill.svg?raw';
+import doorSvg from '@phosphor-icons/core/assets/fill/door-open-fill.svg?raw';
+
+const RAW_ICONS = {
+  arrowUp: arrowUpSvg,
+  brain: brainSvg,
+  crosshair: crosshairSvg,
+  crown: crownSvg,
+  eye: eyeSvg,
+  flame: flameSvg,
+  hourglass: hourglassSvg,
+  listOrdered: listNumbersSvg,
+  shield: shieldSvg,
+  skull: skullSvg,
+  sparkles: sparkleSvg,
+  swords: swordSvg,
+  volume2: speakerHighSvg,
+  volumeX: speakerSlashSvg,
+  x: xSvg,
+  campfire: campfireSvg,
+  bowlFood: bowlFoodSvg,
+  gear: gearSvg,
+  book: bookSvg,
+  door: doorSvg,
+  zap: lightningSvg
+} as const;
+
+export type IconName = keyof typeof RAW_ICONS;
+
+export function iconSvg(
+  name: IconName,
+  opts: { size?: number; color?: string; className?: string } = {}
+): string {
+  const size = opts.size ?? 16;
+  const color = opts.color ?? 'currentColor';
+  const cls = opts.className ? ` class="${opts.className}"` : '';
+  return RAW_ICONS[name]
+    .replace('fill="currentColor"', `fill="${color}"`)
+    .replace('<svg ', `<svg${cls} width="${size}" height="${size}" `);
+}
