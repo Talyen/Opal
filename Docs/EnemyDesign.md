@@ -69,3 +69,38 @@ TWO-TONE ANIME CEL: A final hand-inked frame from a fast-moving 2D anime, econom
 | Odette | [Abbey Singer](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/9a16802f-4d90-44cb-aba3-947f7e574545) | The white headdress and uninterrupted blue pleats frame the face. The empty hands keep the censer exclusive to the other role. A single clasp could bring back some of Odette’s costume detail. |
 | Livia | [Orchard Mastiff](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/83262fd9-2dee-4d19-baa6-f5aae81d1e0f) | The separated russet plates read well beside Livia’s coat tails. The white jaw is clearer, though the taller body and mane give the dog a leonine profile. Fine grain remains on the flanks. |
 | Vita | [Incense Toad](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/7aa440b2-7e59-4b5f-bb86-eb3a48a83780) | The emerald hooks and black shapes under the jaw read immediately. The plain dome loses the metalwork that connected it to the heroes’ gear. Test a single chased rim while keeping the flat skin. |
+
+## Creature design comparison · 13 December 2026
+
+![Livia and Vita beside two new creatures and two returning creatures](EnemyCreatureStudy.jpg)
+
+This trial keeps the [hero rendering paragraph](ArtStylePromptGuide.md#character-prompt) verbatim. The original enemies already used that paragraph. The change here is to give anatomy the same design attention as hero fashion. Remove both experimental shading instructions. Compare each creature against the hero’s silhouette, the transitions between materials and the distribution of detail.
+
+Start with `Original Opal dark-fantasy character concept.` and the subject brief. Follow with the paragraph below, then the unchanged STYLE FUSION and left-facing idle from the [enemy template](#enemy-prompt). The hero images appear only on the review sheet.
+
+```text
+CHARACTER DESIGN: Give this creature the charisma and distinctive anatomy of a flagship anime fantasy RPG character. Design at three scales. Establish a bold silhouette and clear color blocks. Sculpt the layers between them with overlapping lengths, fitted and voluminous forms, and deliberate openings. Cluster exquisite small details where materials meet and leave quieter areas for contrast. Carry a related shape or secondary hue from the face through the body to the feet, varying its scale and purpose. Let posture and the fit of natural and crafted layers convey individual temperament. Invent the finishing touches freely. No bells.
+```
+
+The Orchard Mastiff and Incense Toad repeat [C1 and B3](EnemyStudies-2026-12-13.md#exact-subject-briefs) exactly. The new briefs give each creature a second paragraph like the hero wardrobe brief.
+
+**Ferry Crane**
+
+A haughty marsh crane that collects the ferry toll after dusk. It looks down its long beak as if the payment has insulted it. Both feet planted, neck folded in a severe S.
+
+Ivory wing coverts part like the tails of a court coat over petrol-blue flight feathers. A single pierced gold coin sits in the fork of its long vermilion crest.
+
+**Palace Moth**
+
+A great flightless silk moth that waits outside the bridal chambers of a ruined palace. It listens with one extravagant comb antenna tipped forward, its six delicate feet braced on the ground.
+
+Folded wine-red wings drape like a split opera cape around a short ermine-white ruff. A pair of amethyst eyespots peer through the openings like a second face.
+
+| Flow study | What carried over from the heroes |
+| --- | --- |
+| [Ferry Crane](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/db86397d-10db-492f-9eb0-1d7185905847) | The ivory over blue echoes Livia’s coat. Flow added a vest and staff. Check how the staff hand connects to the wing before another pass. |
+| [Palace Moth](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/4500d859-8b7c-4def-a2fa-c7efd3061f51) | The white ruff frames the face. The wing edges flare like Vita’s pleats. The eyespots give the brightest color a clear home. |
+| [Orchard Mastiff](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/3bf09977-eae6-4444-82ec-8ac9188d2b9e) | Porcelain repeats from muzzle to legs. Grooves across the flank compete with the mouth. Try a broad saddle of smooth bark over the ribs. |
+| [Incense Toad](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/cc84f543-e061-4ecb-856a-b9651c1a65b2) | Bronze cuffs echo the dome. The new outfit and repeated gems spread detail across the body. Try keeping only the cuffs and dome. |
+
+These are single draws. To test the effect of the second paragraph, give the returning creatures the same treatment as the new pair while holding the rest of the prompt steady.
