@@ -1,0 +1,141 @@
+import { expect, open, state, test, unitPoint, waitForPlayerTurn } from './fixtures';
+
+test.beforeEach(async ({ page }) => {
+  await open(page, '?battle=1');
+});
+
+test('keys 1-3 select, arrows cycle targets, and Enter casts', async ({ page }) => {
+  const skill = page.locator('.card.skill');
+  await page.keyboard.press('2');
+  await expect(skill).toHaveClass(/\bsel\b/);
+  expect((await state(page)).kind).toBe('skill');
+
+  // The Ultimate is locked on Turn 1: pressing 3 keeps the Skill selected.
+  await page.keyboard.press('3');
+  expect((await state(page)).kind).toBe('skill');
+  await expect(page.locator('.card.ultimate')).toHaveClass(/\bdark\b/);
+
+  const before = await state(page);
+  await page.keyboard.press('ArrowRight');
+  const right = await state(page);
+  expect(right.target).not.toBe(before.target);
+  await page.keyboard.press('ArrowLeft');
+  expect((await state(page)).target).toBe(before.target);
+
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.action-bar')).toHaveClass(/\baway\b/);
+  const after = await state(page);
+  expect(after.hp[before.target!]).toBeLessThan(before.hp[before.target!]);
+  await waitForPlayerTurn(page, 'hero_crimson');
+  await expect(page.locator('.action-bar')).not.toHaveClass(/\baway\b/);
+});
+
+test('pressing a selected ability key again confirms it', async ({ page }) => {
+  const before = await state(page);
+  await page.keyboard.press('1');
+  await waitForPlayerTurn(page, 'hero_crimson');
+  expect((await state(page)).hp[before.target!]).toBeLessThan(before.hp[before.target!]);
+});
+
+test('tapping a medallion selects it, tapping again casts', async ({ page }) => {
+  const skill = page.locator('.card.skill');
+  await skill.click();
+  const s = await state(page);
+  expect(s.kind).toBe('skill');
+  expect(s.busy).toBe(false);
+
+  await skill.click();
+  expect((await state(page)).busy).toBe(true);
+  await waitForPlayerTurn(page, 'hero_crimson');
+});
+
+test('holding a medallion peeks its tooltip and releasing does not cast', async ({ page }) => {
+  const skill = page.locator('.card.skill');
+  const box = (await skill.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(500);
+  await expect(page.locator('.card-tip')).toHaveClass(/\bon\b/);
+  await expect(page.locator('.card-tip h4')).toHaveText('Expose');
+  await page.mouse.up();
+
+  const s = await state(page);
+  expect(s.busy).toBe(false);
+  expect(s.kind).toBe('basic');
+  expect(s.active).toBe('hero_duelist');
+});
+
+test('canvas hit areas match the art: tap a foe to target, tap again to cast, through an enemy turn', async ({ page }) => {
+  // Duelist targets the third foe by tapping its art, then confirms by tapping it again.
+  const foes = (await state(page)).enemies;
+  let p = await unitPoint(page, foes[2]);
+  await page.mouse.click(p.x, p.y);
+  expect((await state(page)).target).toBe(foes[2]);
+  // The new target steps into the foreground, so find it again before confirming.
+  p = await unitPoint(page, foes[2]);
+  await page.mouse.click(p.x, p.y);
+  expect((await state(page)).busy).toBe(true);
+
+  // Crimson acts, then the Stalker takes its turn before the Bodyguard.
+  await waitForPlayerTurn(page, 'hero_crimson');
+  await page.keyboard.press('Enter');
+  await waitForPlayerTurn(page, 'hero_bodyguard');
+
+  // After an enemy turn's staging, hit areas still follow the art. The selected foe now
+  // stands in the foreground covering the others' bodies, so tap a background foe's head.
+  p = await unitPoint(page, foes[1], 0.1);
+  await page.mouse.click(p.x, p.y);
+  expect((await state(page)).target).toBe(foes[1]);
+});
+
+test('tapping a hero opens their profile; enemy intent stays hidden', async ({ page }) => {
+  const p = await unitPoint(page, 'hero_crimson');
+  await page.mouse.click(p.x, p.y);
+  const dialog = page.getByRole('dialog', { name: 'Crimson' });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  // Enemy profile from the turn rail never reveals the next action.
+  const foe = page.locator('.rail .coin.foe').first();
+  const name = await foe.getAttribute('aria-label');
+  await foe.click();
+  const enemyDialog = page.getByRole('dialog', { name: name! });
+  await expect(enemyDialog).toContainText('Intent hidden.');
+  await expect(enemyDialog).not.toContainText(/Strikes|judgment/);
+  await enemyDialog.locator('.close-btn').click();
+  await expect(enemyDialog).toBeHidden();
+  expect((await state(page)).player).toBe(true);
+});
+
+test('Escape opens the Battle Menu, and Restart Run starts over', async ({ page }) => {
+  await page.keyboard.press('Enter');
+  await waitForPlayerTurn(page, 'hero_crimson');
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#m-restart')).toBeVisible();
+  await expect(page.locator('.action-bar')).toHaveClass(/\baway\b/);
+  // Ability keys are ignored while the menu is open.
+  await page.keyboard.press('Enter');
+  expect((await state(page)).busy).toBe(false);
+
+  await page.locator('#m-restart').click();
+  await waitForPlayerTurn(page, 'hero_duelist');
+  const s = await state(page);
+  expect(s.round).toBe(1);
+  expect(Object.values(s.hp).every((hp) => hp > 0)).toBe(true);
+  await expect(page.locator('#m-restart')).toBeHidden();
+});
+
+test('clearing the first encounter leads to the Shrine', async ({ page }) => {
+  await page.evaluate(() => {
+    for (const e of window.__VEIL_ENGINE__.enemies) e.currentHP = 1;
+  });
+  // Duelist, Crimson's Tithe (all foes) finishes the rest.
+  await page.keyboard.press('Enter');
+  await waitForPlayerTurn(page, 'hero_crimson');
+  await page.keyboard.press('2');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__VEIL_ENGINE__.screen === 'shrine');
+  await expect(page.locator('.screen.shrine')).toBeVisible();
+});

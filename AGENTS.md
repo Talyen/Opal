@@ -8,6 +8,7 @@ Run npm commands from `web/`. Use `npm ci` for a fresh checkout or after lockfil
 
 - `npm run dev` serves on port 5173. Vite uses a strict port and binds to the network by default. Use `npm exec -- vite --host 127.0.0.1` for local-only work.
 - After code changes, run `npm test` (Vitest) and `npm run build` (TypeScript checks and production bundle). Keep `web/node_modules/` and `web/dist/` out of Git.
+- `npm run e2e` runs the Playwright browser suite in `web/e2e/` against installed Google Chrome on its own port (4317). It fails on console errors, page errors and missing same-origin assets. Run it for input, staging, HUD or screen-flow changes; it complements, not replaces, playing the change yourself. Tests drive the game through `window.__VEIL_ENGINE__` and locate combatants with `window.__VEIL_STAGE__.unitAnchor`.
 - For visible changes, play the affected interaction in a browser. Start at `/` for the title, `/?battle=1` for the first encounter, `/?shrine=1` for an injured party, or `/?boss=1` for the boss. Check the console and asset requests. Report which checks ran and any gaps.
 
 ## Committing and merging

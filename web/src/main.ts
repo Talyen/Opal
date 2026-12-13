@@ -1022,7 +1022,8 @@ async function bootstrap() {
     renderUI();
   }
 
-  (window as unknown as { __VEIL_ENGINE__: CombatEngine }).__VEIL_ENGINE__ = engine;
+  // Debug and e2e hooks.
+  Object.assign(window, { __VEIL_ENGINE__: engine, __VEIL_STAGE__: stage });
 }
 
 bootstrap();
