@@ -5,6 +5,8 @@ import { sound } from '../../audio';
 import { type CombatEngine, getEffectiveSanityTier } from '../../engine';
 import { iconSvg, type IconName } from '../../icons';
 import { ICON_LG, ICON_MD, pct } from '../dom';
+import { PALETTE } from '../../palette';
+import { KEYWORDS } from '../../keywords';
 
 type ShrineChoice = 'brazier' | 'rations' | 'reliquary';
 
@@ -56,7 +58,7 @@ const SHRINE: EventDefinition<ShrineChoice> = {
 
 /** Visual-only party strip: portraits, health and the Torchlight flame. */
 function partyStrip(engine: CombatEngine): string {
-  const torchColor = engine.torchlight < 40 ? '#e87882' : engine.torchlight < 50 ? '#e69852' : '#f0c878';
+  const torchColor = engine.torchlight < 40 ? PALETTE.torchFailHi : engine.torchlight < 50 ? PALETTE.torchLowHi : KEYWORDS.torchlight.color;
   return `<div class="shrine-party obj z">
     ${engine.heroes
       .map((h) => {

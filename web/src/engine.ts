@@ -1,6 +1,7 @@
 import { sound } from './audio';
 import { makeBossEncounter, makeNode1Enemies, makeStartingParty } from './content';
 import type { Rng } from './rng';
+import { pixi } from './palette';
 
 import type {
   Ability,
@@ -743,7 +744,7 @@ export class CombatEngine {
     const hitEnemy = (enemy: Combatant, dmg: number) => {
       enemy.currentHP = Math.max(0, enemy.currentHP - dmg);
       this.stats.totalDamageDealt += dmg;
-      floats.push({ targetId: enemy.id, text: `${dmg}`, colorHex: 0xffffff, isLarge: false });
+      floats.push({ targetId: enemy.id, text: `${dmg}`, colorHex: pixi('floatDamage'), isLarge: false });
       if (enemy.isBoss && !enemy.bossPhaseTwo && enemy.currentHP > 0 && enemy.currentHP / enemy.maxHP <= 0.52) {
         enemy.bossPhaseTwo = true;
         enemy.ultimateCooldown = 0;
@@ -776,7 +777,7 @@ export class CombatEngine {
               const healed = eff.lifestealParty ? this.heroes.filter((h) => h.currentHP > 0) : [hero];
               for (const h of healed) {
                 h.currentHP = Math.min(h.maxHP, h.currentHP + heal);
-                floats.push({ targetId: h.id, text: `+${heal}`, colorHex: 0x8fd6b4, isLarge: false });
+                floats.push({ targetId: h.id, text: `+${heal}`, colorHex: pixi('floatHeal'), isLarge: false });
               }
             }
           }
@@ -787,7 +788,7 @@ export class CombatEngine {
             const ally = this.heroes.find((x) => x.id === tid && x.currentHP > 0);
             if (ally) {
               ally.currentHP = Math.min(ally.maxHP, ally.currentHP + eff.amount);
-              floats.push({ targetId: ally.id, text: `+${eff.amount}`, colorHex: 0x8fd6b4, isLarge: false });
+              floats.push({ targetId: ally.id, text: `+${eff.amount}`, colorHex: pixi('floatHeal'), isLarge: false });
             }
           }
           break;
@@ -807,7 +808,7 @@ export class CombatEngine {
           const cost = hpCostOf(hero, eff.ratio);
           if (cost > 0) {
             hero.currentHP -= cost;
-            floats.push({ targetId: hero.id, text: `-${cost}`, colorHex: 0xff5a67, isLarge: false });
+            floats.push({ targetId: hero.id, text: `-${cost}`, colorHex: pixi('floatHurt'), isLarge: false });
           }
           break;
         }
@@ -887,7 +888,7 @@ export class CombatEngine {
       }
       h.currentHP = Math.max(0, h.currentHP - rem);
       if (rem > 0) {
-        floats.push({ targetId: h.id, text: `-${rem}`, colorHex: 0xff5a67, isLarge: false });
+        floats.push({ targetId: h.id, text: `-${rem}`, colorHex: pixi('floatHurt'), isLarge: false });
       }
       if (san > 0 && h.currentHP > 0) {
         const prev = h.sanity;

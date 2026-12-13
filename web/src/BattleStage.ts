@@ -4,6 +4,7 @@ import { CombatantActor, type VFXSpriteParticle } from './CombatantActor';
 import type { CombatEngine } from './engine';
 import type { AbilityKind, BattleAnimationEvent, Combatant, VFXStyle } from './types';
 import { buildStylisedVFXTextures, makeRadialCanvasTexture, type StylisedVFXTextures } from './vfxTextures';
+import { pixi } from './palette';
 
 // Logical design coordinates for the battle arena (scaled cleanly inside any viewport)
 const DESIGN_W = 1280;
@@ -82,7 +83,7 @@ export class BattleStage {
   async mount(host: HTMLElement) {
     await this.app.init({
       resizeTo: host,
-      backgroundColor: 0x07060b,
+      backgroundColor: pixi('inkPage'),
       antialias: true,
       resolution: Math.min(window.devicePixelRatio || 1, 2),
       autoDensity: true

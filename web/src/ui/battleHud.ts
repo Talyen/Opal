@@ -8,6 +8,7 @@ import type { UiContext } from './context';
 import { el, holdable, ICON_MD, ICON_SM } from './dom';
 import type { Modals } from './modals';
 import { createWorldBars } from './worldBars';
+import { KEYWORDS } from '../keywords';
 
 export type BattleHud = ReturnType<typeof createBattleHud>;
 
@@ -22,7 +23,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   const torchWrap = el(
     'div',
     'torch-wrap obj z',
-    `<span class="flame-ic">${iconSvg('flame', { size: ICON_SM, color: '#f2c874' })}</span>
+    `<span class="flame-ic">${iconSvg('flame', { size: ICON_SM, color: KEYWORDS.torchlight.color })}</span>
      <div class="torch-track"><div class="torch-fill"></div></div>
      <div class="torch-tip" role="tooltip"></div>`
   );

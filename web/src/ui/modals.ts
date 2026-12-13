@@ -5,6 +5,7 @@ import { iconSvg } from '../icons';
 import { cooldownOf, intentLine, statuses } from './combatantInfo';
 import type { UiContext } from './context';
 import { cap, el, formatLines, ICON_SM, pct } from './dom';
+import { PALETTE } from '../palette';
 
 export interface ModalHooks {
   /** A modal opened or closed: the battle HUD hides or restores itself. */
@@ -40,9 +41,9 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
             const cd = cooldownOf(u, a.kind);
             const cdTag =
               cd > 0
-                ? `<span class="cd-tag">${iconSvg('hourglass', { size: ICON_SM, color: '#f2d59a' })}${cd}</span>`
+                ? `<span class="cd-tag">${iconSvg('hourglass', { size: ICON_SM, color: PALETTE.goldLight })}${cd}</span>`
                 : a.cooldownTurns
-                  ? `<span class="cd-tag">${iconSvg('hourglass', { size: ICON_SM, color: '#8f8270' })}${a.cooldownTurns}</span>`
+                  ? `<span class="cd-tag">${iconSvg('hourglass', { size: ICON_SM, color: PALETTE.textDim })}${a.cooldownTurns}</span>`
                   : '';
             const orb = a.cardArt ? `<img class="ab-orb" src="${a.cardArt}" alt=""/>` : '';
             return `<div class="profile-ab ${a.cardArt ? '' : 'no-art'}">

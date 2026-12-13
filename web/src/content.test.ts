@@ -1,5 +1,8 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { makeBossEncounter, makeNode1Enemies, makeStartingParty } from './content';
+import { cssVar, PALETTE, type PaletteToken } from './palette';
 import type { Ability, Combatant } from './types';
 
 // Resolved by Vite at transform time, so keys keep the files' exact case.
@@ -7,6 +10,9 @@ const shippedAssets = new Set(
   Object.keys(import.meta.glob('../public/assets/**/*.{png,jpg,webp}')).map((k) => k.replace('../public/', ''))
 );
 const sources = import.meta.glob<string>(['./**/*.ts', './*.css', '!./**/*.test.ts'], { query: '?raw', import: 'default', eager: true });
+// Vitest stubs CSS modules (even ?raw) as empty, so read the stylesheet from disk.
+const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
+sources['./styles.css'] = css;
 const heroes = makeStartingParty();
 const enemies = [...makeNode1Enemies(), ...makeBossEncounter()];
 const roster: Combatant[] = [...heroes, ...enemies];
@@ -124,5 +130,20 @@ describe('copy rules', () => {
   it('uses no middle dots in source copy', () => {
     expect(Object.keys(sources)).toContain('./main.ts');
     for (const [file, text] of Object.entries(sources)) expect(text.includes('·'), file).toBe(false);
+  });
+});
+
+describe('palette', () => {
+
+  it('mirrors every palette.ts token in styles.css :root', () => {
+    for (const [token, hex] of Object.entries(PALETTE)) {
+      expect(css, token).toContain(`${cssVar(token as PaletteToken)}: ${hex};`);
+    }
+  });
+
+  it('keeps raw colors out of rules: only palette tokens, black shadows and keyword vars', () => {
+    const rules = css.slice(css.indexOf('/* Motion & Scale */'));
+    expect(rules.match(/#[0-9a-fA-F]{6}\b/g) ?? []).toEqual([]);
+    expect((rules.match(/rgba\([^)]*\)/g) ?? []).filter((c: string) => !c.startsWith('rgba(0, 0, 0,'))).toEqual([]);
   });
 });

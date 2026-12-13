@@ -4,6 +4,7 @@ import '@fontsource-variable/inter/wght.css';
 import './styles.css';
 import { BattleStage } from './BattleStage';
 import { CombatEngine } from './engine';
+import { KEYWORDS } from './keywords';
 import { seededRng, seedFromQuery } from './rng';
 import { createBattleHud } from './ui/battleHud';
 import type { UiContext } from './ui/context';
@@ -36,6 +37,8 @@ async function bootstrap() {
   const stageHost = document.getElementById('stage-host')!;
   const ui = document.getElementById('ui-layer')!;
   const root = document.documentElement;
+  // Keyword colors are content-owned (keywords.ts); expose them to CSS as --kw-<id>.
+  for (const k of Object.values(KEYWORDS)) root.style.setProperty(`--kw-${k.id}`, k.color);
   // Pixi draws floating numbers in the serif face, so make sure it is ready first.
   await document.fonts.load('700 28px "EB Garamond Variable"').catch(() => undefined);
   await stage.mount(stageHost);

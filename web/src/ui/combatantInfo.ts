@@ -4,6 +4,7 @@ import { iconSvg, type IconName } from '../icons';
 import { KEYWORDS } from '../keywords';
 import type { Ability, AbilityKind, Combatant } from '../types';
 import { ICON_SM } from './dom';
+import { PALETTE } from '../palette';
 
 export type Status = { icon: IconName; color: string; name: string; desc: string; turns?: number };
 
@@ -11,14 +12,14 @@ export type Status = { icon: IconName; color: string; name: string; desc: string
 export function statuses(_engine: CombatEngine, u: Combatant): Status[] {
   const out: Status[] = [];
   if (u.shield > 0) out.push({ icon: 'shield', color: KEYWORDS.block.color, name: `Block ${u.shield}`, desc: 'Absorbs damage before Health.' });
-  if (u.atkBuffTurns > 0) out.push({ icon: 'arrowUp', color: '#e6c373', name: 'Heightened', desc: '25% more damage dealt.', turns: u.atkBuffTurns });
+  if (u.atkBuffTurns > 0) out.push({ icon: 'arrowUp', color: PALETTE.goldLight, name: 'Heightened', desc: '25% more damage dealt.', turns: u.atkBuffTurns });
   if (u.isHero) {
     const tier = getEffectiveSanityTier(u);
-    if (tier === 'afflicted') out.push({ icon: 'skull', color: '#e87882', name: 'Frenzied', desc: 'Strikes harder; unnerves allies each turn.' });
-    else if (tier === 'virtuous') out.push({ icon: 'crown', color: '#e6c373', name: 'Stalwart', desc: 'Resolve holds. Strikes harder.' });
-    else if (tier === 'frayed') out.push({ icon: 'brain', color: '#b490e8', name: 'Frayed', desc: 'Nerves strained. Strikes a little harder.' });
+    if (tier === 'afflicted') out.push({ icon: 'skull', color: PALETTE.foeBright, name: 'Frenzied', desc: 'Strikes harder; unnerves allies each turn.' });
+    else if (tier === 'virtuous') out.push({ icon: 'crown', color: PALETTE.goldLight, name: 'Stalwart', desc: 'Resolve holds. Strikes harder.' });
+    else if (tier === 'frayed') out.push({ icon: 'brain', color: KEYWORDS.sanity.color, name: 'Frayed', desc: 'Nerves strained. Strikes a little harder.' });
   }
-  if (u.isBoss && u.bossPhaseTwo) out.push({ icon: 'zap', color: '#d082d8', name: 'Unbound', desc: 'Sanctum wrath awakened.' });
+  if (u.isBoss && u.bossPhaseTwo) out.push({ icon: 'zap', color: PALETTE.boss, name: 'Unbound', desc: 'Sanctum wrath awakened.' });
   return out;
 }
 
@@ -36,7 +37,7 @@ export function intentLine(engine: CombatEngine, u: Combatant): string {
         : i.type === 'aoeDread'
           ? `Strikes every hero (~${dmg}) and erodes Sanity`
           : `Passes judgment on every hero (~${dmg})`;
-  return `<div class="st-row">${iconSvg('eye', { size: ICON_SM, color: '#c9a35e' })}<div><b>${what}.</b></div></div>`;
+  return `<div class="st-row">${iconSvg('eye', { size: ICON_SM, color: PALETTE.goldBase })}<div><b>${what}.</b></div></div>`;
 }
 
 export const torchCopy = (t: number) =>

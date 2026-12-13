@@ -5,6 +5,7 @@ import type { AbilityKind, Combatant } from '../types';
 import { canUse, cooldownOf } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, formatLines, holdable, ICON_SM } from './dom';
+import { PALETTE } from '../palette';
 
 const KINDS: AbilityKind[] = ['basic', 'skill', 'ultimate'];
 
@@ -52,7 +53,7 @@ export function createActionBar({ engine, gate }: UiContext) {
     const cd = cooldownOf(hero, a.kind);
     const cdHtml =
       cd > 0
-        ? `<span class="cd-pill">${iconSvg('hourglass', { size: ICON_SM, color: '#f2d59a' })}${cd}</span>`
+        ? `<span class="cd-pill">${iconSvg('hourglass', { size: ICON_SM, color: PALETTE.goldLight })}${cd}</span>`
         : '';
     // Center tooltip directly above the hovered medallion, instantly (zero delay / zero glide)
     const slot = cardRef.el.parentElement!;

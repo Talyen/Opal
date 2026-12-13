@@ -1,0 +1,33 @@
+# Palette
+
+`web/src/palette.ts` is the single source for Opal's interface colors. `web/src/styles.css` mirrors every entry in `:root` as a kebab-case custom property (`goldBase` → `--gold-base`), and `content.test.ts` fails if the two drift or if a CSS rule uses a raw color. TypeScript uses `PALETTE.goldLight` for DOM strings and `pixi('floatHeal')` for Pixi color numbers.
+
+The structure follows Alchemy's: one named gold family with fixed jobs, and content-owned colors that stay out of the interface palette. The surfaces are Opal's own violet-black ink, which suits the cathedral better than Alchemy's warm brown.
+
+## Families
+
+| Family | Tokens | Use |
+| --- | --- | --- |
+| Ink | `inkDeep`, `inkPage`, `inkWell`, `ink`, `ink2`, `ink3` | Surfaces, darkest to lightest. Letterbox and cut-in bars use `inkDeep`, the page uses `inkPage`, and recessed wells (bar tracks, medallions, portrait boxes) use `inkWell`. Panels run `ink2` → `ink`, and tooltips `ink3` → `ink`. |
+| Bronze | `bronze`, `bronzeDeep`, `bronzeHover`, `bronzeHoverDeep` | Text buttons only. |
+| Gold | `goldBase`, `goldLight`, `goldDeep`, `goldPale` | Alchemy's `UI_GOLD` values. Base is for hairlines, borders and primary accents, light for highlights, selected states and cooldown icons, deep for shading, and pale for warm headings. Translucent golds (`--gold-dim`, `--gold-mid`, `--hairline`) are `color-mix()` of base. |
+| Flame | `flame`, `flamePale` | Torchlight glow, Ultimate charge and selection glows. |
+| Text | `text`, `textBright`, `textMuted`, `textDim` | Body, hover, secondary and disabled text. |
+| Ally / Foe | `allyHi` … `allyLo`, `allySoft`; `foeHi` … `foeLo`, `foeSoft`, `foeBright` | Health bars and side markers. Ramps run hi → mid → lo for bar gradients. |
+| Block | `blockHi`, `block`, `blockLo` | The Block chunk on health bars. It follows the Block keyword's sky blue (it was gold when it was called Ward). |
+| Torch bar | `torchSteady*`, `torchLow*`, `torchFail*` | Torchlight bar gradients at 50+, 40–49 and below 40. |
+| Boss | `boss`, `bossPale` | The Unbound status and the boss phase banner. |
+| Floating text | `floatDamage`, `floatHeal`, `floatHurt` | Pixi damage and healing numbers. |
+
+Translucent variants are written as `color-mix(in srgb, var(--token) N%, transparent)`. Black drop shadows (`rgba(0, 0, 0, …)`) aren't palette colors and stay inline.
+
+## Content-owned colors
+
+These colors are not part of the interface palette. Don't reuse them as decoration, and don't replace them with interface gold:
+
+- **Keywords:** `web/src/keywords.ts` (Alchemy's keyword colors, plus Sanity and Torchlight). They're exposed to CSS at startup as `--kw-<id>`, so a status tied to a keyword can use its color, such as the Frayed portrait frame using `--kw-sanity`.
+- **Characters, abilities and VFX:** `accentHex` in `content.ts`, plus lighting and effect colors in `BattleStage.ts`, `CombatantActor.ts`, `shaders.ts` and `vfxTextures.ts`.
+
+## Known follow-ups
+
+- Alchemy's darker keyword colors (Leech, Poison, Archery, Companion) are dim on Opal's ink. If they prove hard to read, give keywords a separate lighter text shade rather than changing their identity color.

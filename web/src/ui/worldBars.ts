@@ -5,6 +5,7 @@ import type { Combatant } from '../types';
 import { statuses } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, ICON_SM, pct } from './dom';
+import { PALETTE } from '../palette';
 
 export type WorldBars = ReturnType<typeof createWorldBars>;
 
@@ -50,7 +51,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
         const after = Math.max(0, u.currentHP - Math.max(0, p.predictedDamage - u.shield));
         fill = (after / u.maxHP) * 100;
         prev = `<i class="p" style="left:${fill}%;width:${w - fill}%"></i>`;
-        if (after === 0) chips.push(`<span class="dmg">${iconSvg('skull', { size: ICON_SM, color: '#ffb3a8' })}</span>`);
+        if (after === 0) chips.push(`<span class="dmg">${iconSvg('skull', { size: ICON_SM, color: PALETTE.foeSoft })}</span>`);
       }
       if (p?.selfCost) {
         const after = Math.max(1, u.currentHP - p.selfCost);
