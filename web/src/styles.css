@@ -248,14 +248,17 @@ button:focus-visible {
   transform: translateY(1px);
 }
 
-/* ---------- Letterbox (Enemy Turns) ---------- */
+/* Only animate the entrance. Keep counters inside the enemy sequence. */
+:root.watching { --lb: 48px; }
+.watching .lb { transition: height .32s var(--ease); }
+:root:not(.watching) .rail,
+:root:not(.watching) .torch-wrap { transition: none; }
 .lb {
   position: absolute;
   left: 0;
   right: 0;
   height: calc(var(--lb) * var(--ui));
   background: var(--ink-deep);
-  transition: height .55s var(--ease);
   pointer-events: none;
 }
 .lb.t { top: 0; }
@@ -269,7 +272,7 @@ button:focus-visible {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  transition: top .55s var(--ease);
+  transition: top .32s var(--ease);
 }
 
 .coin {
@@ -347,7 +350,7 @@ button:focus-visible {
   gap: 10px;
   padding: 4px 10px;
   border-radius: var(--r-pill);
-  transition: top .55s var(--ease);
+  transition: top .32s var(--ease);
   cursor: default;
 }
 

@@ -28,7 +28,7 @@ void main(void) {
 }
 `;
 
-// Pure 2.5D Global Illumination + Chiaroscuro Spotlight Filtering (ZERO glowing borders!)
+// Grade the painted colors without tracing bright lines around the cutout.
 const characterGIFragment = `#version 300 es
 precision highp float;
 
@@ -37,7 +37,6 @@ in vec2 vLocalUv;
 out vec4 finalColor;
 
 uniform sampler2D uTexture;
-uniform vec4 uInputSize;
 uniform vec3 uKeyColor;
 uniform vec3 uAmbientColor;
 uniform vec3 uFocusTint;
@@ -53,17 +52,7 @@ void main(void) {
     return;
   }
 
-  vec2 texel = uInputSize.zw;
   vec3 col = own.rgb / own.a;
-
-  // 1. Estimate 2.5D surface edge normal from alpha gradient for realistic directional light catch
-  float aL = texture(uTexture, vTextureCoord + vec2(-texel.x * 2.5, 0.0)).a;
-  float aR = texture(uTexture, vTextureCoord + vec2( texel.x * 2.5, 0.0)).a;
-  float aU = texture(uTexture, vTextureCoord + vec2(0.0, -texel.y * 2.5)).a;
-  float aD = texture(uTexture, vTextureCoord + vec2(0.0,  texel.y * 2.5)).a;
-
-  float edgeX = (aR - aL) * uLightDir;
-  float keyEdge = clamp(-edgeX * 1.35, 0.0, 1.0);
 
   // Broad directional wrap across body
   float bodyFacing = uLightDir < 0.0 ? (1.0 - vLocalUv.x) : vLocalUv.x;
@@ -73,23 +62,16 @@ void main(void) {
   vec3 litMod = mix(shadowFill, vec3(1.0) + uKeyColor * (0.24 * uTorchStrength), wrapLight * 0.72 + 0.28);
   col *= litMod;
 
-  // Directional highlight on the lit edge
-  col += uKeyColor * keyEdge * (0.26 * uTorchStrength + 0.05);
-
-  // Sky fill along shoulders and crown
-  float topEdge = clamp((aD - aU) * 1.1, 0.0, 1.0);
-  col += uAmbientColor * topEdge * 0.11;
-
   // 2. Reflected landscape light on boots and hems
   float floorProximity = smoothstep(0.68, 1.0, vLocalUv.y);
   col += mix(uAmbientColor, uKeyColor, 0.45) * floorProximity * (0.10 * uTorchStrength);
 
-  // 3. Interaction Spotlight & Chiaroscuro Focus (replaces glowing outline borders!)
+  // 3. Interaction spotlight
   if (uSpotlight > 0.001) {
     // Soft radial key-light lift centered on upper torso/face
     float spotFalloff = 1.0 - smoothstep(0.15, 0.95, distance(vLocalUv, vec2(0.5, 0.42)));
     col *= (1.0 + uSpotlight * (0.34 + spotFalloff * 0.32));
-    col += uFocusTint * (uSpotlight * 0.16 * (0.4 + keyEdge * 0.6));
+    col += uFocusTint * (uSpotlight * 0.064);
   }
 
   // 4. Atmospheric depth perspective for back-row units (crisp, zero blur)

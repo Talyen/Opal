@@ -7,6 +7,8 @@ export interface Footing {
   castStrength?: number;
   softness?: number;
   spectral?: boolean;
+  // A hovering creature can have no contacts and a constant floor clearance.
+  hoverHeight?: number;
 }
 
 export const FOOTING: Record<string, Footing> = {
@@ -29,7 +31,16 @@ export const FOOTING: Record<string, Footing> = {
 
 // Names are screen-relative. Rise measures the painted sole in the frame,
 // lift is its distance above the floor. Global elevation moves only the body.
+export interface FrameBounds {
+  // Extents of a wider action frame in the original sprite coordinate system.
+  left: number;
+  bottom: number;
+  width: number;
+  height: number;
+}
+
 export interface Pose {
+  bounds?: FrameBounds;
   elevation?: number;
   contacts?: Record<string, { x: number; rise: number; lift?: number }>;
 }
@@ -37,7 +48,7 @@ export interface Pose {
 export function contactPoints(footing: Footing, pose?: Pose) {
   return footing.contacts.map(([name, x, rise, radius, opacity = 1]) => {
     const point = pose?.contacts?.[name];
-    const lift = (point?.lift ?? 0) + (pose?.elevation ?? 0);
+    const lift = (point?.lift ?? 0) + (pose?.elevation ?? 0) + (footing.hoverHeight ?? 0);
     const spread = 1 + lift / 45;
     return {
       x: point?.x ?? x,
@@ -60,9 +71,24 @@ export interface LandscapeLight {
   opacity: number;
 }
 
+// Cast displacement is independent of local sole shadows. A footless
+// creature still projects its silhouette, even with no contact sprites.
+export function castProfile(footing: Footing, light: LandscapeLight, height: number, pose?: Pose) {
+  const elevation = (footing.hoverHeight ?? 0) + (pose?.elevation ?? 0);
+  const spread = 1 + 5 * elevation / height;
+  return {
+    elevation,
+    x: elevation * light.dx,
+    y: elevation * light.depth,
+    strength: (footing.castStrength ?? 1) * (footing.spectral ? 1 : 1.25) / spread,
+    softness: (footing.softness ?? 1) * (footing.spectral ? 1 : 0.83) * spread
+  };
+}
+
 // Pin the near edge of a two-row mesh to the painted soles. Only the far
 // edge moves with the light. Shared vertices bridge the gaps between feet.
 export function projectShadow(width: number, height: number, contacts: Contact[], light: LandscapeLight, pose?: Pose) {
+  const bounds = pose?.bounds ?? { left: 0, bottom: 0, width, height };
   const columns: number[][] = [];
   for (const [name, x, rise, radius] of contacts) {
     const point = pose?.contacts?.[name];
@@ -71,10 +97,12 @@ export function projectShadow(width: number, height: number, contacts: Contact[]
     const floor = y - (point?.lift ?? 0);
     columns.push([center - radius, y, floor], [center + radius, y, floor]);
   }
+  // Limbs may cross. Preserve left-to-right UV order during the crossing.
+  columns.sort((a, b) => a[0] - b[0]);
   const first = columns[0] ?? [0, 0, 0];
   const last = columns.at(-1) ?? first;
-  columns.unshift([0, first[1], first[2]]);
-  columns.push([width, last[1], last[2]]);
+  columns.unshift([bounds.left, first[1], first[2]]);
+  columns.push([bounds.left + bounds.width, last[1], last[2]]);
 
   const positions = new Float32Array(columns.length * 4);
   const uvs = new Float32Array(positions.length);
@@ -85,8 +113,8 @@ export function projectShadow(width: number, height: number, contacts: Contact[]
     positions[far + 1] = height * light.depth;
     positions[near] = x - width / 2;
     positions[near + 1] = -floor;
-    uvs[far] = uvs[near] = x / width;
-    uvs[near + 1] = 1 - rise / height;
+    uvs[far] = uvs[near] = (x - bounds.left) / bounds.width;
+    uvs[near + 1] = 1 - (rise + bounds.bottom) / bounds.height;
   });
   return { positions, uvs };
 }

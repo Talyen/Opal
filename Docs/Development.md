@@ -43,7 +43,7 @@ Run `npm run sim -- --runs 500` **before and after** changing balance. Keep the 
 | Keyboard shortcuts, `holdable` and the input gate that prevents casts on release | `ui/keyboard.ts`, `ui/dom.ts` |
 | Title, between-battle offers and results | `ui/screens/title.ts`, `ui/screens/event.ts`, `ui/screens/result.ts`. The engine calls the Shrine screen `shrine`. |
 | Interface styling and icons | `styles.css`, `icons.ts`, [palette](Palette.md) and [keyword colors](Keywords.md) |
-| Scene, actors, footing, idles and hit testing | `BattleStage.ts`, `CombatantActor.ts`, `grounding.ts`, `idle.ts`, `alphaMask.ts` |
+| Scene, actors, footing, idles and hit testing | `BattleStage.ts`, `CombatantActor.ts`, `grounding.ts`, `motion.ts`, `alphaMask.ts` |
 | Rendering effects and sound | `shaders.ts`, `vfxTextures.ts`, `audio.ts` |
 
 ## Browser checks

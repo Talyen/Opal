@@ -35,7 +35,7 @@ Give each player question one home on screen. Limit persistent controls to the t
   - **Ultimate abilities** have a longer turn cooldown (typically 3–4 turns, never usable on Turn 1). While charging, colour rises up the circular artwork; hovering reveals remaining turns with an hourglass icon. When ready, the medallion softly breathes golden light.
   - **Enemies play by the same rules:** Every enemy has its own Basic, Skill, and Ultimate kit governed by the same turn cooldowns (with enemy intent still hidden by default unless `intentRevealed === true`).
   - **Single-target or area only:** Every ability targets either a single combatant or all combatants on a side (no "adjacent" / cleave-splash targeting, which becomes ambiguous when foreground staging shifts positions).
-  - **Concise sentence lines & one-word names:** Ability names are kept to a single evocative word wherever possible (`Lunge`, `Expose`, `Sever`, `Siphon`, `Tithe`, `Communion`, `Rebuke`, `Interpose`, `Aegis`). Descriptions use short, direct mechanical sentences on separate lines (e.g. `Hit an enemy.` / `Gain 12 Block.`) with color-coded bold keywords from the [keyword set](Keywords.md). Say "enemy", "hero" and "every hero" in plain words; Strike, Foe and Ally are not keywords.
+  - **Concise sentence lines & one-word names:** Ability names are kept to a single evocative word wherever possible (`Lunge`, `Riposte`, `Sever`, `Siphon`, `Tithe`, `Communion`, `Rebuke`, `Interpose`, `Aegis`). Descriptions use short, direct mechanical sentences on separate lines (e.g. `Hit an enemy.` / `Gain 12 Block.`) with color-coded bold keywords from the [keyword set](Keywords.md). Say "enemy", "hero" and "every hero" in plain words; Strike, Foe and Ally are not keywords.
   - **No middle dots (`·`) anywhere:** Never use middle-dot separators (`·`) anywhere in UI copy, tooltips, modals, or docs; use separate lines, clean spacing, or natural punctuation instead.
   - **Generous, flicker-free character hover:** Hit-testing fills interior transparent gaps and pads outward around each combatant's silhouette; character hover highlights hold for a minimum of `240 ms` with smooth lighting interpolation so sweeping the pointer never flickers.
   - **HP costs** (such as Tithe) never drop the caster below 1 HP, so a skill cannot kill its own caster.
@@ -57,9 +57,15 @@ Follow the existing Reliquary interface design. All HUD elements share tokens (c
 ## 4. Staging & Cinematography
 - **Battle landscapes:** Each encounter independently draws one of the eight [approved landscapes](BattleBackgrounds.md#in-game-landscapes). Keep the scene fixed through selection, turns and resizing. A replay seed reproduces the scenery without consuming combat rolls.
 - **Symmetrical middle-anchored foreground:** Combatants use only two discrete sizes — smaller background standing depth and full-scale close-up foreground. Both the acting hero (left half, `x = 256`) and targeted enemy (right half, `x = 1024`) stand centered in the middle of their respective side with background allies/foes flanking symmetrically on left and right. Area abilities bring all targeted foes forward at full foreground scale.
-- **Grounded combatants:** Every combatant stands solidly on the ground plane with zero procedural squish/stretch or hovering; foreground close-ups remain locked in the foreground until their ability animations finish, on both hero and enemy turns.
+- **Grounded combatants:** Idle feet stay planted. Actions may step, lift a limb or jump, and airborne actors may float at an authored height. Preserve proportions throughout. Keep the ground plane fixed. Keep hero and enemy close-ups in the foreground until the action finishes.
 
 Keep silhouettes separate and foreground actors clear of the action bar through the end of friendly and enemy actions. Verify both with the [browser checks](Development.md#browser-checks).
+
+### Enemy exchanges and Riposte
+
+Cinematic bars enter when an enemy begins acting. Keep them through immediate counters and consecutive enemy actions. Clear them as soon as the exchange ends. A normal hero cast hides the action bar briefly and keeps the framing open, including between friendly turns.
+
+Riposte targets the Duelist. It grants 12 Block and arms one Lunge against the next enemy to attack any hero before her next turn. Resolve the entire attack first. A fully blocked hit counts, an area attack triggers once, and a fallen Duelist cannot respond. The reaction uses the normal Basic damage rules and spends no turn. The two-turn cooldown applies to the stance. Show only the Block preview before casting and the sword status while armed.
 
 ### Footing and landscape light
 
@@ -67,7 +73,7 @@ Use a small feathered contact for each planted boot or paw. Cloth can have weake
 
 When adding or retrimming art, update `FOOTING` in `web/src/grounding.ts` against the shipped sprite. Measure each contact in texture pixels from the left and up from the bottom, then give it a horizontal radius. List contacts from left to right with room between them. The projected silhouette starts along this edge and follows the same actor transform as the art. Only the shadow mesh changes shape.
 
-Each `LANDSCAPE_LIGHTS` entry pairs a background with its light and shadow colors, cast direction, length, softness and opacity. Torchlight still controls intensity. Check a wide stance on pale salt and jointed brick at both depths, then inspect all paws and the boss as targets change.
+Use broad lighting across the body. Keep painted ink edges free of shader highlights, including during hover and targeting. Each `LANDSCAPE_LIGHTS` entry pairs a background with its light and shadow colors, cast direction, length, softness and opacity. Torchlight still controls intensity. Check a wide stance on pale salt and jointed brick at both depths, then inspect all paws and the boss as targets change.
 
 ### Animated battle idles
 

@@ -2,7 +2,7 @@ import { Application, Assets, Container, Graphics, Sprite, Text, TextStyle, type
 import { sound } from './audio';
 import { CombatantActor, type VFXSpriteParticle } from './CombatantActor';
 import { BATTLE_BACKGROUNDS, LANDSCAPE_LIGHTS } from './content';
-import { type IdleClip, loadDuelistIdle } from './idle';
+import { loadDuelistMotion, type MotionSet } from './motion';
 import type { Rng } from './rng';
 import type { CombatEngine } from './engine';
 import type { AbilityKind, BattleAnimationEvent, Combatant, VFXStyle } from './types';
@@ -35,7 +35,7 @@ export class BattleStage {
   private atmosphereLayer = new Container();
 
   private vfxTextures!: StylisedVFXTextures;
-  private idles = new Map<string, IdleClip>();
+  private motions = new Map<string, MotionSet>();
   private actors = new Map<string, CombatantActor>();
   private particles: VFXSpriteParticle[] = [];
   private ambientMotes: VFXSpriteParticle[] = [];
@@ -152,12 +152,12 @@ export class BattleStage {
       'assets/sprites/enemy_wraith.webp',
       'assets/sprites/enemy_seraph.webp'
     ];
-    const idle = previewIdle ? loadDuelistIdle().catch((error) => {
+    const idle = previewIdle ? loadDuelistMotion().catch((error) => {
       console.warn('Using static Duelist artwork', error);
       return null;
     }) : null;
     const [, clip] = await Promise.all([Assets.load(assetPaths), idle]);
-    if (clip) this.idles.set('assets/sprites/hero_duelist.webp', clip);
+    if (clip) this.motions.set('assets/sprites/hero_duelist.webp', clip);
 
     // Enable trilinear mipmaps + anisotropic filtering on all sprites/backgrounds
     // to eliminate downscale aliasing and subpixel shimmering during movement.
@@ -252,9 +252,12 @@ export class BattleStage {
     // 2. Responsive arena framing (never crops outer heroes/enemies, never leaves black bars)
     this.arenaScale = Math.min(this.viewW / DESIGN_W, this.viewH / DESIGN_H);
     this.arenaLayer.scale.set(this.arenaScale);
+    // Reserve space below the near row for footsteps and their shadows.
+    // Taller screens already have this margin from fitting the design width.
+    const spare = (this.viewH - DESIGN_H * this.arenaScale) / 2;
     this.arenaLayer.position.set(
       (this.viewW - DESIGN_W * this.arenaScale) / 2,
-      (this.viewH - DESIGN_H * this.arenaScale) / 2
+      spare - Math.max(0, 36 * this.arenaScale - spare)
     );
 
     // 3. Full-viewport atmospheric overlays
@@ -272,6 +275,7 @@ export class BattleStage {
     this.shakeTime = 0;
     this.punchTime = 0;
     for (const actor of this.actors.values()) {
+      actor.resetMotion();
       actor.lungeX = 0;
       actor.recoilX = 0;
       actor.hitFlash = 0;
@@ -346,7 +350,7 @@ export class BattleStage {
           tex,
           this.vfxTextures,
           LANDSCAPE_LIGHTS[this.backdropPath],
-          this.idles.get(unit.spritePath),
+          this.motions.get(unit.spritePath),
           (id) => (this.onTapUnit ? this.onTapUnit(id) : this.engine.tapUnit(id)),
           (id) => (this.onHoldUnit ? this.onHoldUnit(id) : this.engine.inspectUnit(id)),
           (id, hovered) => this.onHoverUnit?.(id, hovered),
@@ -402,10 +406,10 @@ export class BattleStage {
     }
 
     // Cinematic camera movement & zoom (stays locked during hero action too!)
-    if (activeHero && (this.engine.isPlayerTurn || inHeroAction)) {
+    if (inHeroAction || (activeHero && this.engine.isPlayerTurn)) {
       const scope = selectedAbility?.targetScope ?? 'singleEnemy';
       const ultZoom = selectedAbility?.kind === 'ultimate' ? 0.03 : 0;
-      if (scope === 'singleAlly' || scope === 'allAllies') {
+      if (scope === 'self' || scope === 'singleAlly' || scope === 'allAllies') {
         this.targetCamScale = 1.05 + ultZoom;
         this.targetCamX = 44;
         this.targetCamY = -12;
@@ -532,13 +536,14 @@ export class BattleStage {
 
     const isHero = ev.actorId.startsWith('hero_');
     const dir = isHero ? 1 : -1;
-    const isSupport = ev.vfx === 'swornWard' || ev.vfx === 'prismaticMantle';
+    const isSupport = ev.vfx === 'riposte' || ev.vfx === 'swornWard' || ev.vfx === 'prismaticMantle';
     const firstTarget = ev.targetIds.length ? this.actors.get(ev.targetIds[0]) : undefined;
 
-    actor.lungeX = -32 * dir;
+    const animated = actor.playAction(ev.vfx, ev.actorId !== this.engine.activeUnitId);
+    if (!animated && ev.vfx !== 'riposte') actor.lungeX = -32 * dir;
 
     this.scheduleBeat(0.105, () => {
-      if (!this.actors.has(ev.actorId)) return;
+      if (animated || ev.vfx === 'riposte' || !this.actors.has(ev.actorId)) return;
       if (isSupport) {
         actor.lungeX = 18 * dir;
       } else if (firstTarget) {
@@ -548,7 +553,7 @@ export class BattleStage {
       }
     });
 
-    this.scheduleBeat(0.235, () => {
+    this.scheduleBeat(animated ? (isSupport ? 0.42 : 0.28) : 0.235, () => {
       sound.playAttackSFX(ev.vfx, ev.isUltimate);
       this.spawnStylisedVFX(ev.vfx, ev.targetIds, ev.isUltimate);
       this.shakeIntensity = ev.screenShake;
@@ -593,7 +598,7 @@ export class BattleStage {
   private spawnStylisedVFX(style: VFXStyle, targetIds: string[], isUlt: boolean) {
     const colorMap: Record<VFXStyle, number> = {
       rapierLunge: 0xeee4cf,
-      openingThrust: 0xe6d2a6,
+      riposte: 0xe6d2a6,
       coupDeGrace: 0xfff1d6,
       bloodLance: 0xff3b5c,
       sanguineTithe: 0xe0213f,
@@ -633,6 +638,7 @@ export class BattleStage {
           maxLife: 0.42
         });
       } else if (
+        style === 'riposte' ||
         style === 'swornWard' ||
         style === 'prismaticMantle' ||
         style === 'dreadMist' ||
@@ -767,7 +773,11 @@ export class BattleStage {
 
     const camLerp = Math.min(1, dt * 7);
     const goalX = this.punchTime > 0 ? this.punchX : this.targetCamX;
-    const goalY = this.punchTime > 0 ? this.punchY : this.targetCamY;
+    // Raise the whole composition during playback so the lower bar clears
+    // the soles. Limit the pan to the background's overscan on short screens.
+    const framingY = this.punchTime > 0 ? this.punchY : this.targetCamY;
+    const goalY = !this.engine.inEnemySequence ? framingY
+      : -Math.min(this.viewH * 0.069, 50 * this.arenaScale);
     const goalScale = this.punchTime > 0 ? this.punchZoom : this.targetCamScale;
     if (this.punchTime > 0) this.punchTime -= dt;
 

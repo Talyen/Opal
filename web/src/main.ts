@@ -84,7 +84,7 @@ async function bootstrap() {
     const battle = engine.screen === 'battle';
     hud.style.display = battle ? '' : 'none';
     worldL.style.display = battle ? '' : 'none';
-    if (!battle) root.style.setProperty('--lb', '0px');
+    root.classList.toggle('watching', engine.inEnemySequence);
     if (battle) {
       if (current !== 'battle') {
         titleScreen.stop();

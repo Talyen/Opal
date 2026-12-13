@@ -5,6 +5,7 @@ export type SanityTier = 'lucid' | 'frayed' | 'afflicted' | 'virtuous';
 export type AbilityKind = 'basic' | 'skill' | 'ultimate';
 
 export type TargetScope =
+  | 'self'
   | 'singleEnemy'
   | 'allEnemies'
   | 'singleAlly'
@@ -12,7 +13,7 @@ export type TargetScope =
 
 export type VFXStyle =
   | 'rapierLunge'
-  | 'openingThrust'
+  | 'riposte'
   | 'coupDeGrace'
   | 'bloodLance'
   | 'sanguineTithe'
@@ -36,6 +37,7 @@ export type AbilityEffect =
       /** Optional sanity drain inflicted on damaged targets (used by enemy abilities). */
       sanityDrain?: number;
     }
+  | { type: 'riposte' }
   | { type: 'heal'; amount: number }
   | { type: 'shield'; amount: number; target?: 'targets' | 'self' }
   /** Caster pays this fraction of max HP (never below 1 HP). */
@@ -91,6 +93,7 @@ export interface Combatant {
   resolveState: 'none' | 'afflicted' | 'virtuous';
   skillCooldown: number; // 0 = ready; >0 = turns remaining
   ultimateCooldown: number; // 0 = ready; >0 = turns remaining
+  riposte?: boolean;
   atkBuffTurns: number;
 
   nextIntent: EnemyIntent;

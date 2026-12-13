@@ -53,18 +53,19 @@ export function makeStartingParty(): Combatant[] {
       },
       {
         id: 'duelist_skill',
-        name: 'Expose',
+        name: 'Riposte',
         kind: 'skill',
-        subtitle: 'Opening Thrust',
-        description: 'Hit an enemy hard.',
+        subtitle: 'Counter Stance',
+        description: 'Gain 12 Block.\nCounter the next enemy to attack any hero before your next turn with Lunge.',
         cardArt: 'assets/cards/card_duelist_skill.webp',
-        targetScope: 'singleEnemy',
+        targetScope: 'self',
         cooldownTurns: 2,
         initialCooldown: 0,
-        vfx: 'openingThrust',
+        vfx: 'riposte',
         accentHex: 0xd9c7a3,
         effects: [
-          { type: 'damage', multiplier: 1.3 }
+          { type: 'shield', amount: 12, target: 'self' },
+          { type: 'riposte' }
         ]
       },
       {

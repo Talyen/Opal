@@ -1,0 +1,389 @@
+{
+  "idle": {
+    "fps": 12,
+    "width": 320,
+    "height": 610,
+    "pad": 4,
+    "cells": 2,
+    "paths": [
+      "assets/animations/duelist_idle_00.webp",
+      "assets/animations/duelist_idle_01.webp",
+      "assets/animations/duelist_idle_02.webp",
+      "assets/animations/duelist_idle_03.webp",
+      "assets/animations/duelist_idle_04.webp",
+      "assets/animations/duelist_idle_05.webp",
+      "assets/animations/duelist_idle_06.webp",
+      "assets/animations/duelist_idle_07.webp",
+      "assets/animations/duelist_idle_08.webp",
+      "assets/animations/duelist_idle_09.webp",
+      "assets/animations/duelist_idle_10.webp",
+      "assets/animations/duelist_idle_11.webp",
+      "assets/animations/duelist_idle_12.webp",
+      "assets/animations/duelist_idle_13.webp",
+      "assets/animations/duelist_idle_14.webp",
+      "assets/animations/duelist_idle_15.webp",
+      "assets/animations/duelist_idle_16.webp",
+      "assets/animations/duelist_idle_17.webp",
+      "assets/animations/duelist_idle_18.webp",
+      "assets/animations/duelist_idle_19.webp",
+      "assets/animations/duelist_idle_20.webp",
+      "assets/animations/duelist_idle_21.webp",
+      "assets/animations/duelist_idle_22.webp",
+      "assets/animations/duelist_idle_23.webp",
+      "assets/animations/duelist_idle_24.webp",
+      "assets/animations/duelist_idle_25.webp",
+      "assets/animations/duelist_idle_26.webp",
+      "assets/animations/duelist_idle_27.webp",
+      "assets/animations/duelist_idle_28.webp",
+      "assets/animations/duelist_idle_29.webp",
+      "assets/animations/duelist_idle_30.webp",
+      "assets/animations/duelist_idle_31.webp",
+      "assets/animations/duelist_idle_32.webp",
+      "assets/animations/duelist_idle_33.webp",
+      "assets/animations/duelist_idle_34.webp",
+      "assets/animations/duelist_idle_35.webp"
+    ],
+    "bounds": null,
+    "poses": []
+  },
+  "lunge": {
+    "fps": 24,
+    "width": 827,
+    "height": 655,
+    "pad": 4,
+    "cells": 2,
+    "paths": [
+      "assets/animations/duelist_lunge_00.webp",
+      "assets/animations/duelist_lunge_01.webp",
+      "assets/animations/duelist_lunge_02.webp",
+      "assets/animations/duelist_lunge_03.webp",
+      "assets/animations/duelist_lunge_04.webp",
+      "assets/animations/duelist_lunge_05.webp",
+      "assets/animations/duelist_lunge_06.webp"
+    ],
+    "bounds": {
+      "left": -74.79,
+      "bottom": 16.62,
+      "width": 1049.41,
+      "height": 830.98
+    },
+    "poses": [
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 332.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 368.0,
+            "rise": 42.7,
+            "lift": 38
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 141.3,
+            "rise": 23.7,
+            "lift": 7
+          },
+          "rightBoot": {
+            "x": 414.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 49.9,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 435.7,
+            "rise": 19.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 46.3,
+            "rise": 16.6
+          },
+          "rightBoot": {
+            "x": 451.1,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 49.9,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 45.1,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 45.1,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 45.1,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 42.7,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 449.9,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 42.7,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 433.3,
+            "rise": 9.5
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 47.5,
+            "rise": 19.0,
+            "lift": 6
+          },
+          "rightBoot": {
+            "x": 398.9,
+            "rise": 4.7
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 328.8,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 331.2,
+            "rise": 0.0
+          }
+        }
+      }
+    ]
+  },
+  "riposte": {
+    "fps": 20,
+    "width": 692,
+    "height": 655,
+    "pad": 4,
+    "cells": 2,
+    "paths": [
+      "assets/animations/duelist_riposte_00.webp",
+      "assets/animations/duelist_riposte_01.webp",
+      "assets/animations/duelist_riposte_02.webp",
+      "assets/animations/duelist_riposte_03.webp",
+      "assets/animations/duelist_riposte_04.webp"
+    ],
+    "bounds": {
+      "left": -117.52,
+      "bottom": 16.62,
+      "width": 878.47,
+      "height": 830.98
+    },
+    "poses": [
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 142.5,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 331.2,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 108.0,
+            "rise": 23.7,
+            "lift": 7
+          },
+          "rightBoot": {
+            "x": 331.2,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 27.3,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 333.6,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 27.3,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 384.6,
+            "rise": 28.5,
+            "lift": 28
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 26.1,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 425.0,
+            "rise": 14.2,
+            "lift": 14
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 7.1,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      }
+    ]
+  }
+}

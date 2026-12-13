@@ -151,6 +151,12 @@ export class CombatEngine {
     return hero.abilities.find((a) => a.kind === this.selectedAbilityKind) ?? null;
   }
 
+  // A reaction changes the performer, but the enemy still owns the turn.
+  get inEnemySequence(): boolean {
+    return this.screen === 'battle' && this.activeActionActorId !== null &&
+      this.enemies.some(enemy => enemy.id === this.activeUnitId);
+  }
+
   get isPlayerTurn(): boolean {
     return (
       this.activeHero !== null &&
@@ -185,6 +191,7 @@ export class CombatEngine {
     const ability = this.selectedAbility;
     if (!ability) return new Set();
     switch (ability.targetScope) {
+      case 'self': return new Set(this.activeHero ? [this.activeHero.id] : []);
       case 'singleEnemy': {
         const cur = this.enemies.find((e) => e.id === this.selectedTargetId && e.currentHP > 0);
         if (cur) return new Set([cur.id]);
@@ -209,7 +216,7 @@ export class CombatEngine {
   get primaryTargetEnemyId(): string | null {
     const ability = this.selectedAbility;
     if (!ability) return null;
-    if (ability.targetScope === 'singleAlly' || ability.targetScope === 'allAllies') return null;
+    if (ability.targetScope === 'self' || ability.targetScope === 'singleAlly' || ability.targetScope === 'allAllies') return null;
     const cur = this.enemies.find((e) => e.id === this.selectedTargetId && e.currentHP > 0);
     if (cur) return cur.id;
     const alive = this.enemies.filter((e) => e.currentHP > 0);
@@ -307,6 +314,7 @@ export class CombatEngine {
     for (const h of this.heroes) {
       const skill = h.abilities.find((a) => a.kind === 'skill');
       const ult = h.abilities.find((a) => a.kind === 'ultimate');
+      h.riposte = false;
       h.skillCooldown = skill?.initialCooldown ?? 0;
       const initCd = ult?.initialCooldown ?? 2;
       // Never usable immediately on turn 1 (minimum initial cooldown of 1 even with relic)
@@ -617,6 +625,7 @@ export class CombatEngine {
 
     const hero = this.heroes.find((h) => h.id === nextId);
     if (hero) {
+      hero.riposte = false;
       // Tick down Skill & Ultimate cooldowns on every turn after round 1
       if (this.roundNumber > 1) {
         if (hero.skillCooldown > 0) hero.skillCooldown -= 1;
@@ -651,7 +660,7 @@ export class CombatEngine {
           if (enemy.skillCooldown > 0) enemy.skillCooldown -= 1;
           if (enemy.ultimateCooldown > 0) enemy.ultimateCooldown -= 1;
         }
-        this.emit();
+        // executeEnemyTurn publishes the actor and turn together.
         await this.executeEnemyTurn(enemy, gen);
       }
     }
@@ -707,7 +716,12 @@ export class CombatEngine {
 
     if (!(await this.wait(ability.kind === 'ultimate' ? 980 : 740, gen))) return;
 
-    // Animation complete — release foreground lock before next turn
+    if (!(await this.finishAction(event, gen)) || gen !== this.runGeneration) return;
+    this.isBusy = false;
+    await this.advanceToNextTurn(gen);
+  }
+
+  private async finishAction(event: BattleAnimationEvent, gen: number) {
     this.activeActionActorId = null;
     this.activeActionTargetIds = [];
 
@@ -719,13 +733,11 @@ export class CombatEngine {
         subtitle: 'The lantern falters as judgment gathers.'
       };
       this.emit();
-      if (!(await this.wait(1550, gen))) return;
+      if (!(await this.wait(1550, gen))) return false;
       this.activePhaseBanner = null;
       this.emit();
     }
-
-    this.isBusy = false;
-    await this.advanceToNextTurn(gen);
+    return true;
   }
 
   private resolveHeroAbility(hero: Combatant, ability: Ability, targetIds: string[]): BattleAnimationEvent {
@@ -791,6 +803,9 @@ export class CombatEngine {
               floats.push({ targetId: ally.id, text: `+${eff.amount}`, colorHex: pixi('floatHeal'), isLarge: false });
             }
           }
+          break;
+        case 'riposte':
+          hero.riposte = true;
           break;
         case 'shield':
           if (eff.target === 'self') {
@@ -887,6 +902,7 @@ export class CombatEngine {
         rem -= abs;
       }
       h.currentHP = Math.max(0, h.currentHP - rem);
+      if (!h.currentHP) h.riposte = false;
       if (rem > 0) {
         floats.push({ targetId: h.id, text: `-${rem}`, colorHex: pixi('floatHurt'), isLarge: false });
       }
@@ -954,6 +970,20 @@ export class CombatEngine {
     this.emit();
 
     if (!(await this.wait(800, gen))) return;
+
+    // React once after the entire attack, including a fully blocked or area hit.
+    const responder = aliveHeroes.find(h => h.riposte && h.currentHP > 0);
+    const basic = responder?.abilities.find(a => a.kind === 'basic');
+    if (responder && basic && enemy.currentHP > 0) {
+      responder.riposte = false;
+      this.activeActionActorId = responder.id;
+      this.activeActionTargetIds = [enemy.id];
+      const response = this.resolveHeroAbility(responder, basic, [enemy.id]);
+      this.latestAnimationEvent = response;
+      this.emit();
+      if (!(await this.wait(740, gen))) return;
+      if (!(await this.finishAction(response, gen)) || gen !== this.runGeneration) return;
+    }
 
     this.activeActionActorId = null;
     this.activeActionTargetIds = [];

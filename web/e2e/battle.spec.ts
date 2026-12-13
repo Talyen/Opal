@@ -15,6 +15,7 @@ test('keys 1-3 select, arrows cycle targets, and Enter casts', async ({ page }) 
   expect((await state(page)).kind).toBe('skill');
   await expect(page.locator('.card.ultimate')).toHaveClass(/\bdark\b/);
 
+  await page.keyboard.press('1');
   const before = await state(page);
   await page.keyboard.press('ArrowRight');
   const right = await state(page);
@@ -56,7 +57,7 @@ test('holding a medallion peeks its tooltip and releasing does not cast', async 
   await page.mouse.down();
   await page.waitForTimeout(500);
   await expect(page.locator('.card-tip')).toHaveClass(/\bon\b/);
-  await expect(page.locator('.card-tip h4')).toHaveText('Expose');
+  await expect(page.locator('.card-tip h4')).toHaveText('Riposte');
   await page.mouse.up();
 
   const s = await state(page);

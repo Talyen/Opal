@@ -81,7 +81,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     const scope = a.targetScope;
     const enemyScope = scope === 'singleEnemy' || scope === 'allEnemies';
     // Tapping a hero when not targeting allies immediately opens their Profile modal.
-    if (u.isHero && enemyScope) {
+    if (u.isHero && (enemyScope || (scope === 'self' && id !== engine.activeUnitId))) {
       sound.playCardSelect();
       modals().openProfile(id);
       return;
@@ -149,8 +149,6 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
 
   function render() {
     const player = engine.isPlayerTurn;
-    const watching = !!engine.activeUnitId && !engine.activeUnitId.startsWith('hero_');
-    root.style.setProperty('--lb', watching ? '48px' : '0px');
     root.style.setProperty('--lamp', (0.76 + (engine.torchlight / 100) * 0.32).toFixed(2));
     renderRail();
     syncTorchBar();

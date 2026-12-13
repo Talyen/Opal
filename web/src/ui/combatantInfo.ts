@@ -11,6 +11,7 @@ export type Status = { icon: IconName; color: string; name: string; desc: string
 /** Active statuses only. */
 export function statuses(_engine: CombatEngine, u: Combatant): Status[] {
   const out: Status[] = [];
+  if (u.riposte) out.push({ icon: 'swords', color: PALETTE.goldLight, name: 'Riposte', desc: 'Counters the next enemy to attack any hero before her turn with Lunge.' });
   if (u.shield > 0) out.push({ icon: 'shield', color: KEYWORDS.block.color, name: `Block ${u.shield}`, desc: 'Absorbs damage before Health.' });
   if (u.atkBuffTurns > 0) out.push({ icon: 'arrowUp', color: PALETTE.goldLight, name: 'Heightened', desc: '25% more damage dealt.', turns: u.atkBuffTurns });
   if (u.isHero) {

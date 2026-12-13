@@ -59,6 +59,10 @@ describe('roster content', () => {
           case 'hpCost':
             check(a, `${pct(eff.ratio)} of max Health`);
             break;
+          case 'riposte':
+            check(a, 'Counter');
+            check(a, 'Lunge');
+            break;
           case 'shield':
             check(a, `${eff.amount} Block`);
             break;

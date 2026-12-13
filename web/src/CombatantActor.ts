@@ -1,7 +1,7 @@
 import { Container, type Filter, Graphics, MeshPlane, Sprite, type Texture } from 'pixi.js';
 import { type AlphaMask, alphaMaskFor } from './alphaMask';
 import { getEffectiveSanityTier } from './engine';
-import { contactPoints, FOOTING, type Footing, type LandscapeLight, type Pose, projectShadow } from './grounding';
+import { castProfile, contactPoints, FOOTING, type Footing, type LandscapeLight, type Pose, projectShadow } from './grounding';
 import {
   applyLandscapeLight,
   createCharacterGIFilter,
@@ -9,7 +9,8 @@ import {
   setGroundedShadowAlpha,
   updateCharacterGIFilter
 } from './shaders';
-import type { IdleClip } from './idle';
+import { type Motion, type MotionSet, MotionWindow } from './motion';
+import type { VFXStyle } from './types';
 import type { AbilityKind, Combatant, SanityTier } from './types';
 import type { StylisedVFXTextures } from './vfxTextures';
 
@@ -40,8 +41,11 @@ export class CombatantActor {
   private castOpacity = 0;
   private light: LandscapeLight;
   private pose?: Pose;
-  private idleTime = 0;
-  private idleFrame = -1;
+  private readonly playback?: MotionWindow;
+  private motion: Motion = 'idle';
+  private motionTime = 0;
+  private counter = false;
+  private motionFrame = -1;
   readonly shadowFilter: Filter;
   readonly sprite: Sprite;
   readonly giFilter: Filter;
@@ -91,13 +95,14 @@ export class CombatantActor {
     private readonly staticArt: Texture,
     vfxTex: StylisedVFXTextures,
     light: LandscapeLight,
-    private readonly idle: IdleClip | undefined,
+    motions: MotionSet | undefined,
     onTap: (id: string) => void,
     onHoldInspect: (id: string) => void,
     onHoverChange: (id: string, hovered: boolean) => void,
     onHoldEnd: (id: string) => void = () => {},
     onRightClick: (id: string) => void = () => {}
   ) {
+    if (motions) this.playback = new MotionWindow(motions);
     const tex = this.staticArt;
     this.light = light;
     this.id = unit.id;
@@ -189,10 +194,7 @@ export class CombatantActor {
 
   setLandscapeLight(light: LandscapeLight) {
     this.light = light;
-    const spectral = this.footing.spectral;
-    this.castOpacity = light.opacity * (this.footing.castStrength ?? 1) * (spectral ? 1 : 1.25);
     for (const contact of this.contacts) contact.tint = light.shade;
-    applyLandscapeLight(this.giFilter, this.shadowFilter, light, (this.footing.softness ?? 1) * (spectral ? 1 : 0.83));
     this.updateGrounding();
   }
 
@@ -202,7 +204,14 @@ export class CombatantActor {
     this.cast.geometry.positions = positions;
     this.cast.geometry.uvs = uvs;
     const scale = this.baseSpriteScale;
-    this.sprite.y = -(this.pose?.elevation ?? 0) * scale;
+    const profile = castProfile(this.footing, this.light, height, this.pose);
+    this.cast.position.set(profile.x * scale, profile.y * scale);
+    this.castOpacity = this.light.opacity * profile.strength;
+    applyLandscapeLight(this.giFilter, this.shadowFilter, this.light, profile.softness);
+    const bounds = this.pose?.bounds;
+    this.sprite.x = bounds ? (bounds.left + bounds.width / 2 - width / 2) * scale : 0;
+    this.sprite.y = ((bounds?.bottom ?? 0) - profile.elevation) * scale;
+    this.sprite.scale.set(scale * (bounds?.height ?? height) / this.sprite.texture.height);
     contactPoints(this.footing, this.pose).forEach((point, i) => {
       const contact = this.contacts[i];
       contact.position.set((point.x - width / 2) * scale, 0.5 - point.rise * scale);
@@ -212,21 +221,61 @@ export class CombatantActor {
     });
   }
 
-  private advanceIdle(dt: number, clip: IdleClip) {
-    this.idleTime = (this.idleTime + dt) % (clip.frames.length / clip.fps);
-    const index = Math.floor(this.idleTime * clip.fps) % clip.frames.length;
-    if (index === this.idleFrame) return;
-    this.idleFrame = index;
-    const texture = clip.frames[index];
+  private startMotion(name: Motion) {
+    this.counter = false;
+    this.motion = name;
+    this.motionTime = 0;
+    this.motionFrame = -1;
+  }
+
+  playAction(style: VFXStyle, counter: boolean) {
+    if (!this.playback || this.playback.failed) return false;
+    if (style === 'rapierLunge') this.startMotion('lunge');
+    else if (style === 'riposte') this.startMotion('riposte');
+    else return false;
+    // Stay in the wide stance during the counter's approach. Join the
+    // Lunge windup directly instead of replaying the step from standing.
+    this.counter = counter && this.motion === 'lunge';
+    this.advanceMotion(0, this.playback);
+    return true;
+  }
+
+  resetMotion() {
+    if (!this.playback) return;
+    this.startMotion('idle');
+    this.showFrame(this.staticArt);
+    this.playback.clear();
+  }
+
+  private showFrame(texture: Texture, pose?: Pose) {
     this.sprite.texture = texture;
-    this.sprite.scale.set(this.baseHeight / texture.height);
     this.cast.texture = texture;
     this.mask = alphaMaskFor(texture);
     this.sprite.hitArea = this.mask;
-    if (this.pose !== clip.poses[index]) {
-      this.pose = clip.poses[index];
+    if (this.pose !== pose) {
+      this.pose = pose;
       this.updateGrounding();
+    } else {
+      this.sprite.scale.set(this.baseHeight / texture.height);
     }
+  }
+
+  private advanceMotion(dt: number, window: MotionWindow) {
+    let clip = window.set.clips[this.motion];
+    const duration = clip.cells * clip.paths.length / clip.fps;
+    this.motionTime += dt;
+    if (this.motion === 'idle') this.motionTime %= duration;
+    if (this.motion === 'lunge' && this.motionTime >= duration) {
+      this.startMotion('idle');
+      clip = window.set.clips.idle;
+    }
+    // Hold the final Riposte silhouette until the engine consumes the stance.
+    const index = Math.min(clip.cells * clip.paths.length - 1, Math.max(this.counter ? 3 : 0, Math.floor(this.motionTime * clip.fps)));
+    if (index === this.motionFrame) return;
+    const texture = window.frame(this.motion, index);
+    if (!texture) return;
+    this.motionFrame = index;
+    this.showFrame(texture, clip.bounds ? { ...clip.poses[index], bounds: clip.bounds } : clip.poses[index]);
   }
 
   destroy() {
@@ -236,6 +285,7 @@ export class CombatantActor {
     }
     const geometry = this.cast.geometry;
     this.root.destroy({ children: true });
+    this.playback?.clear();
     geometry.destroy();
   }
 
@@ -250,6 +300,7 @@ export class CombatantActor {
     readyAccent: number,
     torchlight: number
   ) {
+    if (!unit.riposte && this.motion === 'riposte') this.startMotion('idle');
     this.isActive = isActive;
     this.isTargeted = isTargeted;
     this.isPrimaryTarget = isPrimaryTarget;
@@ -316,6 +367,7 @@ export class CombatantActor {
 
   update(dt: number, vfxTex: StylisedVFXTextures, particles: VFXSpriteParticle[], fxParent: Container) {
     if (this.isDead) {
+      if (this.root.alpha <= 0 && this.sprite.texture !== this.staticArt) this.resetMotion();
       if (this.root.alpha > 0) {
         this.root.alpha = Math.max(0, this.root.alpha - dt * 2.1);
       }
@@ -342,7 +394,8 @@ export class CombatantActor {
     const goalSpot = Math.max(this.targetSpotlight, this.targetSpotlight + 0.22 * this.hoverBlend, 0.44 * this.hoverBlend);
     this.currentSpotlight += (goalSpot - this.currentSpotlight) * Math.min(1, dt * 10);
 
-    if (this.idle) this.advanceIdle(dt, this.idle);
+    if (this.playback?.failed && this.sprite.texture !== this.staticArt) this.resetMotion();
+    if (this.playback && !this.playback.failed) this.advanceMotion(dt, this.playback);
 
     setGroundedShadowAlpha(this.shadowFilter, this.castOpacity * (0.68 + 0.32 * this.currentTorch));
 

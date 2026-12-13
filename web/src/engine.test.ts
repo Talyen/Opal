@@ -758,3 +758,80 @@ describe('shrine', () => {
     expect(engine.torchlight).toBe(78);
   });
 });
+
+describe('Riposte', () => {
+  it('shows only self Block, then counters the first attacker once even when another hero is hit', async () => {
+    const e = setup();
+    const [hero, next, bodyguard] = e.heroes;
+    const [first, second] = e.enemies;
+    first.nextIntent = second.nextIntent = { type: 'strike', damage: 10 };
+    const hp = first.currentHP;
+    e.selectAbility('skill', false);
+    e.cycleTarget(1);
+    expect(e.primaryTargetEnemyId).toBeNull();
+    expect([...e.highlightedTargetIds]).toEqual([hero.id]);
+    expect(e.targetPreviews.get(hero.id)?.predictedShield).toBe(12);
+    await castThen(e, next.id);
+    expect(hero).toMatchObject({ shield: 12, riposte: true, skillCooldown: 2 });
+    expect(first.currentHP).toBe(hp);
+    e.turnQueue = [first.id, second.id, bodyguard.id];
+    const cast = e.confirmSelectedAbility();
+    await vi.advanceTimersByTimeAsync(740 + 320);
+    expect(e.latestAnimationEvent?.targetIds).toEqual([bodyguard.id]);
+    expect(hero.riposte).toBe(true);
+    const before = first.currentHP;
+    await vi.advanceTimersByTimeAsync(800);
+    expect(e.activeActionActorId).toBe(hero.id);
+    expect(e.latestAnimationEvent).toMatchObject({ vfx: 'rapierLunge', targetIds: [first.id] });
+    expect(first.currentHP).toBe(before - hero.attack);
+    expect(hero.riposte).toBe(false);
+    await vi.runAllTimersAsync();
+    await cast;
+    expect(second.currentHP).toBe(second.maxHP);
+    expect(hero.skillCooldown).toBe(2);
+  });
+
+  it('counters a blocked area hit once, including a boss phase transition', async () => {
+    const e = setup(3);
+    const boss = e.enemies.find(u => u.isBoss)!;
+    boss.currentHP = Math.ceil(boss.maxHP * 0.52) + 1;
+    boss.nextIntent = { type: 'aoeDread', damage: 10, sanityDrain: 0 };
+    e.selectAbility('skill', false);
+    await castThen(e, boss.id, e.heroes[1].id);
+    expect(e.heroes[0].currentHP).toBe(e.heroes[0].maxHP);
+    expect(e.stats.totalDamageDealt).toBe(30);
+    expect(boss.bossPhaseTwo).toBe(true);
+    expect(e.activePhaseBanner).toBeNull();
+  });
+
+  it('expires without a response on the next turn or on death', async () => {
+    const e = setup();
+    const hero = e.heroes[0];
+    e.selectAbility('skill', false);
+    await castThen(e, hero.id);
+    expect(hero.riposte).toBe(false);
+    hero.skillCooldown = 0;
+    hero.currentHP = 1;
+    e.enemies[0].nextIntent = { type: 'aoeDread', damage: 50, sanityDrain: 0 };
+    e.selectAbility('skill', false);
+    await castThen(e, e.enemies[0].id, e.heroes[1].id);
+    expect(hero.currentHP).toBe(0);
+    expect(hero.riposte).toBe(false);
+    expect(e.stats.totalDamageDealt).toBe(0);
+  });
+
+  it('cannot advance a restarted run from a pending counter', async () => {
+    const e = setup();
+    e.selectAbility('skill', false);
+    e.turnQueue = [e.enemies[0].id];
+    const cast = e.confirmSelectedAbility();
+    await vi.advanceTimersByTimeAsync(740 + 320 + 800);
+    expect(e.latestAnimationEvent?.vfx).toBe('rapierLunge');
+    e.startNewRun();
+    await vi.runAllTimersAsync();
+    await cast;
+    expect(e.activeUnitId).toBe(e.heroes[0].id);
+    expect(e.latestAnimationEvent).toBeNull();
+    expect(e.stats.totalDamageDealt).toBe(0);
+  });
+});
