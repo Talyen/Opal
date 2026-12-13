@@ -10,6 +10,15 @@ Run npm commands from `web/`. Use `npm ci` for a fresh checkout or after lockfil
 - After code changes, run `npm test` (Vitest) and `npm run build` (TypeScript checks and production bundle). Keep `web/node_modules/` and `web/dist/` out of Git.
 - For visible changes, play the affected interaction in a browser. Start at `/` for the title, `/?battle=1` for the first encounter, `/?shrine=1` for an injured party, or `/?boss=1` for the boss. Check the console and asset requests. Report which checks ran and any gaps.
 
+## Committing and merging
+
+Once a change is verified, commit it and merge it into `main` without asking first. "Verified" means tests and build pass and any visible change was played in a browser, as described above.
+
+- Work on a short-lived branch, commit there, then fast-forward `main` (`git switch main && git merge --ff-only <branch>`) and delete the branch.
+- Stage only the files your task changed. Leave unrelated edits and untracked files from other work out of the commit.
+- If verification fails or was skipped, do not merge. Report what is unverified instead.
+- Pushing to `origin` still needs an explicit request.
+
 ## Where changes belong
 
 Paths below are relative to `web/src/`.
