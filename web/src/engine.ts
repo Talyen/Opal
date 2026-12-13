@@ -44,7 +44,7 @@ export function getEffectiveAttack(c: Combatant): number {
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export interface EngineOptions {
-  /** Random source for crits, variance, resolve checks and enemy targeting. Defaults to Math.random. */
+  /** Random source for damage variance, resolve checks and enemy targeting. Defaults to Math.random. */
   rng?: Rng;
   /** Pacing between staged steps. Defaults to real timers; the balance sim passes an instant one. */
   delay?: (ms: number) => Promise<void>;
@@ -56,21 +56,16 @@ function emptyPreview(targetId: string): TargetPreview {
     predictedDamage: 0,
     predictedHeal: 0,
     predictedShield: 0,
-    appliesMark: false,
     restoresSanity: false,
     boostsAttack: false,
     reducesCooldown: false,
     torchDelta: 0,
-    selfCost: 0,
-    guards: false
+    selfCost: 0
   };
 }
 
-/** Damage multiplier from an execute clause against a foe at its current HP. */
-function executeMult(enemy: Combatant, eff: { executeBelow?: number; executeMultiplier?: number }): number {
-  if (eff.executeBelow === undefined || eff.executeMultiplier === undefined) return 1.0;
-  return enemy.currentHP / enemy.maxHP < eff.executeBelow ? eff.executeMultiplier : 1.0;
-}
+/** Hero damage multiplier below 40 Torchlight (blows land harder on both sides in the dark). */
+const LOW_TORCH_HERO_DAMAGE = 1.06;
 
 /** HP a caster pays for an hpCost effect; never drops them below 1 HP. */
 function hpCostOf(hero: Combatant, ratio: number): number {
@@ -105,7 +100,6 @@ export class CombatEngine {
   stats: RunStats = {
     totalRounds: 1,
     totalDamageDealt: 0,
-    totalCrits: 0,
     resolveChecks: 0,
     virtues: 0,
     afflictions: 0
@@ -241,15 +235,8 @@ export class CombatEngine {
       return p;
     };
 
-    // Marks applied by an earlier effect of this ability already count for its later damage.
-    const markedBefore = new Set<string>();
-    const estDmg = (enemy: Combatant, mult: number) =>
-      Math.max(
-        5,
-        Math.round(
-          getEffectiveAttack(hero) * mult * relicBonus * (enemy.markedTurns > 0 || markedBefore.has(enemy.id) ? 1.2 : 1.0)
-        )
-      );
+    const lowTorch = this.torchlight < 40 ? LOW_TORCH_HERO_DAMAGE : 1.0;
+    const estDmg = (mult: number) => Math.max(5, Math.round(getEffectiveAttack(hero) * mult * relicBonus * lowTorch));
 
     for (const eff of ability.effects) {
       switch (eff.type) {
@@ -262,7 +249,7 @@ export class CombatEngine {
           for (const tid of targets) {
             const e = this.enemies.find((x) => x.id === tid && x.currentHP > 0);
             if (!e) continue;
-            const dmg = estDmg(e, eff.multiplier * frayedMult * executeMult(e, eff));
+            const dmg = estDmg(eff.multiplier * frayedMult);
             getOrCreate(tid).predictedDamage += dmg;
             totalDmg += dmg;
             if (tid === primary || targets.length === 1) totalPrimaryDmg += dmg;
@@ -277,12 +264,6 @@ export class CombatEngine {
           }
           break;
         }
-        case 'applyMark':
-          for (const tid of targets) {
-            getOrCreate(tid).appliesMark = true;
-            markedBefore.add(tid);
-          }
-          break;
         case 'heal':
           for (const tid of targets) getOrCreate(tid).predictedHeal += eff.amount;
           break;
@@ -295,11 +276,6 @@ export class CombatEngine {
           break;
         case 'hpCost':
           getOrCreate(hero.id).selfCost += hpCostOf(hero, eff.ratio);
-          break;
-        case 'guard':
-          for (const tid of targets) {
-            if (tid !== hero.id) getOrCreate(tid).guards = true;
-          }
           break;
         case 'sanity':
           if (eff.target === 'self') {
@@ -355,8 +331,7 @@ export class CombatEngine {
     this.stats = {
       totalRounds: 1,
       totalDamageDealt: 0,
-      totalCrits: 0,
-      resolveChecks: 0,
+        resolveChecks: 0,
       virtues: 0,
       afflictions: 0
     };
@@ -373,7 +348,6 @@ export class CombatEngine {
     this.activeActionActorId = null;
     this.activeActionTargetIds = [];
     this.isBusy = false;
-    for (const h of this.heroes) h.guardedBy = null;
 
     if (node === 1) {
       this.enemies = makeNode1Enemies().slice(0, MAX_ENEMIES);
@@ -412,7 +386,7 @@ export class CombatEngine {
           }
         }
       }
-      this.shrineResultText = 'The brazier flares warm against the dark. Torchlight and composure restored.';
+      this.shrineResultText = 'The brazier flares warm against the dark. Torchlight and Sanity restored.';
       this.shrineChoiceMade = true;
     } else if (choice === 'rations') {
       let revived = false;
@@ -642,10 +616,6 @@ export class CombatEngine {
 
     const hero = this.heroes.find((h) => h.id === nextId);
     if (hero) {
-      // Guards last until their protector acts again.
-      for (const ally of this.heroes) {
-        if (ally.guardedBy === hero.id) ally.guardedBy = null;
-      }
       // Tick down Skill & Ultimate cooldowns on every turn after round 1
       if (this.roundNumber > 1) {
         if (hero.skillCooldown > 0) hero.skillCooldown -= 1;
@@ -676,7 +646,6 @@ export class CombatEngine {
     } else {
       const enemy = this.enemies.find((e) => e.id === nextId);
       if (enemy) {
-        if (enemy.markedTurns > 0) enemy.markedTurns -= 1;
         if (this.roundNumber > 1) {
           if (enemy.skillCooldown > 0) enemy.skillCooldown -= 1;
           if (enemy.ultimateCooldown > 0) enemy.ultimateCooldown -= 1;
@@ -762,28 +731,19 @@ export class CombatEngine {
     const floats: FloatingTextSpec[] = [];
     let bossPhaseShift = false;
     const relicBonus = this.activeRelic ? 1.2 : 1.0;
-    const lowTorchCrit = this.torchlight < 40 ? 0.25 : 0.12;
+    const lowTorch = this.torchlight < 40 ? LOW_TORCH_HERO_DAMAGE : 1.0;
     const primary = this.primaryTargetEnemyId;
 
-    const calcDmg = (enemy: Combatant, mult: number, extraCrit = 0): [number, boolean] => {
-      let raw = getEffectiveAttack(hero) * mult * relicBonus;
-      if (enemy.markedTurns > 0) raw *= 1.2;
-      const isCrit = this.rng() < lowTorchCrit + extraCrit;
-      if (isCrit) raw *= 1.45;
+    const calcDmg = (mult: number): number => {
+      const raw = getEffectiveAttack(hero) * mult * relicBonus * lowTorch;
       const variance = 0.94 + this.rng() * 0.12;
-      return [Math.max(5, Math.round(raw * variance)), isCrit];
+      return Math.max(5, Math.round(raw * variance));
     };
 
-    const hitEnemy = (enemy: Combatant, dmg: number, isCrit: boolean) => {
+    const hitEnemy = (enemy: Combatant, dmg: number) => {
       enemy.currentHP = Math.max(0, enemy.currentHP - dmg);
       this.stats.totalDamageDealt += dmg;
-      if (isCrit) this.stats.totalCrits += 1;
-      floats.push({
-        targetId: enemy.id,
-        text: isCrit ? `${dmg}!` : `${dmg}`,
-        colorHex: isCrit ? 0xffe485 : 0xffffff,
-        isLarge: isCrit
-      });
+      floats.push({ targetId: enemy.id, text: `${dmg}`, colorHex: 0xffffff, isLarge: false });
       if (enemy.isBoss && !enemy.bossPhaseTwo && enemy.currentHP > 0 && enemy.currentHP / enemy.maxHP <= 0.52) {
         enemy.bossPhaseTwo = true;
         enemy.ultimateCooldown = 0;
@@ -804,8 +764,8 @@ export class CombatEngine {
           for (const tid of targetIds) {
             const e = this.enemies.find((x) => x.id === tid && x.currentHP > 0);
             if (!e) continue;
-            const [d, c] = calcDmg(e, eff.multiplier * frayedMult * executeMult(e, eff), eff.extraCrit ?? 0);
-            hitEnemy(e, d, c);
+            const d = calcDmg(eff.multiplier * frayedMult);
+            hitEnemy(e, d);
             totalDealt += d;
             if (tid === primary || targetIds.length === 1) primaryDealt += d;
           }
@@ -822,12 +782,6 @@ export class CombatEngine {
           }
           break;
         }
-        case 'applyMark':
-          for (const tid of targetIds) {
-            const e = this.enemies.find((x) => x.id === tid && x.currentHP > 0);
-            if (e) e.markedTurns = eff.turns;
-          }
-          break;
         case 'heal':
           for (const tid of targetIds) {
             const ally = this.heroes.find((x) => x.id === tid && x.currentHP > 0);
@@ -857,12 +811,6 @@ export class CombatEngine {
           }
           break;
         }
-        case 'guard':
-          for (const tid of targetIds) {
-            const ally = this.heroes.find((x) => x.id === tid && x.currentHP > 0 && x.id !== hero.id);
-            if (ally) ally.guardedBy = hero.id;
-          }
-          break;
         case 'sanity':
           if (eff.target === 'self') {
             hero.sanity = Math.min(100, hero.sanity + eff.amount);
@@ -950,25 +898,16 @@ export class CombatEngine {
       }
     };
 
-    // A guarded hero's living protector takes single-target attacks in their place.
-    const intercept = (h: Combatant): Combatant => {
-      const protector = h.guardedBy ? aliveHeroes.find((p) => p.id === h.guardedBy) : undefined;
-      if (!protector || protector.id === h.id) return h;
-      floats.push({ targetId: protector.id, text: 'Intercept', colorHex: 0xa7e8ff, isLarge: false });
-      return protector;
-    };
-
     const intent = enemy.nextIntent;
     if (intent.type === 'strike') {
-      const guard = aliveHeroes.find((h) => h.id === 'hero_bodyguard');
-      const target = intercept(
-        guard && this.rng() < 0.55 ? guard : aliveHeroes[Math.floor(this.rng() * aliveHeroes.length)]
-      );
+      const bodyguard = aliveHeroes.find((h) => h.id === 'hero_bodyguard');
+      const target =
+        bodyguard && this.rng() < 0.55 ? bodyguard : aliveHeroes[Math.floor(this.rng() * aliveHeroes.length)];
       targetIds = [target.id];
       vfx = 'shadowClaw';
       hitHero(target, Math.round(intent.damage * darkDmgMult), 0);
     } else if (intent.type === 'dread') {
-      const target = intercept(aliveHeroes[Math.floor(this.rng() * aliveHeroes.length)]);
+      const target = aliveHeroes[Math.floor(this.rng() * aliveHeroes.length)];
       targetIds = [target.id];
       vfx = 'dreadMist';
       hitHero(target, Math.round(intent.damage * darkDmgMult), Math.round(intent.sanityDrain * darkDreadMult));

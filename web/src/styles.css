@@ -59,16 +59,6 @@ html, body, #app {
   --foe: #c63844;
   --foe-soft: #f0a49e;
 
-  /* Semantic Keyword Colors */
-  --kw-dmg: #f5a89c;
-  --kw-ally: #b6e6a8;
-  --kw-mark: #f27986;
-  --kw-heal: #94e68c;
-  --kw-ward: #f4cf74;
-  --kw-guard: #74ded6;
-  --kw-comp: #c8a2f7;
-  --kw-torch: #ffb464;
-
   /* Motion & Scale */
   --ease: cubic-bezier(.2, .85, .25, 1);
   --spring: cubic-bezier(.34, 1.24, .52, 1);
@@ -130,17 +120,16 @@ button:focus-visible {
 }
 
 /* ---------- Semantic Keyword Highlights ---------- */
+/* Colors come from keywords.ts (Alchemy's keyword palette) via --kw. */
 .kw {
   font-weight: 700;
+  color: var(--kw);
 }
-.kw-dmg { color: var(--kw-dmg); }
-.kw-ally { color: var(--kw-ally); }
-.kw-mark { color: var(--kw-mark); }
-.kw-heal { color: var(--kw-heal); }
-.kw-ward { color: var(--kw-ward); }
-.kw-guard { color: var(--kw-guard); }
-.kw-comp { color: var(--kw-comp); }
-.kw-torch { color: var(--kw-torch); }
+.kw-pill {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--kw-bg);
+}
 
 @keyframes breathe {
   50% { opacity: .4; }

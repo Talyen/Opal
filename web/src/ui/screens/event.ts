@@ -46,7 +46,7 @@ const SHRINE: EventDefinition<ShrineChoice> = {
         hy: '55%',
         detail: fallenHero ? 'Raises the fallen and mends the living.' : 'Mends every hero’s wounds.'
       },
-      { id: 'reliquary', icon: 'crown', title: 'Shatter the Reliquary', cta: 'Claim', hx: '75%', hy: '46%', detail: 'Claim the Crown of Gilded Thorns. Every hero loses composure.' }
+      { id: 'reliquary', icon: 'crown', title: 'Shatter the Reliquary', cta: 'Claim', hx: '75%', hy: '46%', detail: 'Claim the Crown of Gilded Thorns. Every hero loses Sanity.' }
     ];
   },
   choose: (engine, id) => engine.chooseShrine(id),

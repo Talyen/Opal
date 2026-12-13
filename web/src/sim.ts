@@ -17,7 +17,6 @@ export interface RunResult {
   heroesAlive: number;
   partyHpRatio: number;
   torchlight: number;
-  crits: number;
 }
 
 export interface SimOptions {
@@ -90,8 +89,7 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     bossRounds: onBoss ? engine.roundNumber : 0,
     heroesAlive: heroes.filter((h) => h.currentHP > 0).length,
     partyHpRatio: heroes.reduce((s, h) => s + h.currentHP, 0) / heroes.reduce((s, h) => s + h.maxHP, 0),
-    torchlight: engine.torchlight,
-    crits: engine.stats.totalCrits
+    torchlight: engine.torchlight
   };
 }
 

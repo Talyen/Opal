@@ -1,18 +1,16 @@
 // What the HUD says about a combatant: active statuses, revealed intent, cooldowns.
 import { type CombatEngine, getEffectiveSanityTier } from '../engine';
 import { iconSvg, type IconName } from '../icons';
+import { KEYWORDS } from '../keywords';
 import type { Ability, AbilityKind, Combatant } from '../types';
 import { ICON_SM } from './dom';
 
 export type Status = { icon: IconName; color: string; name: string; desc: string; turns?: number };
 
 /** Active statuses only. */
-export function statuses(engine: CombatEngine, u: Combatant): Status[] {
+export function statuses(_engine: CombatEngine, u: Combatant): Status[] {
   const out: Status[] = [];
-  if (u.markedTurns > 0) out.push({ icon: 'crosshair', color: '#e87882', name: 'Marked', desc: 'Takes 20% more damage.', turns: u.markedTurns });
-  if (u.shield > 0) out.push({ icon: 'shield', color: '#e6c373', name: `Ward ${u.shield}`, desc: 'Absorbs damage before vitality.' });
-  const protector = u.guardedBy ? engine.unitById(u.guardedBy) : undefined;
-  if (protector && protector.currentHP > 0) out.push({ icon: 'shield', color: '#6ec4be', name: 'Guarded', desc: `${protector.name} intercepts single-target attacks.` });
+  if (u.shield > 0) out.push({ icon: 'shield', color: KEYWORDS.block.color, name: `Block ${u.shield}`, desc: 'Absorbs damage before Health.' });
   if (u.atkBuffTurns > 0) out.push({ icon: 'arrowUp', color: '#e6c373', name: 'Heightened', desc: '25% more damage dealt.', turns: u.atkBuffTurns });
   if (u.isHero) {
     const tier = getEffectiveSanityTier(u);
@@ -34,9 +32,9 @@ export function intentLine(engine: CombatEngine, u: Combatant): string {
     i.type === 'strike'
       ? `Strikes one hero (~${dmg})`
       : i.type === 'dread'
-        ? `Strikes one hero (~${dmg}) and erodes composure`
+        ? `Strikes one hero (~${dmg}) and erodes Sanity`
         : i.type === 'aoeDread'
-          ? `Strikes every hero (~${dmg}) and erodes composure`
+          ? `Strikes every hero (~${dmg}) and erodes Sanity`
           : `Passes judgment on every hero (~${dmg})`;
   return `<div class="st-row">${iconSvg('eye', { size: ICON_SM, color: '#c9a35e' })}<div><b>${what}.</b></div></div>`;
 }

@@ -65,10 +65,10 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
         <div class="sub">${u.title}</div>
         <div class="profile-hp ${u.isHero ? '' : 'foe'}"><i style="width:${pct(u)}%"></i></div>
         <div class="profile-stats">
-          <div class="kv-row"><span>Vitality</span><b>${u.currentHP} / ${u.maxHP}</b></div>
-          ${u.shield > 0 ? `<div class="kv-row"><span>Ward</span><b>${u.shield}</b></div>` : ''}
+          <div class="kv-row"><span>Health</span><b>${u.currentHP} / ${u.maxHP}</b></div>
+          ${u.shield > 0 ? `<div class="kv-row"><span>Block</span><b>${u.shield}</b></div>` : ''}
           <div class="kv-row"><span>Speed</span><b>${u.speed}</b></div>
-          ${u.isHero ? `<div class="kv-row"><span>Composure</span><b>${cap(tier)}</b></div>` : `<div class="kv-row"><span>Attack</span><b>${u.attack}</b></div>`}
+          ${u.isHero ? `<div class="kv-row"><span>Sanity</span><b>${cap(tier)}</b></div>` : `<div class="kv-row"><span>Attack</span><b>${u.attack}</b></div>`}
         </div>
       </div>
       <div class="profile-right">

@@ -1,4 +1,5 @@
 import { sound } from '../audio';
+import { highlightKeywords } from '../keywords';
 import type { Combatant } from '../types';
 
 /** Standardized icon sizes (at 1280x720 design px, scaled with --ui; 24px strict floor). */
@@ -18,24 +19,8 @@ export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const pct = (u: Combatant) => Math.max(0, Math.min(100, (u.currentHP / Math.max(1, u.maxHP)) * 100));
 
-/** Bold and color-code combat keywords consistently across tooltips, Profile modal, and Battle Menu. */
-const KEYWORD_RULES: Array<[RegExp, string]> = [
-  [/\b(Party Lifesteal|Lifesteal)\b/g, 'kw-heal'],
-  [/\b(Guard)\b/g, 'kw-guard'],
-  [/\b(Ward)\b/g, 'kw-ward'],
-  [/\b(Composure)\b/g, 'kw-comp'],
-  [/\b(Torchlight)\b/g, 'kw-torch'],
-  [/(\bMarked\b|10% of max health)/g, 'kw-mark'],
-  [/\b(Allies|Ally)\b/g, 'kw-ally'],
-  [/\b(Strike|Execute|Crit|Foes|Foe)\b/g, 'kw-dmg']
-];
-export function formatKeywords(text: string): string {
-  let out = text;
-  for (const [re, cls] of KEYWORD_RULES) {
-    out = out.replace(re, `<strong class="kw ${cls}">$1</strong>`);
-  }
-  return out;
-}
+/** Bold and color-code combat keywords (keywords.ts) across tooltips, Profile modal, and Battle Menu. */
+export const formatKeywords = highlightKeywords;
 export function formatLines(desc: string): string {
   return desc
     .split('\n')

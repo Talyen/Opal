@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CombatEngine, getEffectiveAttack, getEffectiveSanityTier } from './engine';
 import type { Combatant } from './types';
 
-// Math.random is pinned to 0.5: no crits (base 12% + at most 25% bonus), zero damage
-// variance, the Bodyguard draws "strike" aggro, and random single targets land on the
+// Math.random is pinned to 0.5: zero damage
+// variance,// variance, the Bodyguard draws "strike" aggro, and random single targets land on the
 // middle living hero.
 
 beforeEach(() => {
@@ -350,43 +350,22 @@ describe('hero abilities', () => {
     }
   });
 
-  it('raises crit chance in low Torchlight', async () => {
-    vi.mocked(Math.random).mockReturnValue(0.3);
+  it('hits 6% harder below 40 Torchlight, with no critical hits', async () => {
     for (const torchlight of [84, 30]) {
       const engine = setup();
       engine.torchlight = torchlight;
-      // Lunge: 12% base (25% below 40 Torchlight) + 15% bonus vs a 0.30 roll.
+      const duelist = engine.activeHero!;
+      const stalker = engine.enemies[0];
+      const expected = Math.round(getEffectiveAttack(duelist) * (torchlight < 40 ? 1.06 : 1));
+      engine.tapUnit(stalker.id);
+      expect(engine.targetPreviews.get(stalker.id)?.predictedDamage).toBe(expected);
       await castThen(engine, 'hero_crimson');
-      expect(engine.stats.totalCrits).toBe(torchlight < 40 ? 1 : 0);
-      expect(engine.latestAnimationEvent?.floatingTexts[0].isLarge).toBe(torchlight < 40);
+      expect(stalker.maxHP - stalker.currentHP).toBe(expected);
+      expect(engine.latestAnimationEvent?.floatingTexts[0].isLarge).toBe(false);
     }
   });
 
-  it('counts a Mark applied by the same ability in its damage preview and result', async () => {
-    const engine = setup();
-    const duelist = engine.activeHero!;
-    const stalker = engine.enemies[0];
-    engine.selectAbility('skill', false);
-    engine.tapUnit(stalker.id);
-    const expected = Math.round(getEffectiveAttack(duelist) * 1.3 * 1.2);
-    expect(engine.targetPreviews.get(stalker.id)?.predictedDamage).toBe(expected);
-    expect(engine.targetPreviews.get(stalker.id)?.appliesMark).toBe(true);
-
-    await castThen(engine, 'hero_crimson');
-    expect(stalker.maxHP - stalker.currentHP).toBe(expected);
-    expect(stalker.markedTurns).toBe(2);
-  });
-
-  it('wears a Mark off at the start of each of the marked foe\'s turns', async () => {
-    const engine = setup();
-    const stalker = engine.enemies[0];
-    engine.selectAbility('skill', false);
-    stalker.nextIntent = { type: 'strike', damage: 1 };
-    await castThen(engine, stalker.id, 'hero_crimson');
-    expect(stalker.markedTurns).toBe(1);
-  });
-
-  it('deals execute damage with Sever only below half vitality', () => {
+  it('deals Sever damage regardless of the target\'s remaining health', () => {
     const engine = setup();
     const duelist = engine.activeHero!;
     const [healthy, wounded] = engine.enemies;
@@ -395,11 +374,11 @@ describe('hero abilities', () => {
     duelist.ultimateCooldown = 0;
     engine.selectAbility('ultimate', false);
 
-    const atk = getEffectiveAttack(duelist);
+    const expected = Math.round(getEffectiveAttack(duelist) * 2.3);
     engine.tapUnit(healthy.id);
-    expect(engine.targetPreviews.get(healthy.id)?.predictedDamage).toBe(Math.round(atk * 2.3));
+    expect(engine.targetPreviews.get(healthy.id)?.predictedDamage).toBe(expected);
     engine.tapUnit(wounded.id);
-    expect(engine.targetPreviews.get(wounded.id)?.predictedDamage).toBe(Math.round(atk * (2.3 * 1.5)));
+    expect(engine.targetPreviews.get(wounded.id)?.predictedDamage).toBe(expected);
   });
 
   it('heals Crimson with Siphon lifesteal, respecting the minimum', async () => {
@@ -463,7 +442,7 @@ describe('hero abilities', () => {
     expect(unit(engine, 'hero_duelist').currentHP).toBe(0);
   });
 
-  it('wards the party, restores composure, and brightens the lantern with Aegis', async () => {
+  it('grants the party Block and Sanity, and brightens the lantern with Aegis', async () => {
     const engine = setup();
     const bodyguard = unit(engine, 'hero_bodyguard');
     await castThen(engine, bodyguard.id);
@@ -479,7 +458,6 @@ describe('hero abilities', () => {
     for (const h of engine.heroes) {
       expect(h.shield).toBe(30);
       expect(h.sanity).toBe(62);
-      expect(h.guardedBy).toBe(h === bodyguard ? null : bodyguard.id);
     }
   });
 
@@ -609,7 +587,7 @@ describe('enemy turns', () => {
     expect(unit(engine, 'hero_bodyguard').shield).toBe(0);
   });
 
-  it('hits 20% harder below 40 Torchlight and drains 25% more composure below 50', async () => {
+  it('hits 20% harder below 40 Torchlight and drains 25% more Sanity below 50', async () => {
     const engine = setup();
     const crimson = unit(engine, 'hero_crimson');
     const acolyte = unit(engine, 'enemy_acolyte');
@@ -628,7 +606,7 @@ describe('enemy turns', () => {
     expect(guard.maxHP - guard.currentHP).toBe(24);
   });
 
-  it('redirects single-target attacks on a guarded ally to the Bodyguard until the Bodyguard acts again', async () => {
+  it('gives Interpose Block and Sanity without redirecting attacks', async () => {
     const engine = setup();
     const crimson = unit(engine, 'hero_crimson');
     const bodyguard = unit(engine, 'hero_bodyguard');
@@ -637,50 +615,18 @@ describe('enemy turns', () => {
     await castThen(engine, bodyguard.id);
     engine.selectAbility('skill', false);
     engine.tapUnit(crimson.id);
-    expect(engine.targetPreviews.get(crimson.id)?.guards).toBe(true);
     expect(engine.targetPreviews.get(bodyguard.id)?.predictedShield).toBe(28);
 
     // Random 0.5 aims the Acolyte's dread at the middle hero, Crimson.
     acolyte.nextIntent = { type: 'dread', damage: 15, sanityDrain: 20 };
     const crimsonHP = crimson.currentHP;
     const crimsonSanity = crimson.sanity;
-    const guardSanity = bodyguard.sanity;
     await castThen(engine, acolyte.id, 'hero_duelist');
 
-    expect(engine.latestAnimationEvent?.targetIds).toEqual([bodyguard.id]);
-    expect(engine.latestAnimationEvent?.floatingTexts.map((f) => f.text)).toContain('Intercept');
-    expect(crimson.currentHP).toBe(crimsonHP);
-    expect(crimson.sanity).toBe(Math.min(100, crimsonSanity + 10));
-    expect(bodyguard.shield).toBe(28 - 15);
-    expect(bodyguard.sanity).toBe(guardSanity - 20);
-    expect(crimson.guardedBy).toBe(bodyguard.id);
-
-    // The guard ends when the Bodyguard's next turn begins.
-    await castThen(engine, bodyguard.id);
-    expect(engine.activeHero?.id).toBe(bodyguard.id);
-    expect(crimson.guardedBy).toBeNull();
-  });
-
-  it('does not intercept party-wide attacks, or when the protector has fallen', async () => {
-    const engine = setup();
-    const crimson = unit(engine, 'hero_crimson');
-    const bodyguard = unit(engine, 'hero_bodyguard');
-    const acolyte = unit(engine, 'enemy_acolyte');
-    crimson.guardedBy = bodyguard.id;
-
-    acolyte.nextIntent = { type: 'aoeDread', damage: 10, sanityDrain: 0 };
-    await castThen(engine, acolyte.id, 'hero_crimson');
-    expect(crimson.maxHP - crimson.currentHP).toBe(10);
-    expect(bodyguard.maxHP - bodyguard.currentHP).toBe(10);
-
-    // With the Bodyguard down, a dread aimed at Crimson (middle of two) lands on her.
-    bodyguard.currentHP = 0;
-    crimson.attack = 0; // her Siphon still heals the 6 minimum
-    acolyte.nextIntent = { type: 'dread', damage: 15, sanityDrain: 0 };
-    const before = crimson.currentHP;
-    await castThen(engine, acolyte.id, 'hero_crimson');
-    expect(before + 6 - crimson.currentHP).toBe(15);
     expect(engine.latestAnimationEvent?.targetIds).toEqual([crimson.id]);
+    expect(crimson.currentHP).toBe(crimsonHP - 15);
+    expect(crimson.sanity).toBe(Math.min(100, crimsonSanity + 10) - 20);
+    expect(bodyguard.shield).toBe(28);
   });
 
   it('triggers Boss Phase 2 at <= 52% HP, dims the lantern 20, and readies Judgment', async () => {

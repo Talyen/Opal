@@ -15,7 +15,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
 
   const statusIcons = (u: Combatant) =>
     statuses(engine, u)
-      .filter((st) => !st.name.startsWith('Ward'))
+      .filter((st) => !st.name.startsWith('Block'))
       .map((st) => `<span title="${st.name}">${iconSvg(st.icon, { size: ICON_SM, color: st.color })}${st.turns ? `<b>${st.turns}</b>` : ''}</span>`)
       .join('');
 
@@ -61,7 +61,6 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
         const aw = Math.min(100, ((u.currentHP + p.predictedHeal) / u.maxHP) * 100);
         prev = `<i class="p heal-p" style="left:${w}%;width:${aw - w}%"></i>`;
       }
-      if (p?.guards) chips.push(`<span class="ward">${iconSvg('shield', { size: ICON_SM, color: '#6ec4be' })}</span>`);
 
       const ward = u.shield + (p?.predictedShield ?? 0);
       let a = layer.querySelector<HTMLElement>(`.anchor[data-tube="${id}"]`);

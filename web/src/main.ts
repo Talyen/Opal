@@ -29,7 +29,7 @@ import { createTitleScreen } from './ui/screens/title';
 
 async function bootstrap() {
   const params = new URLSearchParams(window.location.search);
-  // ?seed=<int> replays the same crits, variance and enemy targeting.
+  // ?seed=<int> replays the same variance and enemy targeting.
   const seed = seedFromQuery(window.location.search);
   const engine = new CombatEngine(seed === null ? {} : { rng: seededRng(seed) });
   const stage = new BattleStage(engine);

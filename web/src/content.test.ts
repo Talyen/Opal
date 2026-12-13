@@ -40,31 +40,24 @@ describe('roster content', () => {
 
   it('describes every effect an ability resolves', () => {
     const check = (a: Ability, needle: string) => expect(a.description, a.id).toContain(needle);
-    for (const a of roster.flatMap((c) => c.abilities)) {
-      for (const eff of a.effects) {
+    for (const c of roster) {
+      const [one, all] = c.isHero ? ['Hit an enemy', 'Hit all enemies'] : ['Hit a hero', 'Hit all heroes'];
+      for (const a of c.abilities) {
+        for (const eff of a.effects) {
         switch (eff.type) {
           case 'damage':
-            check(a, a.targetScope === 'allEnemies' ? 'Strike all Foes' : 'Strike a Foe');
-            if (eff.extraCrit) check(a, `+${pct(eff.extraCrit)} Crit`);
-            if (eff.lifestealRatio) check(a, `${eff.lifestealParty ? 'Party ' : ''}Lifesteal ${pct(eff.lifestealRatio)}`);
-            if (eff.executeMultiplier) check(a, `+${pct(eff.executeMultiplier - 1)} damage`);
-            if (eff.executeBelow === 0.5) check(a, 'below half health');
-            if (eff.sanityDrain) check(a, `Drain ${eff.sanityDrain} Composure`);
-            break;
-          case 'applyMark':
-            check(a, `Marked for ${eff.turns} turns`);
+            check(a, a.targetScope === 'allEnemies' ? all : one);
+            if (eff.lifestealRatio) check(a, `${eff.lifestealParty ? 'Every hero Leeches' : 'Leech'} ${pct(eff.lifestealRatio)}`);
+            if (eff.sanityDrain) check(a, `Drain ${eff.sanityDrain} Sanity`);
             break;
           case 'hpCost':
-            check(a, `${pct(eff.ratio)} of max health`);
+            check(a, `${pct(eff.ratio)} of max Health`);
             break;
           case 'shield':
-            check(a, `${eff.amount} Ward`);
+            check(a, `${eff.amount} Block`);
             break;
           case 'sanity':
-            check(a, `${eff.amount} Composure`);
-            break;
-          case 'guard':
-            check(a, a.targetScope === 'allAllies' ? 'Guard all Allies' : 'Guard an Ally');
+            check(a, `${eff.amount} Sanity`);
             break;
           case 'torchlight':
             check(a, `${eff.delta} Torchlight`);
@@ -77,13 +70,20 @@ describe('roster content', () => {
             check(a, `${eff.turns}`);
             break;
         }
+        }
       }
+    }
+  });
+
+  it('describes abilities without the retired Opal keywords', () => {
+    for (const a of roster.flatMap((c) => c.abilities)) {
+      expect(`${a.subtitle} ${a.description}`, a.id).not.toMatch(/\b(Strike|Foes?|All(y|ies)|Guard|Marked?|Crit|Execute|Ward|Lifesteal|Composure)\b/);
     }
   });
 
   it('targets a single combatant or a whole side, matching the effects', () => {
     for (const a of heroes.flatMap((h) => h.abilities)) {
-      const hitsFoes = a.effects.some((e) => e.type === 'damage' || e.type === 'applyMark');
+      const hitsFoes = a.effects.some((e) => e.type === 'damage');
       expect(a.targetScope.endsWith('Enemy') || a.targetScope === 'allEnemies', a.id).toBe(hitsFoes);
     }
   });

@@ -10,7 +10,7 @@ Run npm commands from `web/`. Use `npm ci` for a fresh checkout or after lockfil
 - After code changes, run `npm run check`: Biome lint, Vitest and the build (TypeScript checks for app, scripts and e2e, then the production bundle). `npm run lint:fix` applies safe lint fixes. The formatter is off; match the surrounding style. Keep `web/node_modules/` and `web/dist/` out of Git.
 - CI (`.github/workflows/ci.yml`) runs lint, unit tests, build and the e2e suite on pushes to `main` and on pull requests.
 - `npm run e2e` runs the Playwright browser suite in `web/e2e/` against installed Google Chrome on its own port (4317). It fails on console errors, page errors and missing same-origin assets. Run it for input, staging, HUD or screen-flow changes; it complements, not replaces, playing the change yourself. Tests drive the game through `window.__VEIL_ENGINE__` and locate combatants with `window.__VEIL_STAGE__.unitAnchor`.
-- For visible changes, play the affected interaction in a browser. Start at `/` for the title, `/?battle=1` for the first encounter, `/?shrine=1` for an injured party, or `/?boss=1` for the boss. Add `&seed=<n>` to replay the same crits, damage variance and enemy targeting. Check the console and asset requests. Report which checks ran and any gaps.
+- For visible changes, play the affected interaction in a browser. Start at `/` for the title, `/?battle=1` for the first encounter, `/?shrine=1` for an injured party, or `/?boss=1` for the boss. Add `&seed=<n>` to replay the same damage variance and enemy targeting. Check the console and asset requests. Report which checks ran and any gaps.
 
 ## Committing and merging
 

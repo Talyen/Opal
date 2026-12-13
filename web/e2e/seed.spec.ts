@@ -1,6 +1,6 @@
 import { expect, open, state, test, waitForPlayerTurn } from './fixtures';
 
-// ?seed= drives crits, damage variance and enemy targeting, so the same opening plays
+// ?seed= drives damage variance and enemy targeting, so the same opening plays
 // out identically on reload.
 async function openingHp(page: import('@playwright/test').Page, seed: number) {
   await open(page, `?battle=1&seed=${seed}`);
