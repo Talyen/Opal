@@ -2,13 +2,13 @@
 
 `web/src/palette.ts` is the single source for Opal's interface colors. `web/src/styles.css` mirrors every entry in `:root` as a kebab-case custom property (`goldBase` → `--gold-base`), and `content.test.ts` fails if the two drift or if a CSS rule uses a raw color. TypeScript uses `PALETTE.goldLight` for DOM strings and `pixi('floatHeal')` for Pixi color numbers.
 
-The structure follows Alchemy's: one named gold family with fixed jobs, and content-owned colors that stay out of the interface palette. The surfaces are Opal's own violet-black ink, which suits the cathedral better than Alchemy's warm brown.
+The structure follows Alchemy's: one named gold family with fixed jobs, and content-owned colors that stay out of the interface palette. Panels, wells and tooltips use Alchemy-style warm charcoal, so the surface, bronze buttons and gold trim read as one material and the HUD holds up on both warm and cool battle backgrounds. The page and letterbox stay a cool near-black so the edges of the screen still sit in the night.
 
 ## Families
 
 | Family | Tokens | Use |
 | --- | --- | --- |
-| Ink | `inkDeep`, `inkPage`, `inkWell`, `ink`, `ink2`, `ink3` | Surfaces, darkest to lightest. Letterbox and cut-in bars use `inkDeep`, the page uses `inkPage`, and recessed wells (bar tracks, medallions, portrait boxes) use `inkWell`. Panels run `ink2` → `ink`, and tooltips `ink3` → `ink`. |
+| Ink | `inkDeep`, `inkPage`, `inkWell`, `ink`, `ink2`, `ink3` | Surfaces, darkest to lightest. `inkDeep` and `inkPage` are cool near-black; `inkWell` through `ink3` are warm charcoal (switched from violet on 2026-12-13 after a side-by-side comparison). Letterbox and cut-in bars use `inkDeep`, the page uses `inkPage`, and recessed wells (bar tracks, medallions, portrait boxes) use `inkWell`. Panels run `ink2` → `ink`, and tooltips `ink3` → `ink`. |
 | Bronze | `bronze`, `bronzeDeep`, `bronzeHover`, `bronzeHoverDeep` | Text buttons only. |
 | Gold | `goldBase`, `goldLight`, `goldDeep`, `goldPale` | Alchemy's `UI_GOLD` values. Base is for hairlines, borders and primary accents, light for highlights, selected states and cooldown icons, deep for shading, and pale for warm headings. Translucent golds (`--gold-dim`, `--gold-mid`, `--hairline`) are `color-mix()` of base. |
 | Flame | `flame`, `flamePale` | Torchlight glow, Ultimate charge and selection glows. |

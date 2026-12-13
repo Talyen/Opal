@@ -3,7 +3,8 @@
  * custom property in :root, and content.test.ts checks that they match.
  *
  * Rules (Docs/Palette.md):
- * - Surfaces use Opal's violet-black ink ramp; buttons use the warm bronze pair.
+ * - The page and letterbox are cool near-black; panels, wells and tooltips use
+ *   Alchemy-style warm charcoal so they match the bronze buttons and gold trim.
  * - Interface gold is Alchemy's four-step family: base for primary accents and
  *   hairlines, light for highlights, deep for shading, pale for warm headings.
  * - Keyword colors (keywords.ts) and character, VFX and lighting colors
@@ -12,13 +13,13 @@
  * - Translucent variants are derived with color-mix() from these tokens.
  */
 export const PALETTE = {
-  // Ink ramp, darkest to lightest
+  // Ink ramp, darkest to lightest: cool page and letterbox black, warm charcoal panels
   inkDeep: '#050407',
   inkPage: '#07060b',
-  inkWell: '#0a080d',
-  ink: '#0f0c12',
-  ink2: '#17131c',
-  ink3: '#1b1622',
+  inkWell: '#0c0a07',
+  ink: '#110f0e',
+  ink2: '#161413',
+  ink3: '#1c1a17',
 
   // Button bronze
   bronze: '#1e1814',

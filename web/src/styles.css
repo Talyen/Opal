@@ -43,13 +43,13 @@ html, body, #app {
   --r-pill: 9999px;
 
   /* Palette: mirrors palette.ts (checked by content.test.ts). See Docs/Palette.md. */
-  /* Ink ramp, darkest to lightest */
+  /* Ink ramp, darkest to lightest: cool page and letterbox black, warm charcoal panels */
   --ink-deep: #050407;
   --ink-page: #07060b;
-  --ink-well: #0a080d;
-  --ink: #0f0c12;
-  --ink-2: #17131c;
-  --ink-3: #1b1622;
+  --ink-well: #0c0a07;
+  --ink: #110f0e;
+  --ink-2: #161413;
+  --ink-3: #1c1a17;
 
   /* Button bronze */
   --bronze: #1e1814;
