@@ -47,3 +47,25 @@ ANIME CEL PASS: Draw a finished hand-inked 2D anime production cel. Use bold tap
 | Vita | [Incense Toad](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/58c42577-4f9e-41dd-906a-8a2c0349c984) | The cheek and belly show the clearest change in shading. The flatter smoke lost some of the original emerald brightness. |
 
 For the next trial, reserve the smoke sentence for creatures that emit fumes. Both the singer and mastiff picked up stray smoke. Try grouping the mastiff’s bark into broad overlapping plates. Keep the toad’s new shadow shapes and test brighter emerald against them.
+
+## Two-tone comparison · 13 December 2026
+
+![Odette, Livia and Vita with the two-tone enemies and previous cel studies](EnemyTwoTone.jpg)
+
+The center column tests how far we can simplify the enemies while keeping them in the heroes’ world. Compare the shapes under the jaw and around the shoulders first. The right column repeats the previous cel pass. Each image uses its original 4:3 preview at the same size.
+
+For this trial, start with the [original briefs](EnemyStudies-2026-12-13.md#exact-subject-briefs). Append the corresponding sentence group below, then insert this paragraph in place of ANIME CEL PASS. Keep STYLE FUSION and the idle instructions unchanged. These tests change the design details as well as the shading.
+
+```text
+TWO-TONE ANIME CEL: A final hand-inked frame from a fast-moving 2D anime, economical enough to redraw on every frame. Flood-fill every shape with perfectly flat opaque color. Exactly two values per material: a large unbroken lit shape and a single dark cut-paper shadow. Join the shadow under the chin, chest and limbs into bold pools of pitch black. Thick tapered outer contour, sparse interior marks. Reserve one crisp white glint for the focal point. Leave broad areas completely blank inside the contour. No modeled volume, gradients, soft highlights, hatching, grain, brushwork or surface texture.
+```
+
+- **A2** Both hands empty. Cut the habit into three graphic black wedges around a single electric sapphire panel. A stark white headdress, one triangular shadow over her eyes and a clear anime face.
+- **C1** Build the shoulders and haunches from three huge interlocking russet bark plates like a mane of angular anime hair. One black zigzag between plates. Smooth blank wood, no grain or fur. Give the broken bowl a bold cobalt rim.
+- **B3** Reduce the body to smooth jade-green shapes and one broad butter-yellow belly with a single black shadow under the jaw. No spots or scales. A plain ochre bronze dome with three black slots. Draw the smoke as three brilliant flat emerald ribbons curling into sharp hooks.
+
+| Hero | New Flow study | Review |
+| --- | --- | --- |
+| Odette | [Abbey Singer](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/9a16802f-4d90-44cb-aba3-947f7e574545) | The white headdress and uninterrupted blue pleats frame the face. The empty hands keep the censer exclusive to the other role. A single clasp could bring back some of Odette’s costume detail. |
+| Livia | [Orchard Mastiff](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/83262fd9-2dee-4d19-baa6-f5aae81d1e0f) | The separated russet plates read well beside Livia’s coat tails. The white jaw is clearer, though the taller body and mane give the dog a leonine profile. Fine grain remains on the flanks. |
+| Vita | [Incense Toad](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/7aa440b2-7e59-4b5f-bb86-eb3a48a83780) | The emerald hooks and black shapes under the jaw read immediately. The plain dome loses the metalwork that connected it to the heroes’ gear. Test a single chased rim while keeping the flat skin. |
