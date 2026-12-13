@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { LANDSCAPE_LIGHTS, makeBossEncounter, makeNode1Enemies, makeStartingParty } from './content';
-import { FOOTING, projectShadow } from './grounding';
+import { contactPoints, FOOTING, projectShadow } from './grounding';
 
 describe('ground contact', () => {
   it('covers every combatant with ordered, distinct contacts', () => {
     for (const unit of [...makeStartingParty(), ...makeNode1Enemies(), ...makeBossEncounter()]) {
       const { contacts } = FOOTING[unit.spritePath];
       expect(contacts.length, unit.id).toBeGreaterThan(0);
+      expect(new Set(contacts.map(([name]) => name)).size).toBe(contacts.length);
       let end = 0;
-      for (const [x, rise, radius] of contacts) {
+      for (const [, x, rise, radius] of contacts) {
         expect(x - radius).toBeGreaterThan(end);
         expect(radius).toBeGreaterThan(0);
         expect(rise).toBeGreaterThanOrEqual(0);
@@ -28,6 +29,33 @@ describe('ground contact', () => {
       expect(positions[near + 7]).toBe(-39);
       expect(uvs[near + 7]).toBeCloseTo(735 / 774);
     }
+  });
+
+  it('tracks a moving sole while keeping the shadow on the ground', () => {
+    const footing = FOOTING['assets/sprites/hero_duelist.webp'];
+    const light = LANDSCAPE_LIGHTS['assets/bg/bg_ash_toll.webp'];
+    const pose = { contacts: { leftBoot: { x: 160, rise: 46, lift: 18 } } };
+    const [left, right] = contactPoints(footing, pose);
+    expect(left).toMatchObject({ x: 160, rise: 28 });
+    expect(left.opacity).toBeLessThan(1);
+    expect(left.radius).toBeGreaterThan(47);
+    expect(right).toEqual(contactPoints(footing)[1]);
+    const { positions, uvs } = projectShadow(406, 774, footing.contacts, light, pose);
+    const start = positions.length / 2 + 2;
+    expect(positions[start]).toBe(160 - 47 - 203);
+    expect(positions[start + 1]).toBe(-28);
+    expect(uvs[start + 1]).toBeCloseTo(1 - 46 / 774);
+  });
+
+  it('softens contacts during elevation without raising the ground', () => {
+    const footing = FOOTING['assets/sprites/hero_duelist.webp'];
+    const light = LANDSCAPE_LIGHTS['assets/bg/bg_last_orchard.webp'];
+    const pose = { elevation: 45 };
+    const [left] = contactPoints(footing, pose);
+    expect(left.opacity).toBeCloseTo(0.25);
+    expect(left.rise).toBe(28);
+    expect(projectShadow(406, 774, footing.contacts, light, pose).positions)
+      .toEqual(projectShadow(406, 774, footing.contacts, light).positions);
   });
 
   it('keeps the mesh from folding between the Stalker’s staggered paws', () => {

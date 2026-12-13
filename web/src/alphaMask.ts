@@ -115,13 +115,13 @@ export class AlphaMask {
   }
 }
 
-const cache = new Map<string, AlphaMask | null>();
+const cache = new WeakMap<Texture, AlphaMask | null>();
 const STEP = 4; // one mask cell per 4×4 texture pixels
 const SOLID = 96; // alpha above which a pixel counts as "art" (ignores faint haze and glow)
 
 export function alphaMaskFor(tex: Texture): AlphaMask | null {
-  const key = String(tex.source.uid);
-  if (cache.has(key)) return cache.get(key)!;
+  // Atlas frames share a source, but each has its own silhouette.
+  if (cache.has(tex)) return cache.get(tex)!;
   let mask: AlphaMask | null = null;
   try {
     const res = tex.source.resource as CanvasImageSource | undefined;
@@ -143,6 +143,6 @@ export function alphaMaskFor(tex: Texture): AlphaMask | null {
   } catch {
     mask = null; // fall back to rectangular hit areas
   }
-  cache.set(key, mask);
+  cache.set(tex, mask);
   return mask;
 }

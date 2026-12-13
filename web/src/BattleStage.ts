@@ -2,6 +2,7 @@ import { Application, Assets, Container, Graphics, Sprite, Text, TextStyle, type
 import { sound } from './audio';
 import { CombatantActor, type VFXSpriteParticle } from './CombatantActor';
 import { BATTLE_BACKGROUNDS, LANDSCAPE_LIGHTS } from './content';
+import { type IdleClip, loadDuelistIdle } from './idle';
 import type { Rng } from './rng';
 import type { CombatEngine } from './engine';
 import type { AbilityKind, BattleAnimationEvent, Combatant, VFXStyle } from './types';
@@ -34,6 +35,7 @@ export class BattleStage {
   private atmosphereLayer = new Container();
 
   private vfxTextures!: StylisedVFXTextures;
+  private idles = new Map<string, IdleClip>();
   private actors = new Map<string, CombatantActor>();
   private particles: VFXSpriteParticle[] = [];
   private ambientMotes: VFXSpriteParticle[] = [];
@@ -124,7 +126,7 @@ export class BattleStage {
     tex.source.updateMipmaps();
   }
 
-  async mount(host: HTMLElement) {
+  async mount(host: HTMLElement, previewIdle = false) {
     await this.app.init({
       resizeTo: host,
       backgroundColor: pixi('inkPage'),
@@ -150,7 +152,12 @@ export class BattleStage {
       'assets/sprites/enemy_wraith.webp',
       'assets/sprites/enemy_seraph.webp'
     ];
-    await Assets.load(assetPaths);
+    const idle = previewIdle ? loadDuelistIdle().catch((error) => {
+      console.warn('Using static Duelist artwork', error);
+      return null;
+    }) : null;
+    const [, clip] = await Promise.all([Assets.load(assetPaths), idle]);
+    if (clip) this.idles.set('assets/sprites/hero_duelist.webp', clip);
 
     // Enable trilinear mipmaps + anisotropic filtering on all sprites/backgrounds
     // to eliminate downscale aliasing and subpixel shimmering during movement.
@@ -339,6 +346,7 @@ export class BattleStage {
           tex,
           this.vfxTextures,
           LANDSCAPE_LIGHTS[this.backdropPath],
+          this.idles.get(unit.spritePath),
           (id) => (this.onTapUnit ? this.onTapUnit(id) : this.engine.tapUnit(id)),
           (id) => (this.onHoldUnit ? this.onHoldUnit(id) : this.engine.inspectUnit(id)),
           (id, hovered) => this.onHoverUnit?.(id, hovered),
@@ -502,7 +510,7 @@ export class BattleStage {
     const actor = this.actors.get(id);
     if (!actor || actor.root.destroyed) return null;
     const feet = actor.root.toGlobal({ x: 0, y: 0 });
-    const head = actor.root.toGlobal({ x: 0, y: -actor.baseHeight * 0.92 });
+    const head = actor.root.toGlobal({ x: 0, y: actor.sprite.y - actor.baseHeight * 0.92 });
     // Top of the actual artwork across the columns a HUD element would cover (spanPx wide, centred on the unit).
     let artTop = head.y;
     if (actor.mask) {

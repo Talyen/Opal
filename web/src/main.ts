@@ -43,7 +43,7 @@ async function bootstrap() {
   for (const k of Object.values(KEYWORDS)) root.style.setProperty(`--kw-${k.id}`, k.color);
   // Pixi draws floating numbers in the serif face, so make sure it is ready first.
   await document.fonts.load('700 28px "EB Garamond Variable"').catch(() => undefined);
-  await stage.mount(stageHost);
+  await stage.mount(stageHost, params.get('idle') === '1');
 
   stageHost.addEventListener('contextmenu', (ev) => ev.preventDefault());
 

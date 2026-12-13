@@ -150,9 +150,9 @@ export function buildStylisedVFXTextures(): StylisedVFXTextures {
   const ring = Texture.from(ringCanvas);
 
   const contactShadow = makeRadialCanvasTexture(128, [
-    [0, 'rgba(255,255,255,0.9)'],
-    [0.35, 'rgba(255,255,255,0.68)'],
-    [0.66, 'rgba(255,255,255,0.33)'],
+    [0, 'rgba(255,255,255,0.99)'],
+    [0.35, 'rgba(255,255,255,0.748)'],
+    [0.66, 'rgba(255,255,255,0.363)'],
     [1, 'rgba(255,255,255,0)']
   ]);
 

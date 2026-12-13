@@ -1,7 +1,7 @@
 import { Container, type Filter, Graphics, MeshPlane, Sprite, type Texture } from 'pixi.js';
 import { type AlphaMask, alphaMaskFor } from './alphaMask';
 import { getEffectiveSanityTier } from './engine';
-import { FOOTING, type Footing, type LandscapeLight, projectShadow } from './grounding';
+import { contactPoints, FOOTING, type Footing, type LandscapeLight, type Pose, projectShadow } from './grounding';
 import {
   applyLandscapeLight,
   createCharacterGIFilter,
@@ -9,6 +9,7 @@ import {
   setGroundedShadowAlpha,
   updateCharacterGIFilter
 } from './shaders';
+import type { IdleClip } from './idle';
 import type { AbilityKind, Combatant, SanityTier } from './types';
 import type { StylisedVFXTextures } from './vfxTextures';
 
@@ -37,6 +38,10 @@ export class CombatantActor {
   private readonly cast: MeshPlane;
   private readonly contacts: Sprite[] = [];
   private castOpacity = 0;
+  private light: LandscapeLight;
+  private pose?: Pose;
+  private idleTime = 0;
+  private idleFrame = -1;
   readonly shadowFilter: Filter;
   readonly sprite: Sprite;
   readonly giFilter: Filter;
@@ -83,15 +88,18 @@ export class CombatantActor {
 
   constructor(
     unit: Combatant,
-    tex: Texture,
+    private readonly staticArt: Texture,
     vfxTex: StylisedVFXTextures,
     light: LandscapeLight,
+    private readonly idle: IdleClip | undefined,
     onTap: (id: string) => void,
     onHoldInspect: (id: string) => void,
     onHoverChange: (id: string, hovered: boolean) => void,
     onHoldEnd: (id: string) => void = () => {},
     onRightClick: (id: string) => void = () => {}
   ) {
+    const tex = this.staticArt;
+    this.light = light;
     this.id = unit.id;
     this.isHero = unit.isHero;
     this.isBoss = unit.isBoss;
@@ -100,18 +108,16 @@ export class CombatantActor {
 
     this.footing = FOOTING[unit.spritePath] ?? { contacts: [] };
     this.cast = new MeshPlane({ texture: tex, verticesX: this.footing.contacts.length * 2 + 2, verticesY: 2 });
+    // Geometry stays in original sprite coordinates even with smaller atlas cells.
+    this.cast.autoResize = false;
     this.cast.scale.set(this.baseSpriteScale);
     this.shadowFilter = createGroundedShadowFilter();
     this.cast.filters = [this.shadowFilter];
     this.root.addChild(this.cast);
 
-    for (const [x, rise, radius, opacity = 1] of this.footing.contacts) {
+    for (let i = 0; i < this.footing.contacts.length; i++) {
       const contact = new Sprite(vfxTex.contactShadow);
       contact.anchor.set(0.5);
-      contact.position.set((x - tex.width / 2) * this.baseSpriteScale, 0.5 - rise * this.baseSpriteScale);
-      contact.width = radius * this.baseSpriteScale * 2.8;
-      contact.height = 9;
-      contact.alpha = opacity;
       this.contacts.push(contact);
       this.root.addChild(contact);
     }
@@ -182,13 +188,45 @@ export class CombatantActor {
   }
 
   setLandscapeLight(light: LandscapeLight) {
-    const { width, height } = this.cast.texture;
-    const { positions, uvs } = projectShadow(width, height, this.footing.contacts, light);
+    this.light = light;
+    const spectral = this.footing.spectral;
+    this.castOpacity = light.opacity * (this.footing.castStrength ?? 1) * (spectral ? 1 : 1.25);
+    for (const contact of this.contacts) contact.tint = light.shade;
+    applyLandscapeLight(this.giFilter, this.shadowFilter, light, (this.footing.softness ?? 1) * (spectral ? 1 : 0.83));
+    this.updateGrounding();
+  }
+
+  private updateGrounding() {
+    const { width, height } = this.staticArt;
+    const { positions, uvs } = projectShadow(width, height, this.footing.contacts, this.light, this.pose);
     this.cast.geometry.positions = positions;
     this.cast.geometry.uvs = uvs;
-    this.castOpacity = light.opacity * (this.footing.castStrength ?? 1);
-    for (const contact of this.contacts) contact.tint = light.shade;
-    applyLandscapeLight(this.giFilter, this.shadowFilter, light, this.footing.softness ?? 1);
+    const scale = this.baseSpriteScale;
+    this.sprite.y = -(this.pose?.elevation ?? 0) * scale;
+    contactPoints(this.footing, this.pose).forEach((point, i) => {
+      const contact = this.contacts[i];
+      contact.position.set((point.x - width / 2) * scale, 0.5 - point.rise * scale);
+      contact.width = point.radius * scale * 2.8;
+      contact.height = 9 * point.spread;
+      contact.alpha = point.opacity * (this.footing.spectral ? 1 / 1.1 : 1);
+    });
+  }
+
+  private advanceIdle(dt: number, clip: IdleClip) {
+    this.idleTime = (this.idleTime + dt) % (clip.frames.length / clip.fps);
+    const index = Math.floor(this.idleTime * clip.fps) % clip.frames.length;
+    if (index === this.idleFrame) return;
+    this.idleFrame = index;
+    const texture = clip.frames[index];
+    this.sprite.texture = texture;
+    this.sprite.scale.set(this.baseHeight / texture.height);
+    this.cast.texture = texture;
+    this.mask = alphaMaskFor(texture);
+    this.sprite.hitArea = this.mask;
+    if (this.pose !== clip.poses[index]) {
+      this.pose = clip.poses[index];
+      this.updateGrounding();
+    }
   }
 
   destroy() {
@@ -304,10 +342,7 @@ export class CombatantActor {
     const goalSpot = Math.max(this.targetSpotlight, this.targetSpotlight + 0.22 * this.hoverBlend, 0.44 * this.hoverBlend);
     this.currentSpotlight += (goalSpot - this.currentSpotlight) * Math.min(1, dt * 10);
 
-    // 100% Grounded: zero squish/stretch, zero tilt, zero floating/hovering
-    this.sprite.position.set(0, 0);
-    this.sprite.rotation = 0;
-    this.sprite.scale.set(this.baseSpriteScale);
+    if (this.idle) this.advanceIdle(dt, this.idle);
 
     setGroundedShadowAlpha(this.shadowFilter, this.castOpacity * (0.68 + 0.32 * this.currentTorch));
 

@@ -112,7 +112,7 @@ describe('assets', () => {
   });
 
   it('ships every assets/ path that UI and stage code reference', () => {
-    const referenced = Object.values(sources).flatMap((text) => text.match(/\bassets\/(?:bg|cards|sprites)\/[\w-]+\.\w+/g) ?? []);
+    const referenced = Object.values(sources).flatMap((text) => text.match(/\bassets\/(?:animations|bg|cards|sprites)\/[\w-]+\.\w+/g) ?? []);
     expect(referenced.length).toBeGreaterThan(0);
     for (const p of new Set(referenced)) expect(shippedAssets.has(p), `missing public/${p}`).toBe(true);
   });
