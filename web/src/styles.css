@@ -46,7 +46,6 @@ html, body, #app {
   --r-pill: 9999px;
 
   /* Palette */
-  --void: #07060b;
   --ink: #0f0c12;
   --ink-2: #17131c;
   --gold: #c9a35e;
@@ -57,14 +56,11 @@ html, body, #app {
 
   --text: #f0e7d6;
   --text-2: #b8ab96;
-  --text-3: #7c7061;
 
   --ally: #6cae62;
   --ally-soft: #b6e6a8;
   --foe: #c63844;
   --foe-soft: #f0a49e;
-  --ward: #d8b263;
-  --guard: #6ec4be;
 
   /* Semantic Keyword Colors */
   --kw-dmg: #f5a89c;
@@ -153,10 +149,6 @@ button:focus-visible {
   50% { opacity: .4; }
 }
 
-@keyframes pulseSpend {
-  50% { opacity: .2; transform: rotate(45deg) scale(.84); }
-}
-
 @keyframes flare {
   from { transform: scale(.3); opacity: 1; }
   to { transform: scale(1.7); opacity: 0; }
@@ -166,14 +158,6 @@ button:focus-visible {
   20% { translate: -5px 0; }
   45% { translate: 5px 0; }
   70% { translate: -2px 0; }
-}
-
-@keyframes spDeny {
-  25%, 65% { border-color: rgba(224, 88, 96, 0.85); box-shadow: 0 0 8px rgba(224, 88, 96, 0.5); }
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
 }
 
 /* ---------- Shared Dark-Ink Surface & Button ---------- */

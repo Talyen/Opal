@@ -26,7 +26,7 @@ Paths below are relative to `web/src/`.
 - `types.ts` defines shared contracts. `content.ts` creates combatants and defines stats, abilities and artwork paths. When changing an ability, trace its ID through `engine.ts` and check that the description, targeting, cost and resolved effect agree.
 - `engine.ts` owns rules, turn sequencing and run state. Keep it independent of Pixi and the DOM. Publish state changes through the existing subscription mechanism. For delayed actions, follow the generation-checked `wait` pattern and return on cancellation so an old turn cannot mutate a restarted run.
 - `engine.test.ts` covers combat behavior. Add regression cases for rule changes. Use the existing fake timers and controlled randomness. For an async cast, start it, advance timers, then await completion. Assert intermediate states when timing matters.
-- `main.ts` connects input and the DOM interface to the engine. `styles.css`, `materials.ts`, `icons.ts` and `scroll.ts` support the interface. Keep pointer and keyboard actions consistent.
+- `main.ts` connects input and the DOM interface to the engine. `styles.css` and `icons.ts` support the interface. Keep pointer and keyboard actions consistent.
 - `BattleStage.ts` stages the Pixi scene. `CombatantActor.ts` handles individual actors. Check `alphaMask.ts` for hit testing, `shaders.ts` and `vfxTextures.ts` for rendering, and `audio.ts` for sound.
 
 ## Combat and presentation
@@ -34,11 +34,11 @@ Paths below are relative to `web/src/`.
 Read [Combat Design Principles](Docs/CombatDesignPrinciples.md) before changing gameplay, staging or the HUD. Preserve these decisions unless the task explicitly changes them. Update the guide alongside intentional design changes.
 
 - Hide enemy intent everywhere, including inspection, unless `intentRevealed === true`. Show only active statuses.
-- Basics generate 1 SP up to 5. Skills spend 1 SP without a cooldown. Ultimates spend no SP, start locked and recharge by turn. Preview SP changes on the gems.
-- Follow the HUD information architecture in the guide: the turn rail, the command tray (player turn only) and the Journal button are the only persistent objects. Health bars and predicted numbers appear over combatants; details stay one press-and-hold away. Use environmental lighting for Torchlight and character effects for Sanity.
-- Keep feet planted and silhouettes separate. Use lighting and depth for focus. Avoid glowing outlines, hovering, squashing and stretching. Keep foreground actors clear of the tray in their respective corners through the end of both friendly and enemy actions.
+- There is no SP. Heroes and enemies share one cooldown system: Basics are always ready, Skills have a short turn cooldown and Ultimates a longer one that is never ready on turn 1. Every ability targets one combatant or a whole side.
+- Follow the HUD information architecture in the guide: the turn ribbon with its Torchlight bar, the action bar (player turn only) and the top-right Battle Menu and Sound buttons are the only persistent objects. Health bars and predicted bar chunks appear over combatants; details open in the Profile modal. Use environmental lighting for Torchlight and character effects for Sanity.
+- Keep feet planted and silhouettes separate. Use lighting and depth for focus. Avoid glowing outlines, hovering, squashing and stretching. Keep foreground actors in their middle-anchored halves and clear of the action bar through the end of both friendly and enemy actions.
 
-For input or staging changes, check the 1280×720 layout and a resized viewport. Tap to select and confirm (Cast plate, raised card or current target), hold for a peek and then the Folio, and verify release does not cast. Try keys 1–3, arrows and Enter. Check that targeting, visible art and hit areas stay aligned through an enemy turn.
+For input or staging changes, check the 1280×720 layout and a resized viewport. Tap to select and confirm (raised medallion or current target), tap a hero or hold or right-click an enemy to open its Profile, and verify release does not cast. Try keys 1–3, arrows, Enter, Esc and M. Check that targeting, visible art and hit areas stay aligned through an enemy turn.
 
 ## Artwork and assets
 

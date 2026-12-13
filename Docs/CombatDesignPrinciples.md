@@ -5,7 +5,7 @@ This document records deliberate gameplay and UX design decisions for Opal's com
 ## 0. Core UX Philosophy — Show, Don't Tell
 - **More information is often worse.** Adding more text, labels, pill badges, or redundant numbers is almost never the right solution to a UI/UX problem.
 - **Root-cause, don't annotate.** When something feels unclear, find the simplest, most elegant visual form for that information—and disclose only the key detail at the exact moment and context it matters.
-- **Teach through action and reaction.** Players should learn rules from immediate visual feedback (e.g., an SP diamond dimming on hover/selection to show cost, an empty socket glowing to show gain, a card rising when selected, a spotlight shifting on hover) rather than reading explanatory prose or redundant counts like `3/5` next to five diamonds.
+- **Teach through action and reaction.** Players should learn rules from immediate visual feedback (e.g., cooldown colour rising up a medallion, a medallion rising when selected, a spotlight shifting on hover) rather than reading explanatory prose or redundant counts like `3/5` next to five diamonds.
 - **Never clutter artwork.** Do not overlay text, badges, keybind pills, or dark scrims on top of ability card artwork or character art.
 
 ## 1. Enemy Intents Are Hidden by Default
