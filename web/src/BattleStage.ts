@@ -1,7 +1,7 @@
 import { Application, Assets, Container, Graphics, Sprite, Text, TextStyle, type Texture } from 'pixi.js';
 import { sound } from './audio';
 import { CombatantActor, type VFXSpriteParticle } from './CombatantActor';
-import { BATTLE_BACKGROUNDS, LANDSCAPE_LIGHTS } from './content';
+import { BATTLE_BACKGROUNDS, LANDSCAPE_LIGHTS, makeBossEncounter, makeNode1Enemies, makeStartingParty } from './content';
 import { loadDuelistMotion, type MotionSet } from './motion';
 import type { Rng } from './rng';
 import type { CombatEngine } from './engine';
@@ -21,6 +21,7 @@ interface FloatingLabel {
 }
 
 interface ScheduledBeat {
+  ready?: () => boolean;
   remaining: number;
   run: () => void;
 }
@@ -123,6 +124,7 @@ export class BattleStage {
     tex.source.scaleMode = 'linear';
     tex.source.autoGenerateMipmaps = true;
     tex.source.style.maxAnisotropy = 4;
+    this.app.renderer.texture.initSource(tex.source);
     tex.source.updateMipmaps();
   }
 
@@ -142,28 +144,33 @@ export class BattleStage {
     host.innerHTML = '';
     host.appendChild(canvas);
 
-    const assetPaths = [
-      this.backdropPath,
-      'assets/sprites/hero_duelist.webp',
-      'assets/sprites/hero_crimson.webp',
-      'assets/sprites/hero_bodyguard.webp',
-      'assets/sprites/enemy_stalker.webp',
-      'assets/sprites/enemy_acolyte.webp',
-      'assets/sprites/enemy_wraith.webp',
-      'assets/sprites/enemy_seraph.webp'
-    ];
+    const roster = [...makeStartingParty(), ...makeNode1Enemies(), ...makeBossEncounter()];
+    const assetPaths = [this.backdropPath, ...new Set(roster.map(unit => unit.spritePath))];
+    const hudPaths = new Set(roster.flatMap(unit => [
+      unit.portraitPath, ...(unit.ultimateArtPath ? [unit.ultimateArtPath] : []),
+      ...unit.abilities.map(ability => ability.cardArt).filter(Boolean)
+    ]));
+    const hudArt = Promise.all([...hudPaths].map(async path => {
+      const image = new Image();
+      image.src = path;
+      await image.decode().catch(() => console.warn('Could not prepare', path));
+    }));
     const idle = previewIdle ? loadDuelistMotion().catch((error) => {
       console.warn('Using static Duelist artwork', error);
       return null;
     }) : null;
-    const [, clip] = await Promise.all([Assets.load(assetPaths), idle]);
-    if (clip) this.motions.set('assets/sprites/hero_duelist.webp', clip);
+    const [, clip] = await Promise.all([Assets.load(assetPaths), idle, hudArt]);
+    if (clip) {
+      if (clip.opening) this.app.renderer.texture.initSource(clip.opening.frames[0].source);
+      this.motions.set('assets/sprites/hero_duelist.webp', clip);
+    }
 
     // Enable trilinear mipmaps + anisotropic filtering on all sprites/backgrounds
     // to eliminate downscale aliasing and subpixel shimmering during movement.
     for (const p of assetPaths) this.prepareTexture(Assets.get<Texture>(p));
 
     this.vfxTextures = buildStylisedVFXTextures();
+    for (const texture of Object.values(this.vfxTextures)) this.app.renderer.texture.initSource(texture.source);
 
     this.unitLayer.sortableChildren = true;
     this.arenaLayer.addChild(this.unitLayer, this.fxLayer);
@@ -526,8 +533,8 @@ export class BattleStage {
     return { x: feet.x, y: feet.y, headY: head.y, artTop, scale: actor.targetScale, fg: actor.targetScale > 1.1 };
   }
 
-  private scheduleBeat(delaySec: number, run: () => void) {
-    this.scheduledBeats.push({ remaining: delaySec, run });
+  private scheduleBeat(delaySec: number, run: () => void, ready?: () => boolean) {
+    this.scheduledBeats.push({ remaining: delaySec, run, ready });
   }
 
   private playAnimationEvent(ev: BattleAnimationEvent) {
@@ -539,7 +546,8 @@ export class BattleStage {
     const isSupport = ev.vfx === 'riposte' || ev.vfx === 'swornWard' || ev.vfx === 'prismaticMantle';
     const firstTarget = ev.targetIds.length ? this.actors.get(ev.targetIds[0]) : undefined;
 
-    const animated = actor.playAction(ev.vfx, ev.actorId !== this.engine.activeUnitId);
+    const impact = actor.playAction(ev.vfx, ev.actorId !== this.engine.activeUnitId);
+    const animated = impact !== null;
     if (!animated && ev.vfx !== 'riposte') actor.lungeX = -32 * dir;
 
     this.scheduleBeat(0.105, () => {
@@ -553,12 +561,14 @@ export class BattleStage {
       }
     });
 
-    this.scheduleBeat(animated ? (isSupport ? 0.42 : 0.28) : 0.235, () => {
+    // Trigger on the displayed pose, with a deadline in case decoding stalls.
+    this.scheduleBeat(impact ? impact.deadline : 0.235, () => {
       sound.playAttackSFX(ev.vfx, ev.isUltimate);
       this.spawnStylisedVFX(ev.vfx, ev.targetIds, ev.isUltimate);
       this.shakeIntensity = ev.screenShake;
       this.shakeTime = ev.isUltimate ? 0.34 : 0.22;
-      this.hitStopTimer = ev.isUltimate ? 0.08 : 0.055;
+      // The authored extension already holds briefly at impact.
+      if (!animated) this.hitStopTimer = ev.isUltimate ? 0.08 : 0.055;
 
       if (firstTarget && !isSupport) {
         this.punchTime = ev.isUltimate ? 0.36 : 0.22;
@@ -587,7 +597,7 @@ export class BattleStage {
       if (ev.bossPhaseShift) {
         this.phaseFlash.alpha = 0.55;
       }
-    });
+    }, impact?.ready);
 
     this.scheduleBeat(ev.isUltimate ? 0.425 : 0.355, () => {
       if (!this.actors.has(ev.actorId)) return;
@@ -739,7 +749,7 @@ export class BattleStage {
     for (let i = this.scheduledBeats.length - 1; i >= 0; i--) {
       const b = this.scheduledBeats[i];
       b.remaining -= dt;
-      if (b.remaining <= 0) {
+      if (b.remaining <= 0 || b.ready?.()) {
         this.scheduledBeats.splice(i, 1);
         b.run();
       }

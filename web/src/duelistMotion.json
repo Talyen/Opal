@@ -1,6 +1,6 @@
 {
   "idle": {
-    "fps": 12,
+    "fps": 24,
     "width": 320,
     "height": 610,
     "pad": 4,
@@ -41,15 +41,51 @@
       "assets/animations/duelist_idle_32.webp",
       "assets/animations/duelist_idle_33.webp",
       "assets/animations/duelist_idle_34.webp",
-      "assets/animations/duelist_idle_35.webp"
+      "assets/animations/duelist_idle_35.webp",
+      "assets/animations/duelist_idle_36.webp",
+      "assets/animations/duelist_idle_37.webp",
+      "assets/animations/duelist_idle_38.webp",
+      "assets/animations/duelist_idle_39.webp",
+      "assets/animations/duelist_idle_40.webp",
+      "assets/animations/duelist_idle_41.webp",
+      "assets/animations/duelist_idle_42.webp",
+      "assets/animations/duelist_idle_43.webp",
+      "assets/animations/duelist_idle_44.webp",
+      "assets/animations/duelist_idle_45.webp",
+      "assets/animations/duelist_idle_46.webp",
+      "assets/animations/duelist_idle_47.webp",
+      "assets/animations/duelist_idle_48.webp",
+      "assets/animations/duelist_idle_49.webp",
+      "assets/animations/duelist_idle_50.webp",
+      "assets/animations/duelist_idle_51.webp",
+      "assets/animations/duelist_idle_52.webp",
+      "assets/animations/duelist_idle_53.webp",
+      "assets/animations/duelist_idle_54.webp",
+      "assets/animations/duelist_idle_55.webp",
+      "assets/animations/duelist_idle_56.webp",
+      "assets/animations/duelist_idle_57.webp",
+      "assets/animations/duelist_idle_58.webp",
+      "assets/animations/duelist_idle_59.webp",
+      "assets/animations/duelist_idle_60.webp",
+      "assets/animations/duelist_idle_61.webp",
+      "assets/animations/duelist_idle_62.webp",
+      "assets/animations/duelist_idle_63.webp",
+      "assets/animations/duelist_idle_64.webp",
+      "assets/animations/duelist_idle_65.webp",
+      "assets/animations/duelist_idle_66.webp",
+      "assets/animations/duelist_idle_67.webp",
+      "assets/animations/duelist_idle_68.webp",
+      "assets/animations/duelist_idle_69.webp",
+      "assets/animations/duelist_idle_70.webp",
+      "assets/animations/duelist_idle_71.webp"
     ],
     "bounds": null,
     "poses": []
   },
   "lunge": {
-    "fps": 24,
+    "fps": 60,
     "width": 827,
-    "height": 655,
+    "height": 722,
     "pad": 4,
     "cells": 2,
     "paths": [
@@ -59,13 +95,46 @@
       "assets/animations/duelist_lunge_03.webp",
       "assets/animations/duelist_lunge_04.webp",
       "assets/animations/duelist_lunge_05.webp",
-      "assets/animations/duelist_lunge_06.webp"
+      "assets/animations/duelist_lunge_06.webp",
+      "assets/animations/duelist_lunge_07.webp",
+      "assets/animations/duelist_lunge_08.webp",
+      "assets/animations/duelist_lunge_09.webp",
+      "assets/animations/duelist_lunge_10.webp",
+      "assets/animations/duelist_lunge_11.webp",
+      "assets/animations/duelist_lunge_12.webp",
+      "assets/animations/duelist_lunge_13.webp",
+      "assets/animations/duelist_lunge_14.webp",
+      "assets/animations/duelist_lunge_15.webp",
+      "assets/animations/duelist_lunge_16.webp",
+      "assets/animations/duelist_lunge_17.webp",
+      "assets/animations/duelist_lunge_18.webp",
+      "assets/animations/duelist_lunge_19.webp",
+      "assets/animations/duelist_lunge_20.webp",
+      "assets/animations/duelist_lunge_21.webp",
+      "assets/animations/duelist_lunge_22.webp",
+      "assets/animations/duelist_lunge_23.webp",
+      "assets/animations/duelist_lunge_24.webp",
+      "assets/animations/duelist_lunge_25.webp",
+      "assets/animations/duelist_lunge_26.webp",
+      "assets/animations/duelist_lunge_27.webp",
+      "assets/animations/duelist_lunge_28.webp",
+      "assets/animations/duelist_lunge_29.webp",
+      "assets/animations/duelist_lunge_30.webp",
+      "assets/animations/duelist_lunge_31.webp",
+      "assets/animations/duelist_lunge_32.webp",
+      "assets/animations/duelist_lunge_33.webp",
+      "assets/animations/duelist_lunge_34.webp",
+      "assets/animations/duelist_lunge_35.webp",
+      "assets/animations/duelist_lunge_36.webp",
+      "assets/animations/duelist_lunge_37.webp",
+      "assets/animations/duelist_lunge_38.webp",
+      "assets/animations/duelist_lunge_39.webp"
     ],
     "bounds": {
       "left": -74.79,
       "bottom": 16.62,
       "width": 1049.41,
-      "height": 830.98
+      "height": 916.45
     },
     "poses": [
       {
@@ -75,7 +144,7 @@
             "rise": 23.7
           },
           "rightBoot": {
-            "x": 332.4,
+            "x": 331.2,
             "rise": 0.0
           }
         }
@@ -87,22 +156,251 @@
             "rise": 23.7
           },
           "rightBoot": {
-            "x": 368.0,
-            "rise": 42.7,
-            "lift": 38
+            "x": 331.2,
+            "rise": 0.0
           }
         }
       },
       {
         "contacts": {
           "leftBoot": {
-            "x": 141.3,
-            "rise": 23.7,
-            "lift": 7
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 332.4,
+            "rise": -2.4
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 346.6,
+            "rise": 9.5,
+            "lift": 6.3
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 363.3,
+            "rise": 32.1,
+            "lift": 19.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 347.8,
+            "rise": 40.4,
+            "lift": 31.7
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 361.5,
+            "rise": 42.7,
+            "lift": 38.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 372.8,
+            "rise": 42.7,
+            "lift": 38.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 374.5,
+            "rise": 40.4,
+            "lift": 33.8
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 369.2,
+            "rise": 32.1,
+            "lift": 25.3
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 377.5,
+            "rise": 26.1,
+            "lift": 16.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 403.6,
+            "rise": 21.4,
+            "lift": 8.4
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 142.5,
+            "rise": 23.7
           },
           "rightBoot": {
             "x": 414.3,
             "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 135.3,
+            "rise": 21.4,
+            "lift": 3.6
+          },
+          "rightBoot": {
+            "x": 416.7,
+            "rise": 9.5
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 111.6,
+            "rise": 21.4,
+            "lift": 7.2
+          },
+          "rightBoot": {
+            "x": 416.7,
+            "rise": 9.5
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 78.3,
+            "rise": 23.7,
+            "lift": 7.5
+          },
+          "rightBoot": {
+            "x": 416.7,
+            "rise": 9.5
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 54.6,
+            "rise": 19.0,
+            "lift": 4.5
+          },
+          "rightBoot": {
+            "x": 416.7,
+            "rise": 9.5
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 51.0,
+            "rise": 14.2,
+            "lift": 1.5
+          },
+          "rightBoot": {
+            "x": 416.7,
+            "rise": 9.5
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 51.0,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 416.7,
+            "rise": 9.5
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 49.9,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 415.5,
+            "rise": 9.5
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 51.0,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 417.9,
+            "rise": 9.5,
+            "lift": 3.2
           }
         }
       },
@@ -114,7 +412,69 @@
           },
           "rightBoot": {
             "x": 435.7,
-            "rise": 19.0
+            "rise": 19.0,
+            "lift": 8.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 49.9,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 448.7,
+            "rise": 11.9,
+            "lift": 3.2
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 49.9,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 449.9,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 49.9,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 449.9,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 47.5,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 449.9,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 47.5,
+            "rise": 16.6
+          },
+          "rightBoot": {
+            "x": 449.9,
+            "rise": 11.9
           }
         }
       },
@@ -133,6 +493,66 @@
       {
         "contacts": {
           "leftBoot": {
+            "x": 46.3,
+            "rise": 16.6
+          },
+          "rightBoot": {
+            "x": 451.1,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 46.3,
+            "rise": 16.6
+          },
+          "rightBoot": {
+            "x": 451.1,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 47.5,
+            "rise": 16.6
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 48.7,
+            "rise": 16.6
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 48.7,
+            "rise": 15.4
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
             "x": 49.9,
             "rise": 14.2
           },
@@ -145,6 +565,102 @@
       {
         "contacts": {
           "leftBoot": {
+            "x": 49.9,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 49.3,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 453.5,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 48.7,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 454.7,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 47.5,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 453.5,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 46.3,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 453.5,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 46.3,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 46.3,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 45.1,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
             "x": 45.1,
             "rise": 14.2
           },
@@ -174,6 +690,126 @@
           },
           "rightBoot": {
             "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 45.1,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 45.1,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 45.1,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 45.1,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 45.1,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 45.1,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 45.1,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 43.9,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 42.7,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 42.7,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 451.1,
             "rise": 11.9
           }
         }
@@ -197,6 +833,30 @@
             "rise": 14.2
           },
           "rightBoot": {
+            "x": 446.4,
+            "rise": 11.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 42.7,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 442.8,
+            "rise": 9.5
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 42.7,
+            "rise": 14.2
+          },
+          "rightBoot": {
             "x": 433.3,
             "rise": 9.5
           }
@@ -205,13 +865,151 @@
       {
         "contacts": {
           "leftBoot": {
+            "x": 41.5,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 423.8,
+            "rise": 7.1
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 41.5,
+            "rise": 16.6
+          },
+          "rightBoot": {
+            "x": 411.9,
+            "rise": 4.7
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
             "x": 47.5,
             "rise": 19.0,
-            "lift": 6
+            "lift": 2.8
           },
           "rightBoot": {
             "x": 398.9,
             "rise": 4.7
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 62.9,
+            "rise": 21.4,
+            "lift": 5.5
+          },
+          "rightBoot": {
+            "x": 387.0,
+            "rise": 2.4
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 84.3,
+            "rise": 23.7,
+            "lift": 8.2
+          },
+          "rightBoot": {
+            "x": 373.9,
+            "rise": 2.4
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 104.5,
+            "rise": 23.7,
+            "lift": 11.0
+          },
+          "rightBoot": {
+            "x": 362.1,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 124.6,
+            "rise": 23.7,
+            "lift": 8.2
+          },
+          "rightBoot": {
+            "x": 347.8,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 138.9,
+            "rise": 23.7,
+            "lift": 5.5
+          },
+          "rightBoot": {
+            "x": 337.1,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 141.9,
+            "rise": 23.7,
+            "lift": 2.8
+          },
+          "rightBoot": {
+            "x": 330.0,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 142.5,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 328.8,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 142.5,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 328.8,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.0,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 328.8,
+            "rise": 0.0
           }
         }
       },
@@ -234,17 +1032,102 @@
             "rise": 23.7
           },
           "rightBoot": {
-            "x": 331.2,
+            "x": 328.8,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 328.8,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 328.8,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 328.8,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 328.8,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 328.8,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 328.8,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 143.6,
+            "rise": 23.7
+          },
+          "rightBoot": {
+            "x": 329.4,
             "rise": 0.0
           }
         }
       }
-    ]
+    ],
+    "impact": 42
   },
   "riposte": {
-    "fps": 20,
+    "fps": 60,
     "width": 692,
-    "height": 655,
+    "height": 722,
     "pad": 4,
     "cells": 2,
     "paths": [
@@ -252,13 +1135,32 @@
       "assets/animations/duelist_riposte_01.webp",
       "assets/animations/duelist_riposte_02.webp",
       "assets/animations/duelist_riposte_03.webp",
-      "assets/animations/duelist_riposte_04.webp"
+      "assets/animations/duelist_riposte_04.webp",
+      "assets/animations/duelist_riposte_05.webp",
+      "assets/animations/duelist_riposte_06.webp",
+      "assets/animations/duelist_riposte_07.webp",
+      "assets/animations/duelist_riposte_08.webp",
+      "assets/animations/duelist_riposte_09.webp",
+      "assets/animations/duelist_riposte_10.webp",
+      "assets/animations/duelist_riposte_11.webp",
+      "assets/animations/duelist_riposte_12.webp",
+      "assets/animations/duelist_riposte_13.webp",
+      "assets/animations/duelist_riposte_14.webp",
+      "assets/animations/duelist_riposte_15.webp",
+      "assets/animations/duelist_riposte_16.webp",
+      "assets/animations/duelist_riposte_17.webp",
+      "assets/animations/duelist_riposte_18.webp",
+      "assets/animations/duelist_riposte_19.webp",
+      "assets/animations/duelist_riposte_20.webp",
+      "assets/animations/duelist_riposte_21.webp",
+      "assets/animations/duelist_riposte_22.webp",
+      "assets/animations/duelist_riposte_23.webp"
     ],
     "bounds": {
       "left": -117.52,
       "bottom": 16.62,
       "width": 878.47,
-      "height": 830.98
+      "height": 916.45
     },
     "poses": [
       {
@@ -276,12 +1178,103 @@
       {
         "contacts": {
           "leftBoot": {
-            "x": 108.0,
+            "x": 137.7,
             "rise": 23.7,
-            "lift": 7
+            "lift": 2.2
           },
           "rightBoot": {
             "x": 331.2,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 127.0,
+            "rise": 23.7,
+            "lift": 4.5
+          },
+          "rightBoot": {
+            "x": 331.2,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 108.0,
+            "rise": 23.7,
+            "lift": 6.8
+          },
+          "rightBoot": {
+            "x": 331.2,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 80.7,
+            "rise": 21.4,
+            "lift": 9.0
+          },
+          "rightBoot": {
+            "x": 331.2,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 58.2,
+            "rise": 21.4,
+            "lift": 7.2
+          },
+          "rightBoot": {
+            "x": 331.2,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 41.5,
+            "rise": 21.4,
+            "lift": 5.4
+          },
+          "rightBoot": {
+            "x": 331.2,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 30.9,
+            "rise": 16.6,
+            "lift": 3.6
+          },
+          "rightBoot": {
+            "x": 331.2,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 27.3,
+            "rise": 14.2,
+            "lift": 1.8
+          },
+          "rightBoot": {
+            "x": 332.4,
             "rise": 0.0
           }
         }
@@ -305,9 +1298,126 @@
             "rise": 14.2
           },
           "rightBoot": {
+            "x": 344.3,
+            "rise": 2.4,
+            "lift": 5.6
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 27.3,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 360.9,
+            "rise": 7.1,
+            "lift": 11.2
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 27.3,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 379.9,
+            "rise": 19.0,
+            "lift": 16.8
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 27.3,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 388.2,
+            "rise": 28.5,
+            "lift": 22.4
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 27.3,
+            "rise": 14.2
+          },
+          "rightBoot": {
             "x": 384.6,
             "rise": 28.5,
-            "lift": 28
+            "lift": 28.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 27.3,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 397.7,
+            "rise": 28.5,
+            "lift": 25.7
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 27.3,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 409.6,
+            "rise": 26.1,
+            "lift": 23.3
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 27.3,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 416.7,
+            "rise": 24.9,
+            "lift": 21.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 27.3,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 420.2,
+            "rise": 21.4,
+            "lift": 18.7
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 26.1,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 422.6,
+            "rise": 16.6,
+            "lift": 16.3
           }
         }
       },
@@ -320,7 +1430,71 @@
           "rightBoot": {
             "x": 425.0,
             "rise": 14.2,
-            "lift": 14
+            "lift": 14.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 23.7,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 433.3,
+            "rise": 14.2,
+            "lift": 11.2
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 21.4,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 452.3,
+            "rise": 11.9,
+            "lift": 8.4
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 19.0,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 480.8,
+            "rise": 7.1,
+            "lift": 5.6
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 14.2,
+            "rise": 14.2
+          },
+          "rightBoot": {
+            "x": 492.7,
+            "rise": 2.4,
+            "lift": 2.8
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 9.5,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
           }
         }
       },
@@ -383,7 +1557,212 @@
             "rise": 0.0
           }
         }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 5.9,
+            "rise": 11.9
+          },
+          "rightBoot": {
+            "x": 497.4,
+            "rise": 0.0
+          }
+        }
       }
-    ]
+    ],
+    "impact": 45
   }
 }

@@ -835,3 +835,21 @@ describe('Riposte', () => {
     expect(e.stats.totalDamageDealt).toBe(0);
   });
 });
+
+it('keeps the foreground locked through custom action and counter recovery', async () => {
+  const e = new CombatEngine({ actionMs: { riposte: 880, rapierLunge: 1414 } });
+  e.startNewRun();
+  e.turnQueue = [e.enemies[0].id, e.heroes[1].id];
+  e.selectAbility('skill', false);
+  const cast = e.confirmSelectedAbility();
+  await vi.advanceTimersByTimeAsync(879);
+  expect(e.activeActionActorId).toBe(e.heroes[0].id);
+  expect(e.inEnemySequence).toBe(false);
+  await vi.advanceTimersByTimeAsync(1 + 320 + 800 + 1413);
+  expect(e.activeActionActorId).toBe(e.heroes[0].id);
+  expect(e.inEnemySequence).toBe(true);
+  await vi.advanceTimersByTimeAsync(1);
+  await cast;
+  expect(e.activeHero).toBe(e.heroes[1]);
+  expect(e.inEnemySequence).toBe(false);
+});

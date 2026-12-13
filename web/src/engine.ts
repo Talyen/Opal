@@ -49,6 +49,8 @@ export interface EngineOptions {
   rng?: Rng;
   /** Pacing between staged steps. Defaults to real timers; the balance sim passes an instant one. */
   delay?: (ms: number) => Promise<void>;
+  /** Optional presentation pacing. Static art and headless play keep the default timings. */
+  actionMs?: Partial<Record<VFXStyle, number>>;
 }
 
 function emptyPreview(targetId: string): TargetPreview {
@@ -110,12 +112,14 @@ export class CombatEngine {
   private runGeneration = 0;
   private listeners = new Set<() => void>();
   private readonly rng: Rng;
+  private readonly actionMs: Partial<Record<VFXStyle, number>>;
   private readonly delay: (ms: number) => Promise<void>;
 
   constructor(options: EngineOptions = {}) {
     // Wrapped so tests that spy on Math.random after construction still take effect.
     this.rng = options.rng ?? (() => Math.random());
     this.delay = options.delay ?? sleep;
+    this.actionMs = options.actionMs ?? {};
   }
 
   subscribe(fn: () => void): () => void {
@@ -714,7 +718,7 @@ export class CombatEngine {
     this.latestAnimationEvent = event;
     this.emit();
 
-    if (!(await this.wait(ability.kind === 'ultimate' ? 980 : 740, gen))) return;
+    if (!(await this.wait(this.actionMs[event.vfx] ?? (ability.kind === 'ultimate' ? 980 : 740), gen))) return;
 
     if (!(await this.finishAction(event, gen)) || gen !== this.runGeneration) return;
     this.isBusy = false;
@@ -981,7 +985,7 @@ export class CombatEngine {
       const response = this.resolveHeroAbility(responder, basic, [enemy.id]);
       this.latestAnimationEvent = response;
       this.emit();
-      if (!(await this.wait(740, gen))) return;
+      if (!(await this.wait(this.actionMs[response.vfx] ?? 740, gen))) return;
       if (!(await this.finishAction(response, gen)) || gen !== this.runGeneration) return;
     }
 

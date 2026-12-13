@@ -5,6 +5,7 @@ import type { FrameBounds, Pose } from './grounding';
 export type Motion = 'idle' | 'lunge' | 'riposte';
 
 interface Clip {
+  impact?: number;
   fps: number;
   width: number;
   height: number;
@@ -15,9 +16,20 @@ interface Clip {
   poses: Pose[];
 }
 
+// Let the follow-through settle before releasing the foreground lock.
+function actionMs(clip: Clip) {
+  return Math.ceil(1000 * clip.cells * clip.paths.length / clip.fps) + 80;
+}
+
+export const duelistActionMs = {
+  rapierLunge: actionMs(metadata.lunge),
+  riposte: actionMs(metadata.riposte)
+};
+
 export interface MotionSet {
   clips: Record<Motion, Clip>;
   strips: Map<string, Blob>;
+  opening?: ReturnType<typeof decodeStrip>;
 }
 
 // Keep compressed WebPs shared across instances. Pixi Assets would retain
@@ -31,7 +43,9 @@ export async function loadDuelistMotion(): Promise<MotionSet> {
     if (!response.ok) throw new Error(path);
     strips.set(path, await response.blob());
   }));
-  return { clips: metadata, strips };
+  // Transfer ownership to the first actor, so its normal eviction frees it.
+  const opening = decodeStrip(await createImageBitmap(strips.get(metadata.idle.paths[0])!), metadata.idle);
+  return { clips: metadata, strips, opening };
 }
 
 function decodeStrip(bitmap: ImageBitmap, clip: Clip) {
@@ -62,7 +76,12 @@ export class MotionWindow {
   private wanted?: string;
   failed = false;
 
-  constructor(readonly set: MotionSet) {}
+  constructor(readonly set: MotionSet) {
+    if (set.opening) {
+      this.pages.set(set.clips.idle.paths[0], set.opening);
+      delete set.opening;
+    }
+  }
 
   private request(path: string | undefined, clip: Clip) {
     this.wanted = path;
@@ -82,7 +101,7 @@ export class MotionWindow {
     }).finally(() => { this.pending = undefined; });
   }
 
-  frame(name: Motion, index: number) {
+  frame(name: Motion, index: number, reverse = false) {
     const clip = this.set.clips[name];
     const strip = Math.floor(index / clip.cells);
     const path = clip.paths[strip];
@@ -92,7 +111,7 @@ export class MotionWindow {
       return null;
     }
     this.current = path;
-    const next = clip.paths[strip + 1] ?? (name === 'idle' ? clip.paths[0] : undefined);
+    const next = clip.paths[strip + (reverse ? -1 : 1)] ?? (name === 'idle' ? clip.paths[0] : undefined);
     this.request(next, clip);
     return page.frames[index % clip.cells];
   }

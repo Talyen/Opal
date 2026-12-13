@@ -2,8 +2,10 @@ import '@fontsource-variable/eb-garamond/wght.css';
 import '@fontsource-variable/eb-garamond/wght-italic.css';
 import '@fontsource-variable/inter/wght.css';
 import './styles.css';
+import { sound } from './audio';
 import { BattleStage } from './BattleStage';
 import { CombatEngine } from './engine';
+import { duelistActionMs } from './motion';
 import { KEYWORDS } from './keywords';
 import { seededRng, seedFromQuery } from './rng';
 import { createBattleHud } from './ui/battleHud';
@@ -32,7 +34,11 @@ async function bootstrap() {
   const params = new URLSearchParams(window.location.search);
   // ?seed=<int> replays the same variance and enemy targeting.
   const seed = seedFromQuery(window.location.search);
-  const engine = new CombatEngine(seed === null ? {} : { rng: seededRng(seed) });
+  const preview = params.get('idle') === '1';
+  const engine = new CombatEngine({
+    rng: seed === null ? undefined : seededRng(seed),
+    actionMs: preview ? duelistActionMs : undefined
+  });
   // Independent scenery rolls keep combat replays unchanged.
   const sceneryRng = seed === null ? Math.random : seededRng(seed ^ 0x5343454e);
   const stage = new BattleStage(engine, sceneryRng);
@@ -42,8 +48,11 @@ async function bootstrap() {
   // Keyword colors are content-owned (keywords.ts); expose them to CSS as --kw-<id>.
   for (const k of Object.values(KEYWORDS)) root.style.setProperty(`--kw-${k.id}`, k.color);
   // Pixi draws floating numbers in the serif face, so make sure it is ready first.
-  await document.fonts.load('700 28px "EB Garamond Variable"').catch(() => undefined);
-  await stage.mount(stageHost, params.get('idle') === '1');
+  await Promise.all([
+    document.fonts.load('700 28px "EB Garamond Variable"').catch(() => undefined),
+    sound.prepareBattle(),
+    stage.mount(stageHost, preview)
+  ]);
 
   stageHost.addEventListener('contextmenu', (ev) => ev.preventDefault());
 
@@ -124,6 +133,7 @@ async function bootstrap() {
     renderUI();
   }
 
+  document.getElementById('preparing')?.remove();
   // Debug and e2e hooks.
   Object.assign(window, { __VEIL_ENGINE__: engine, __VEIL_STAGE__: stage });
 }

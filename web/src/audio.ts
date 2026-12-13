@@ -1,5 +1,31 @@
-// Procedural Web Audio gothic soundscape & tactile combat SFX (zero external audio files required)
 import type { VFXStyle } from './types';
+
+const lengths = {
+  select: 0.15, support: 0.72, mantle: 0.78, dread: 0.5, hit: 0.4,
+  heavy: 0.4, ultimate: 1.3, virtue: 1.7, affliction: 1.7
+};
+type Cue = keyof typeof lengths;
+type AttackCue = 'support' | 'mantle' | 'dread' | 'hit' | 'heavy';
+
+// Supply relative paths here as recorded effects arrive. Missing entries
+// and failed file decodes retain the original synthesized sound.
+const files: Partial<Record<Cue, string>> = {};
+
+async function prepareCue(ctx: AudioContext, cue: Cue) {
+  const path = files[cue];
+  if (path) {
+    try {
+      const response = await fetch(path);
+      if (!response.ok) throw new Error(path);
+      return await ctx.decodeAudioData(await response.arrayBuffer());
+    } catch (error) {
+      console.warn('Using synthesized sound for', cue, error);
+    }
+  }
+  const offline = new OfflineAudioContext(1, Math.ceil(ctx.sampleRate * lengths[cue]), ctx.sampleRate);
+  new Synth(offline, offline.destination).play(cue);
+  return offline.startRendering();
+}
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
@@ -7,16 +33,25 @@ class SoundEngine {
   private ambienceStarted = false;
   muted = false;
 
-  unlock() {
+  private initialize() {
     if (typeof window === 'undefined') return;
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return;
-      this.ctx = new AudioCtx();
+      try {
+        this.ctx = new AudioCtx();
+      } catch {
+        return; // Audio is optional on devices without an available context.
+      }
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = this.muted ? 0 : 0.42;
       this.masterGain.connect(this.ctx.destination);
     }
+  }
+
+  unlock() {
+    this.initialize();
+    if (!this.ctx) return;
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
@@ -57,9 +92,64 @@ class SoundEngine {
     }
   }
 
-  playCardSelect() {
+  private buffers = new Map<Cue, AudioBuffer>();
+  private preparing?: Promise<void>;
+
+  prepareBattle() {
+    this.initialize();
+    const ctx = this.ctx;
+    if (!ctx) return Promise.resolve();
+    this.preparing ??= Promise.all((Object.keys(lengths) as Cue[]).map(async cue => {
+      try {
+        this.buffers.set(cue, await prepareCue(ctx, cue));
+      } catch {
+        // Live synthesis remains available if offline rendering is unsupported.
+      }
+    })).then(() => {});
+    return this.preparing;
+  }
+
+  private play(cue: Cue) {
     this.unlock();
     if (!this.ctx || !this.masterGain || this.muted) return;
+    const buffer = this.buffers.get(cue);
+    if (!buffer) {
+      new Synth(this.ctx, this.masterGain).play(cue);
+      return;
+    }
+    // Source nodes are single-use. Overlapping voices share the decoded data.
+    const voice = this.ctx.createBufferSource();
+    voice.buffer = buffer;
+    voice.connect(this.masterGain);
+    voice.start();
+  }
+
+  playCardSelect() { this.play('select'); }
+  playUltimateCutIn() { this.play('ultimate'); }
+  playResolveBell(isVirtuous: boolean) { this.play(isVirtuous ? 'virtue' : 'affliction'); }
+
+  playAttackSFX(style: VFXStyle, isUltimate: boolean) {
+    if (style === 'riposte' || style === 'swornWard') this.play('support');
+    else if (style === 'prismaticMantle') this.play('mantle');
+    else if (style === 'dreadMist' || style === 'seraphJudgement') this.play('dread');
+    else this.play(isUltimate ? 'heavy' : 'hit');
+  }
+}
+
+class Synth {
+  constructor(private readonly ctx: BaseAudioContext, private readonly masterGain: AudioNode) {}
+
+  play(cue: Cue) {
+    switch (cue) {
+      case 'select': return this.playCardSelect();
+      case 'ultimate': return this.playUltimateCutIn();
+      case 'virtue':
+      case 'affliction': return this.playResolveBell(cue === 'virtue');
+      default: return this.attack(cue);
+    }
+  }
+
+  playCardSelect() {
     const now = this.ctx.currentTime;
 
     // Crisp parchment/tarot card slide (filtered short noise + soft gold ping)
@@ -77,16 +167,13 @@ class SoundEngine {
     osc.stop(now + 0.12);
   }
 
-  playAttackSFX(style: VFXStyle, isUltimate: boolean) {
-    this.unlock();
-    if (!this.ctx || !this.masterGain || this.muted) return;
+  attack(cue: AttackCue) {
     const now = this.ctx.currentTime;
 
-    if (style === 'riposte' || style === 'swornWard' || style === 'prismaticMantle') {
+    if (cue === 'support' || cue === 'mantle') {
       // Shimmering harmonic triad
-      const notes = style === 'prismaticMantle' ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25];
+      const notes = cue === 'mantle' ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25];
       notes.forEach((f, idx) => {
-        if (!this.ctx || !this.masterGain) return;
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
         osc.type = 'sine';
@@ -102,7 +189,7 @@ class SoundEngine {
       return;
     }
 
-    if (style === 'dreadMist' || style === 'seraphJudgement') {
+    if (cue === 'dread') {
       // Eerie dissonant whisper swell
       this.playNoiseBurst(0.38, 650, 0.22);
       const osc = this.ctx.createOscillator();
@@ -123,6 +210,7 @@ class SoundEngine {
       return;
     }
 
+    const isUltimate = cue === 'heavy';
     // Impactful melee/arcane slash + sub thud
     this.playNoiseBurst(isUltimate ? 0.28 : 0.14, isUltimate ? 2400 : 1900, isUltimate ? 0.34 : 0.22);
 
@@ -140,8 +228,6 @@ class SoundEngine {
   }
 
   playUltimateCutIn() {
-    this.unlock();
-    if (!this.ctx || !this.masterGain || this.muted) return;
     const now = this.ctx.currentTime;
     // Dramatic gothic organ/choir fifth swell
     const chord = [146.83, 220.0, 293.66, 440.0];
@@ -167,8 +253,6 @@ class SoundEngine {
   }
 
   playResolveBell(isVirtuous: boolean) {
-    this.unlock();
-    if (!this.ctx || !this.masterGain || this.muted) return;
     const now = this.ctx.currentTime;
     const freqs = isVirtuous ? [392.0, 587.33, 783.99] : [130.81, 185.0, 246.94];
     for (const f of freqs) {
@@ -186,7 +270,6 @@ class SoundEngine {
   }
 
   private playNoiseBurst(duration: number, filterFreq: number, volume: number) {
-    if (!this.ctx || !this.masterGain) return;
     const sampleCount = Math.floor(this.ctx.sampleRate * duration);
     const buffer = this.ctx.createBuffer(1, sampleCount, this.ctx.sampleRate);
     const data = buffer.getChannelData(0);

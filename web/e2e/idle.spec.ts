@@ -62,7 +62,7 @@ test('Riposte holds a wide stance, then returns through Lunge with bounded decod
   await waitForPlayerTurn(page, 'hero_crimson');
   await page.waitForFunction(() => {
     const a = window.__VEIL_STAGE__['actors'].get('hero_duelist')!;
-    return a['motion'] === 'riposte' && a['motionFrame'] === 9;
+    return a['motion'] === 'riposte' && a['motionFrame'] === 47;
   });
   await page.keyboard.press('Enter');
   const result = await page.evaluate(async () => {

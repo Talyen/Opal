@@ -38,6 +38,7 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
       engine.cycleTarget(-1);
     } else if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
+      sound.unlock();
       void engine.confirmSelectedAbility();
     }
   });

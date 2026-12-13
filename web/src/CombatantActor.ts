@@ -229,15 +229,18 @@ export class CombatantActor {
   }
 
   playAction(style: VFXStyle, counter: boolean) {
-    if (!this.playback || this.playback.failed) return false;
+    if (!this.playback || this.playback.failed) return null;
     if (style === 'rapierLunge') this.startMotion('lunge');
     else if (style === 'riposte') this.startMotion('riposte');
-    else return false;
-    // Stay in the wide stance during the counter's approach. Join the
-    // Lunge windup directly instead of replaying the step from standing.
+    else return null;
     this.counter = counter && this.motion === 'lunge';
     this.advanceMotion(0, this.playback);
-    return true;
+    const clip = this.playback.set.clips[this.motion];
+    const impact = clip.impact ?? 0;
+    return {
+      ready: () => this.motionFrame >= impact,
+      deadline: impact / clip.fps + 0.08
+    };
   }
 
   resetMotion() {
@@ -263,19 +266,27 @@ export class CombatantActor {
   private advanceMotion(dt: number, window: MotionWindow) {
     let clip = window.set.clips[this.motion];
     const duration = clip.cells * clip.paths.length / clip.fps;
-    this.motionTime += dt;
+    // Let the first requested strip arrive before advancing the action.
+    // A slow device still follows the clock once playback is underway.
+    if (this.motionFrame >= 0 || this.motion === 'idle') this.motionTime += dt;
     if (this.motion === 'idle') this.motionTime %= duration;
     if (this.motion === 'lunge' && this.motionTime >= duration) {
       this.startMotion('idle');
       clip = window.set.clips.idle;
     }
     // Hold the final Riposte silhouette until the engine consumes the stance.
-    const index = Math.min(clip.cells * clip.paths.length - 1, Math.max(this.counter ? 3 : 0, Math.floor(this.motionTime * clip.fps)));
+    const index = Math.min(clip.cells * clip.paths.length - 1, Math.round(this.motionTime * clip.fps));
     if (index === this.motionFrame) return;
-    const texture = window.frame(this.motion, index);
+    // Unwind the guard into the matching wide stance instead of snapping
+    // straight to the windup or replaying the opening step from idle.
+    const reverse = this.counter && index < 18;
+    if (reverse) clip = window.set.clips.riposte;
+    const cell = reverse ? clip.cells * clip.paths.length - 1 - index : index;
+    const texture = window.frame(reverse ? 'riposte' : this.motion, cell, reverse);
     if (!texture) return;
     this.motionFrame = index;
-    this.showFrame(texture, clip.bounds ? { ...clip.poses[index], bounds: clip.bounds } : clip.poses[index]);
+    const pose = clip.poses[cell];
+    this.showFrame(texture, clip.bounds ? { ...pose, bounds: clip.bounds } : pose);
   }
 
   destroy() {

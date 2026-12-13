@@ -31,3 +31,31 @@ for (const [query, label] of [
     await page.waitForLoadState('networkidle');
   });
 }
+
+test('prepares reusable sounds and HUD art before the first input', async ({ page }) => {
+  await page.addInitScript(() => {
+    const rendered = new Set<AudioBuffer>();
+    const render = OfflineAudioContext.prototype.startRendering;
+    OfflineAudioContext.prototype.startRendering = async function () {
+      const buffer = await render.call(this);
+      rendered.add(buffer);
+      document.documentElement.dataset.sounds = String(rendered.size);
+      return buffer;
+    };
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.buffer && rendered.has(this.buffer)) document.documentElement.dataset.cachedSound = 'yes';
+      return start.apply(this, args);
+    };
+  });
+  const requests = new Set<string>();
+  page.on('request', r => requests.add(new URL(r.url()).pathname));
+  await open(page, '?battle=1');
+  await expect(page.locator('#preparing')).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-sounds', '9');
+  expect(requests.has('/assets/cards/card_bodyguard_skill.webp')).toBe(true);
+  expect(requests.has('/assets/bg/ult_duelist.webp')).toBe(true);
+  await page.keyboard.press('Enter');
+  await waitForPlayerTurn(page, 'hero_crimson');
+  await expect(page.locator('html')).toHaveAttribute('data-cached-sound', 'yes');
+});

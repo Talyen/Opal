@@ -12,7 +12,7 @@ OUT = ROOT / "web/public/assets/animations"
 # Fixed crop of the 720 x 1280 portrait plate, matching the 406 x 774 static art.
 X, Y, W, H = 55, 59, 609, 1161
 WIDTH, HEIGHT, PAD = 320, 610, 4
-COUNT = 72
+COUNT = 144
 STRIP = 2
 BOOTS = {"leftBoot": (149, 28), "rightBoot": (331, 0)}
 
@@ -46,9 +46,9 @@ def samples():
     if not cap.isOpened() or cap.get(cv2.CAP_PROP_FPS) != 24 or cap.get(cv2.CAP_PROP_FRAME_COUNT) != 192:
         raise ValueError("Expected the approved 192-frame, 24 fps Flow take")
     # Shorten the prolonged closed eyes and exhale. Overlap the quiet ends
-    # by six samples so the last displayed frame flows directly into the first.
-    indices = np.rint(np.interp(np.arange(COUNT + 6),
-                      [0, 27, 31, 35, 41, 46, 77], [0, 54, 61, 78, 94, 123, 191])).astype(int)
+    # by twelve samples so the last displayed frame flows directly into the first.
+    indices = np.rint(np.interp(np.arange(COUNT + 12),
+                      [0, 54, 61, 70, 82, 92, 155], [0, 54, 61, 78, 94, 123, 191])).astype(int)
     frames, anchors = [], []
     for i in range(192):
         ok, frame = cap.read()
@@ -70,8 +70,8 @@ def samples():
         frames.append(cv2.resize(crop, (WIDTH, HEIGHT), interpolation=cv2.INTER_AREA))
         anchors.append((feet - reference - drift) / 1.5)
     cap.release()
-    for i in range(6):
-        weight = (i + 1) / 7
+    for i in range(12):
+        weight = (i + 1) / 13
         frames[i] = frames[i + COUNT] * (1 - weight) + frames[i] * weight
         anchors[i] = anchors[i + COUNT] * (1 - weight) + anchors[i] * weight
     shifts = np.array(anchors[:COUNT])
@@ -90,10 +90,38 @@ def idle():
             if dx or dy:
                 contacts[name] = dict(x=round(x + dx, 2), rise=round(rise - dy, 2))
         poses.append(dict(contacts=contacts) if contacts else {})
-    return bake("idle", frames, 12, poses, None)
+    return bake("idle", frames, 24, poses, None)
 
 
-def action(name, indices, left, right, fps, lifts):
+# The source crop loses only the very end of the thin diagonal at the top
+# during the turns. Continue that ink stroke into transparent headroom.
+HEADROOM = 72
+EXTENSIONS = {"lunge": (126, [14, 34, 46, 52, 51, 47, 40, 30, 19, 9]),
+              "riposte": (45, [25, 44, 54, 52, 37, 11])}
+
+
+def headroom(image, name, i):
+    first, lengths = EXTENSIONS[name]
+    out = np.pad(image, ((HEADROOM, 0), (0, 0), (0, 0)))
+    if not first <= i < first + len(lengths):
+        return out
+    length = lengths[i - first]
+    y, x = np.where(image[:18, :, 3] > 140)
+    slope, center = np.polyfit(y, x, 1)
+    half = len(x) / 36
+    for dy in range(1, length + 1):
+        pos = center - dy * slope
+        size = half * min(1, (length + 1 - dy) / 12)
+        start = int(pos - size - 1)
+        end = int(pos + size + 2)
+        dist = np.arange(start, end) - pos
+        alpha = np.clip(size + 0.5 - abs(dist), 0, 1)[:, None]
+        sample = image[1, np.rint(center + slope + dist).astype(int)]
+        out[HEADROOM - dy, start:end] = sample * alpha
+    return out
+
+
+def action(name, indices, left, right, lifts, impact):
     # The action plate contains a 342 x 652 copy at (279, 34). Retain the
     # standing root, including when one foot travels past the static bounds.
     cap = cv2.VideoCapture(str(VIDEO.with_name(f"duelist_{name}.mp4")))
@@ -101,7 +129,7 @@ def action(name, indices, left, right, fps, lifts):
         raise ValueError(name)
     k = 774 / 652
     bounds = dict(left=round((left - 279) * k, 2), bottom=round((700 - 686) * k, 2),
-                  width=round((right - left) * k, 2), height=round(700 * k, 2))
+                  width=round((right - left) * k, 2), height=round((700 + HEADROOM) * k, 2))
     frames, poses = [], []
     for i in range(192):
         ok, frame = cap.read()
@@ -109,10 +137,10 @@ def action(name, indices, left, right, fps, lifts):
             continue
         if not ok or frame.shape[:2] != (720, 1280):
             raise ValueError(i)
-        image = key(frame)
-        alpha = image[:, :, 3]
-        y, x = np.where(alpha > 140)
-        if x.min() <= left or x.max() >= right - 1 or y.min() == 0 or y.max() >= 699:
+        image = headroom(key(frame), name, i)
+        alpha = image[HEADROOM:, :, 3]
+        y, x = np.where(image[:, :, 3] > 140)
+        if x.min() <= left or x.max() >= right - 1 or y.min() == 0 or y.max() >= 699 + HEADROOM:
             raise ValueError(f"Clipped {name} {i}")
         contacts = {}
         for boot, start, end in [('leftBoot', 180, 465), ('rightBoot', 465, 800)]:
@@ -120,14 +148,17 @@ def action(name, indices, left, right, fps, lifts):
             cx = start + np.median(xs[ys >= ys.max() - 8])
             point = dict(x=round((cx - 279) * k, 1), rise=round((685 - 580 - int(ys.max())) * k, 1))
             # Artist-authored clearance distinguishes a step from depth.
-            if boot in lifts.get(i, {}):
-                point['lift'] = lifts[i][boot]
+            times, values = zip(*lifts[boot])
+            lift = round(float(np.interp(i, times, values)), 1)
+            if lift:
+                point['lift'] = lift
             contacts[boot] = point
         poses.append(dict(contacts=contacts))
-        frames.append(cv2.resize(image[:700, left:right], (round((right-left)*HEIGHT/652), 655),
+        frames.append(cv2.resize(image[:700 + HEADROOM, left:right],
+                                 (round((right-left)*HEIGHT/652), round((700 + HEADROOM)*HEIGHT/652)),
                                  interpolation=cv2.INTER_AREA))
     cap.release()
-    return bake(name, frames, fps, poses, bounds)
+    return dict(**bake(name, frames, 60, poses, bounds), impact=indices.index(impact))
 
 
 def bake(name, frames, fps, poses, bounds):
@@ -152,9 +183,14 @@ if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     data = dict(
         idle=idle(),
-        lunge=action("lunge", [13, 23, 35, 55, 74, 86, 94, 105, 113, 118, 121, 124, 136, 148],
-                     216, 1100, 24, {23: dict(rightBoot=38), 35: dict(leftBoot=7), 124: dict(leftBoot=6)}),
-        riposte=action("riposte", [9, 13, 19, 24, 30, 36, 41, 52, 56, 67],
-                       180, 920, 20, {13: dict(leftBoot=7), 24: dict(rightBoot=28), 30: dict(rightBoot=14)})
+        # Preserve every drawing during the fast extension and recovery.
+        # Compress the long preparation and the almost still hold.
+        lunge=action("lunge", list(range(10, 45, 2)) + list(range(46, 82, 3))
+                     + list(range(82, 96)) + [98, 102, 106, 109, 111, 112] + list(range(113, 143)),
+                     216, 1100, dict(rightBoot=[(15, 0), (21, 38), (25, 38), (34, 0), (50, 0), (55, 8), (60, 0)],
+                                     leftBoot=[(34, 0), (39, 9), (45, 0), (123, 0), (127, 11), (131, 0)]), 94),
+        riposte=action("riposte", list(range(10, 56)) + [58, 62], 180, 920,
+                       dict(leftBoot=[(10, 0), (14, 9), (19, 0)],
+                            rightBoot=[(19, 0), (24, 28), (30, 14), (35, 0)]), 55)
     )
     (ROOT / "web/src/duelistMotion.json").write_text(json.dumps(data, indent=2) + "\n")

@@ -46,18 +46,20 @@ python3 Scripts/stage_duelist_motion.py
 
 - Check for 192 frames at 24 fps. Read green dominance, remove spill around the outlines and resize with premultiplied alpha to avoid colored edges.
 - Track each sole in a separate search window. Remove common translation from the crop. Smooth residual motion over five samples across the loop boundary. Suppress subpixel noise. These boots stayed fixed, so this take uses the authored contacts with no overrides.
-- Shorten the slow blink and lip movement, then blend the quiet ends over six samples. This leaves a slight mouth movement. Reject clips with changes to anatomy, moving ground, or large endpoint discrepancies. A dissolve over a big movement produces double edges.
-- Export 72 transparent 320 × 610 idle frames at 12 fps. Pack consecutive pairs vertically with four pixels of padding per side. Keep lossless alpha. The runtime reads the paths, timing, bounds and contacts in `web/src/duelistMotion.json`. Commit source PNGs, MP4s and runtime WebPs via LFS.
+- Shorten the slow blink and lip movement, then blend the quiet ends over twelve samples. This leaves a slight mouth movement. Reject clips with changes to anatomy, moving ground, or large endpoint discrepancies. A dissolve over a big movement produces double edges.
+- Export 144 transparent 320 × 610 idle frames at 24 fps. Pack consecutive pairs vertically with four pixels of padding per side. Keep lossless alpha. The runtime reads the paths, timing, bounds and contacts in `web/src/duelistMotion.json`. Commit source PNGs, MP4s and runtime WebPs via LFS.
 
 ## 4. Lunge and Riposte
 
 For these Flow tests the same sprite was placed at (279, 34), size 342 × 652 on a 1280 × 720 green plate. See `RawAssets/animations/duelist_actions.png`. The added space on the right accommodates the extended pose. Both takes used Animate, identical start and end frames, 16:9, Veo 3.1 Lite, 720p, eight seconds, one output. Flow displayed 10 credits per take. The archived originals are `duelist_lunge.mp4` and `duelist_riposte.mp4`. Check the current [art guide](ArtStylePromptGuide.md#generation-model-and-limits) before any new generation.
 
-Both briefs kept the same character, linework, scale, fixed camera and uniform background, with no floor or baked shadow. Lunge called for a short forward step, a single decisive action to the right, a clear extended silhouette and recovery. Riposte called for a widening step, a distinct defensive pose and a three-second hold. For future clips leave more space overhead. The selected samples skip frames where the blade crosses the top edge.
+Both briefs kept the same character, linework, scale, fixed camera and uniform background, with no floor or baked shadow. Lunge called for a short forward step, a single decisive action to the right, a clear extended silhouette and recovery. Riposte called for a widening step, a distinct defensive pose and a three-second hold. For future clips leave more space overhead. The action bake extends the cropped ink line into 72 pixels of transparent space above the original frame during the two overhead movements. Those corrections are specific to these takes.
 
-- **Lunge** plays 14 frames at 24 fps. Impact aligns with the extended pose. Avoid adding the old procedural slide to a clip that already moves.
-- **Riposte** plays ten frames at 20 fps, then holds the last one until the stance ends. The counter joins Lunge at the wide windup. The engine owns the reaction and its timing even when static art is in use.
+- **Lunge** plays 80 frames at 60 fps. Preserve consecutive source frames through the extension and recovery. Compress the anticipation and quiet hold. Impact follows frame 42 (zero-based). Avoid adding the old procedural slide to a clip that already moves.
+- **Riposte** plays 48 frames at 60 fps, then holds the last one until the stance ends. The counter unwinds the last 18 guard frames in reverse, then joins Lunge at the wide windup. The engine owns the reaction and its timing even when static art is in use.
 - Preserve a stable origin for the entire take. The larger crop uses bounds relative to the original trimmed art. The script measures both soles per sample and adds hand-authored lift during steps. Inspect the actual contact windows for each new take. Screen height alone cannot distinguish perspective from a raised limb.
+
+The source videos run at 24 fps. The actions play faster using the original drawings. The frame rate specifies the target cadence, and slower devices can skip frames. The animated actions bypass the old impact freeze. Lock the foreground for the clip duration plus 80 ms of recovery. If a future clip needs a different impact beat, set the marker during the bake. Check actual presentation intervals during a cold first attack and a later counter.
 
 ## 5. Ground contacts and lighting
 
@@ -67,18 +69,18 @@ Both briefs kept the same character, linework, scale, fixed camera and uniform b
 
 ## 6. Six simultaneous animations
 
-[Playback](../web/src/motion.ts) prefetches compressed WebPs for this trial and decodes a moving window of two strips per actor, up to four frames. Each actor has at most one pending decode. Eviction destroys Pixi textures and their source, then closes the bitmap. A late frame holds the previous drawing. A failed load or decode falls back to the static sprite. Standard battles skip the trial downloads.
+[Playback](../web/src/motion.ts) prefetches 10.4 MiB of compressed WebPs for this trial and decodes a moving window of two strips per actor, up to four frames. Each actor has at most one pending decode. Eviction destroys Pixi textures and their source, then closes the bitmap. A late frame holds the previous drawing. A failed load or decode falls back to the static sprite. Standard battles skip the trial downloads.
 
 | Scenario | Decoded RGBA per copy of the texture data |
 | --- | ---: |
 | Original 72-frame idle atlas, one actor | 55.7 MiB |
 | New idle, one actor | 3.09 MiB |
-| Lunge, one actor | 8.45 MiB |
-| Riposte entrance, one actor | 7.08 MiB |
+| Lunge, one actor | 9.30 MiB |
+| Riposte entrance, one actor | 7.80 MiB |
 | Six Duelist idles | 18.56 MiB |
-| Five idles and one Lunge | 23.91 MiB |
+| Five idles and one Lunge | 24.77 MiB |
 
-Count strip width × height × 4 bytes. A desktop Chrome stress run at 844 × 390 used six independently timed instances of the same Duelist clips and reached 25,074,000 bytes across live strips. These counts exclude compressed storage, decoder scratch space, masks, renderer buffers, device pixel ratio, and any additional GPU copies. Larger monsters need their own budgets. Repeated decoding trades memory for processor time.
+Count strip width × height × 4 bytes. A desktop Chrome stress run at 844 × 390 used six independently timed instances of the same Duelist clips and reached 25,969,120 bytes across live strips. These counts exclude compressed storage, decoder scratch space, masks, renderer buffers, device pixel ratio, and any additional GPU copies. Larger monsters need their own budgets. Repeated decoding trades memory for processor time.
 
 For a full roster, preload only participants, prioritize the next action and stagger background idle decoding. Profile frame drops, warm-device performance, GPU allocation and sustained memory on physical phones and tablets. If needed, export smaller rear-row strips and reduce rear-row frame rate first. For full-screen Ultimates, use one reusable opaque video overlay, pause the covered battlefield, then release the video and resume on completion, skip or error. Keep the existing static cut-in as fallback. This overlay is planned work.
 

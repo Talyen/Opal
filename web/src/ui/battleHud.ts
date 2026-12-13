@@ -89,6 +89,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     const hl = engine.highlightedTargetIds;
     const all = scope === 'allEnemies' || scope === 'allAllies';
     if (hl.has(id) && (all || engine.selectedTargetId === id)) {
+      sound.unlock();
       void engine.confirmSelectedAbility();
       return;
     }

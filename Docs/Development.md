@@ -58,3 +58,11 @@ For input or staging changes, repeat at 1280×720 and a resized viewport.
 4. Follow an enemy turn through completion. Check that targets, visible art and hit areas stay aligned and foreground actors clear the action bar.
 
 The [Playwright suite](../web/e2e/) checks console errors, page errors and missing same-origin assets. Tests drive `window.__VEIL_ENGINE__` and locate combatants through `window.__VEIL_STAGE__.unitAnchor`. Run the suite alongside manual play for the changes listed in [AGENTS.md](../AGENTS.md).
+
+## Battle preparation
+
+Startup prepares sound, fonts, the selected backdrop, the prototype roster's sprites, HUD artwork, Ultimate stills and effect textures in parallel. The loading label appears only if preparation takes long enough. The animation trial also prepares its first idle strip. Keep the two-strip limit in [battle animation](BattleIdleAnimation.md). As the roster grows, scope preparation to the participants and start fetching the next encounter during transitions.
+
+[Sound](../web/src/audio.ts) prepares the short effects once and shares each decoded buffer across plays. The first player gesture unlocks playback and starts the live ambience. To replace an effect, add the recording under `web/public/audio/` and map its cue in `files` to a relative path such as `audio/hit.ogg`. The loader decodes the recording during preparation and falls back to synthesis on failure. The duration table only sizes the offline synth render. Long music tracks should stream separately.
+
+For a cold-start check, open the battle directly and press Enter without touching another control. Compare the first hit with a later hit and check mute, restart and the title path. Test a replacement recording on each target browser before retiring its fallback.
