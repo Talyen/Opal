@@ -6,8 +6,9 @@ import {
 } from './keywordRules';
 
 describe('keyword registry', () => {
-  it('has Alchemy’s 21 keywords plus Sanity and Torchlight', () => {
-    expect(Object.keys(KEYWORDS)).toHaveLength(23);
+  it('has Alchemy’s keywords except Mana, plus Sanity and Torchlight', () => {
+    expect(Object.keys(KEYWORDS)).toHaveLength(22);
+    expect(extractKeywordIds('Mana')).toEqual([]);
     expect(KEYWORDS.sanity.label).toBe('Sanity');
     expect(KEYWORDS.torchlight.label).toBe('Torchlight');
   });

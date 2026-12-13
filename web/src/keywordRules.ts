@@ -131,12 +131,6 @@ export const leechHeal = (damageDealt: number): number => Math.floor(damageDealt
 
 // ---------- Not yet designed for Opal ----------
 
-/**
- * Mana: casting an ability spends Mana. Reserved — Opal currently uses
- * cooldowns only (no SP); see Docs/Keywords.md before wiring this in.
- */
-export const canAffordMana = (mana: number, cost: number): boolean => mana >= cost;
-
 /** Gold: spend if affordable, otherwise null. */
 export const spendGold = (gold: number, price: number): number | null => (gold >= price ? gold - price : null);
 

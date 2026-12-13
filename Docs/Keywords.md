@@ -1,6 +1,6 @@
 # Keywords
 
-Opal uses the same 21 keywords as Alchemy, with the same ids, labels, colors and effects, plus two of its own: **Sanity** and **Torchlight**. Opal's older keywords are gone. Composure is now Sanity, Ward is now Block and Lifesteal is now Leech. Strike, Foe, Ally, Marked, Guard, Crit and Execute were removed, along with the Marked, Guard, critical-hit and Execute mechanics.
+Opal uses Alchemy's keywords except Mana, with the same ids, labels, colors and effects, plus two of its own: **Sanity** and **Torchlight**. Mana is left out because Opal has no ability costs: abilities use cooldowns only. Opal's older keywords are gone. Composure is now Sanity, Ward is now Block and Lifesteal is now Leech. Strike, Foe, Ally, Marked, Guard, Crit and Execute were removed, along with the Marked, Guard, critical-hit and Execute mechanics.
 
 - **Registry:** `web/src/keywords.ts` holds every definition (label, description, text color, shine pair, optional pill background), the recognized words and inflections, `extractKeywordIds` and `highlightKeywords`. Tooltips, the Profile modal and the Battle Menu all highlight through `formatLines` in `web/src/ui/dom.ts`, so a keyword's color is defined in one place.
 - **Rule stubs:** `web/src/keywordRules.ts` holds pure, engine-independent functions for each effect, covered by `web/src/keywords.test.ts`. Apart from the existing Health, Block, Leech, Sanity and Torchlight behavior, **none of it is wired into combat yet**. Abilities will call these once they are designed for real.
@@ -31,7 +31,6 @@ Opal uses the same 21 keywords as Alchemy, with the same ids, labels, colors and
 | Companion | `#78350f` | Summons an allied creature that acts alongside its summoner. | Stub: `CompanionStub` shape only. |
 | Wish | `#f0abfc` | Choose one reward from an offer, normally three choices. | Stub: `wishOffer`. |
 | Consume | `#a78bfa` | Consumed abilities can't be used again this battle. | Stub: `consumeAbility`. |
-| Mana | `#38bdf8` | Spent to cast abilities. | Reserved stub: `canAffordMana`. It conflicts with Opal's no-SP cooldown design, so settle that before using it. |
 | Gold | `#fde047` on a 15% gold pill | Exchanged for goods and services. | Stub: `spendGold`. |
 | Sanity | `#c8a2f7` | A hero's nerve. Low Sanity frays and can break into Affliction; a Resolve check may make the hero Virtuous instead. | Live: `sanity`, tiers and Resolve checks (formerly Composure). |
 | Torchlight | `#ffb464` | The party's shared light. It sets the scene's lighting and gives bonuses or penalties as it rises and falls. | Live. Below 40, hero damage is ×1.06 (replacing the higher crit chance) and enemy damage ×1.2. Below 50, Sanity drain is ×1.25. |
@@ -50,6 +49,6 @@ These follow Alchemy's `Docs/GAME_RULES.md`. Use them when wiring a stub into `e
 
 ## Adding or changing a keyword
 
-1. Add or change the row in `keywords.ts`, and its words in `KEYWORD_WORDS`. Keep Alchemy's 21 in step with Alchemy's `src/lib/game-data/keywords.ts` and `src/lib/keyword-text.ts`.
+1. Add or change the row in `keywords.ts`, and its words in `KEYWORD_WORDS`. Keep the Alchemy keywords in step with Alchemy's `src/lib/game-data/keywords.ts` and `src/lib/keyword-text.ts`.
 2. Put the rule in `keywordRules.ts` as a pure function, with a test in `keywords.test.ts`.
 3. When an ability uses it for real, add an `AbilityEffect` in `types.ts`, resolve it in `engine.ts` with `this.rng()` for any randomness, describe it in the ability text with the keyword's label, and update this table.

@@ -1,5 +1,6 @@
 /**
- * Combat keywords. The first 21 match Alchemy's keyword set: same ids, labels,
+ * Combat keywords. The first 20 match Alchemy's keyword set (all but Mana,
+ * which conflicts with Opal's cooldown-only design): same ids, labels,
  * colors and effects (descriptions are reworded only where Alchemy talks about
  * cards, hands or decks). Sanity and Torchlight are Opal's own.
  *
@@ -9,7 +10,6 @@
 export type KeywordId =
   | 'physical'
   | 'health'
-  | 'mana'
   | 'block'
   | 'dodge'
   | 'armor'
@@ -54,7 +54,6 @@ const row = (description: string, color: string, shine: [string, string], pillBg
 const ROWS: Record<KeywordId, Row> = {
   physical: row('Physical damage type.', '#cbd5e1', ['#cbd5e1', '#64748b']),
   health: row('Health keeps you alive.', '#f87171', ['#f87171', '#b91c1c']),
-  mana: row('Mana is used to cast abilities.', '#38bdf8', ['#38bdf8', '#0284c7']),
   block: row('Block absorbs damage before Health. Halves each turn.', '#7dd3fc', ['#7dd3fc', '#0ea5e9']),
   dodge: row(
     'Both sides have a base 5% chance to avoid each attack damage packet before Block and Armor, preventing its damage and status effects. Hero Dodge is capped at 75%. Damage over time, status-only effects and triggered damage cannot be Dodged.',
@@ -138,7 +137,6 @@ const KEYWORD_WORDS: Record<KeywordId, readonly string[]> = {
   freeze: ['Freeze', 'Freezes', 'Frozen'],
   burn: ['Burn', 'Burns', 'Burning'],
   companion: ['Companion', 'Companions'],
-  mana: ['Mana'],
   nature: ['Nature'],
   archery: ['Archery'],
   thorns: ['Thorns', 'Thorn'],
