@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeBossEncounter, makeNode1Enemies, makeStartingParty } from './content';
-import { Ability, Combatant } from './types';
+import type { Ability, Combatant } from './types';
 
 // Resolved by Vite at transform time, so keys keep the files' exact case.
 const shippedAssets = new Set(

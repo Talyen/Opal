@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CombatEngine, getEffectiveAttack, getEffectiveSanityTier } from './engine';
-import { Combatant } from './types';
+import type { Combatant } from './types';
 
 // Math.random is pinned to 0.5: no crits (base 12% + at most 25% bonus), zero damage
 // variance, the Bodyguard draws "strike" aggro, and random single targets land on the
