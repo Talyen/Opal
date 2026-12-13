@@ -1,5 +1,6 @@
 import { sound } from './audio';
 import { makeBossEncounter, makeNode1Enemies, makeStartingParty } from './content';
+import type { Rng } from './rng';
 
 import type {
   Ability,
@@ -40,7 +41,14 @@ export function getEffectiveAttack(c: Combatant): number {
   return c.attack * mult;
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+export interface EngineOptions {
+  /** Random source for crits, variance, resolve checks and enemy targeting. Defaults to Math.random. */
+  rng?: Rng;
+  /** Pacing between staged steps. Defaults to real timers; the balance sim passes an instant one. */
+  delay?: (ms: number) => Promise<void>;
+}
 
 function emptyPreview(targetId: string): TargetPreview {
   return {
@@ -106,6 +114,14 @@ export class CombatEngine {
   private animCounter = 1;
   private runGeneration = 0;
   private listeners = new Set<() => void>();
+  private readonly rng: Rng;
+  private readonly delay: (ms: number) => Promise<void>;
+
+  constructor(options: EngineOptions = {}) {
+    // Wrapped so tests that spy on Math.random after construction still take effect.
+    this.rng = options.rng ?? (() => Math.random());
+    this.delay = options.delay ?? sleep;
+  }
 
   subscribe(fn: () => void): () => void {
     this.listeners.add(fn);
@@ -117,7 +133,7 @@ export class CombatEngine {
   }
 
   private async wait(ms: number, gen: number): Promise<boolean> {
-    await sleep(ms);
+    await this.delay(ms);
     return gen === this.runGeneration;
   }
 
@@ -549,7 +565,7 @@ export class CombatEngine {
     for (const rh of heroesToCheck) {
       if (rh.currentHP <= 0 || rh.resolveState !== 'none') continue;
       this.stats.resolveChecks += 1;
-      const isVirtuous = Math.random() < 0.3;
+      const isVirtuous = this.rng() < 0.3;
       sound.playResolveBell(isVirtuous);
       if (isVirtuous) {
         this.stats.virtues += 1;
@@ -752,9 +768,9 @@ export class CombatEngine {
     const calcDmg = (enemy: Combatant, mult: number, extraCrit = 0): [number, boolean] => {
       let raw = getEffectiveAttack(hero) * mult * relicBonus;
       if (enemy.markedTurns > 0) raw *= 1.2;
-      const isCrit = Math.random() < lowTorchCrit + extraCrit;
+      const isCrit = this.rng() < lowTorchCrit + extraCrit;
       if (isCrit) raw *= 1.45;
-      const variance = 0.94 + Math.random() * 0.12;
+      const variance = 0.94 + this.rng() * 0.12;
       return [Math.max(5, Math.round(raw * variance)), isCrit];
     };
 
@@ -946,13 +962,13 @@ export class CombatEngine {
     if (intent.type === 'strike') {
       const guard = aliveHeroes.find((h) => h.id === 'hero_bodyguard');
       const target = intercept(
-        guard && Math.random() < 0.55 ? guard : aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)]
+        guard && this.rng() < 0.55 ? guard : aliveHeroes[Math.floor(this.rng() * aliveHeroes.length)]
       );
       targetIds = [target.id];
       vfx = 'shadowClaw';
       hitHero(target, Math.round(intent.damage * darkDmgMult), 0);
     } else if (intent.type === 'dread') {
-      const target = intercept(aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)]);
+      const target = intercept(aliveHeroes[Math.floor(this.rng() * aliveHeroes.length)]);
       targetIds = [target.id];
       vfx = 'dreadMist';
       hitHero(target, Math.round(intent.damage * darkDmgMult), Math.round(intent.sanityDrain * darkDreadMult));
