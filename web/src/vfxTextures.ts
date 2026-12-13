@@ -7,7 +7,7 @@ export interface StylisedVFXTextures {
   slash: Texture;
   pillar: Texture;
   ring: Texture;
-  floorBounce: Texture;
+  contactShadow: Texture;
 }
 
 export function makeRadialCanvasTexture(size: number, stops: Array<[number, string]>): Texture {
@@ -149,11 +149,12 @@ export function buildStylisedVFXTextures(): StylisedVFXTextures {
   rctx.stroke();
   const ring = Texture.from(ringCanvas);
 
-  const floorBounce = makeRadialCanvasTexture(256, [
-    [0.0, 'rgba(255,235,190,0.55)'],
-    [0.5, 'rgba(255,210,140,0.16)'],
-    [1.0, 'rgba(255,210,140,0.0)']
+  const contactShadow = makeRadialCanvasTexture(128, [
+    [0, 'rgba(255,255,255,0.9)'],
+    [0.35, 'rgba(255,255,255,0.68)'],
+    [0.66, 'rgba(255,255,255,0.33)'],
+    [1, 'rgba(255,255,255,0)']
   ]);
 
-  return { ember, shard, mist, slash, pillar, ring, floorBounce };
+  return { ember, shard, mist, slash, pillar, ring, contactShadow };
 }

@@ -1,15 +1,18 @@
+import type { LandscapeLight } from './grounding';
 import type { Combatant } from './types';
 
-export const BATTLE_BACKGROUNDS = [
-  'assets/bg/bg_ash_toll.webp',
-  'assets/bg/bg_last_orchard.webp',
-  'assets/bg/bg_moonwake_pass.webp',
-  'assets/bg/bg_hollow_choir.webp',
-  'assets/bg/bg_widows_haven.webp',
-  'assets/bg/bg_saffron_downs.webp',
-  'assets/bg/bg_glass_kilns.webp',
-  'assets/bg/bg_drowned_kings.webp'
-] as const;
+// Keep the pool order stable for seeded replays.
+export const LANDSCAPE_LIGHTS: Record<string, LandscapeLight> = {
+  'assets/bg/bg_ash_toll.webp':      { key: 0xffae78, ambient: 0xae98aa, shade: 0x201325, dx:  0.035, depth: 0.24, softness: 2.6, opacity: 0.56 },
+  'assets/bg/bg_last_orchard.webp':  { key: 0xffdfab, ambient: 0x90b5ac, shade: 0x151922, dx:  0.105, depth: 0.18, softness: 3.6, opacity: 0.49 },
+  'assets/bg/bg_moonwake_pass.webp': { key: 0xbad9ff, ambient: 0x899bcf, shade: 0x0d1830, dx: -0.035, depth: 0.23, softness: 2.4, opacity: 0.55 },
+  'assets/bg/bg_hollow_choir.webp':  { key: 0xffd9ab, ambient: 0xb7a4af, shade: 0x261728, dx:  0.085, depth: 0.21, softness: 3.1, opacity: 0.51 },
+  'assets/bg/bg_widows_haven.webp':  { key: 0xc2e6df, ambient: 0x90abae, shade: 0x101d21, dx: -0.055, depth: 0.15, softness: 4.5, opacity: 0.42 },
+  'assets/bg/bg_saffron_downs.webp': { key: 0xffca78, ambient: 0xb39aaa, shade: 0x291423, dx:  0.145, depth: 0.23, softness: 2.5, opacity: 0.54 },
+  'assets/bg/bg_glass_kilns.webp':   { key: 0xffbb97, ambient: 0x879bca, shade: 0x11152a, dx: -0.105, depth: 0.19, softness: 3.2, opacity: 0.50 },
+  'assets/bg/bg_drowned_kings.webp': { key: 0xc3f2e1, ambient: 0x98b9bd, shade: 0x203037, dx: -0.075, depth: 0.17, softness: 4.0, opacity: 0.41 }
+};
+export const BATTLE_BACKGROUNDS = Object.keys(LANDSCAPE_LIGHTS);
 
 export function makeStartingParty(): Combatant[] {
   const duelist: Combatant = {

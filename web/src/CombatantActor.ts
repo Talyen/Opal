@@ -1,7 +1,9 @@
-import { Container, type Filter, Graphics, Sprite, type Texture } from 'pixi.js';
+import { Container, type Filter, Graphics, MeshPlane, Sprite, type Texture } from 'pixi.js';
 import { type AlphaMask, alphaMaskFor } from './alphaMask';
 import { getEffectiveSanityTier } from './engine';
+import { FOOTING, type Footing, type LandscapeLight, projectShadow } from './grounding';
 import {
+  applyLandscapeLight,
   createCharacterGIFilter,
   createGroundedShadowFilter,
   setGroundedShadowAlpha,
@@ -23,8 +25,6 @@ export interface VFXSpriteParticle {
   orientToVelocity?: boolean;
 }
 
-const TORCH_LIGHT_X = 360;
-
 export class CombatantActor {
   readonly id: string;
   readonly isHero: boolean;
@@ -33,10 +33,11 @@ export class CombatantActor {
   readonly root = new Container();
 
   // 2.5D Grounded Lighting & Shadow stack (zero glowing rim borders!)
-  readonly shadowSprite: Sprite;
+  private readonly footing: Footing;
+  private readonly cast: MeshPlane;
+  private readonly contacts: Sprite[] = [];
+  private castOpacity = 0;
   readonly shadowFilter: Filter;
-  readonly contactAO: Graphics;
-  readonly floorBounceSprite: Sprite;
   readonly sprite: Sprite;
   readonly giFilter: Filter;
   readonly sanityHalo = new Graphics();
@@ -84,6 +85,7 @@ export class CombatantActor {
     unit: Combatant,
     tex: Texture,
     vfxTex: StylisedVFXTextures,
+    light: LandscapeLight,
     onTap: (id: string) => void,
     onHoldInspect: (id: string) => void,
     onHoverChange: (id: string, hovered: boolean) => void,
@@ -96,46 +98,36 @@ export class CombatantActor {
     this.baseHeight = unit.baseHeight;
     this.baseSpriteScale = unit.baseHeight / Math.max(1, tex.height);
 
-    // 1. Directional Projected Cast Shadow with Retina Umbra->Penumbra shader
-    this.shadowSprite = new Sprite(tex);
-    this.shadowSprite.anchor.set(0.5, 1.0);
-    this.shadowSprite.scale.set(this.baseSpriteScale, -this.baseSpriteScale * 0.22);
-    this.shadowSprite.y = 0;
-    this.shadowFilter = createGroundedShadowFilter(0.7);
-    this.shadowSprite.filters = [this.shadowFilter];
-    this.root.addChild(this.shadowSprite);
+    this.footing = FOOTING[unit.spritePath] ?? { contacts: [] };
+    this.cast = new MeshPlane({ texture: tex, verticesX: this.footing.contacts.length * 2 + 2, verticesY: 2 });
+    this.cast.scale.set(this.baseSpriteScale);
+    this.shadowFilter = createGroundedShadowFilter();
+    this.cast.filters = [this.shadowFilter];
+    this.root.addChild(this.cast);
 
-    // 2. Crisp Two-Tier Contact Ambient Occlusion directly under soles
-    const aoW = unit.isBoss ? 128 : 74;
-    this.contactAO = new Graphics();
-    this.contactAO
-      .ellipse(0, 0, aoW * 0.56, 7.5)
-      .fill({ color: 0x030308, alpha: 0.36 })
-      .ellipse(0, 0, aoW * 0.42, 3.8)
-      .fill({ color: 0x020205, alpha: 0.78 });
-    this.root.addChild(this.contactAO);
+    for (const [x, rise, radius, opacity = 1] of this.footing.contacts) {
+      const contact = new Sprite(vfxTex.contactShadow);
+      contact.anchor.set(0.5);
+      contact.position.set((x - tex.width / 2) * this.baseSpriteScale, 0.5 - rise * this.baseSpriteScale);
+      contact.width = radius * this.baseSpriteScale * 2.8;
+      contact.height = 9;
+      contact.alpha = opacity;
+      this.contacts.push(contact);
+      this.root.addChild(contact);
+    }
 
-    // 3. Warm stone floor-bounce GI glow beneath feet
-    this.floorBounceSprite = new Sprite(vfxTex.floorBounce);
-    this.floorBounceSprite.anchor.set(0.5);
-    this.floorBounceSprite.width = unit.isBoss ? 220 : 145;
-    this.floorBounceSprite.height = 34;
-    this.floorBounceSprite.y = 2;
-    this.floorBounceSprite.blendMode = 'add';
-    this.floorBounceSprite.alpha = 0;
-    this.root.addChild(this.floorBounceSprite);
-
-    // 4. Diegetic Sanity Halo behind head (Afflicted or Virtuous)
+    // Diegetic Sanity Halo behind head (Afflicted or Virtuous)
     this.sanityHalo.y = -unit.baseHeight * 0.78;
     this.sanityHalo.visible = false;
     this.root.addChild(this.sanityHalo);
 
-    // 5. Main Character Sprite — 100% grounded at y = 0, Retina 2.5D GI shader (NO glowing rim borders!)
+    // Main Character Sprite — 100% grounded at y = 0, Retina 2.5D GI shader (NO glowing rim borders!)
     this.sprite = new Sprite(tex);
     this.sprite.anchor.set(0.5, 1.0);
     this.sprite.position.set(0, 0);
     this.sprite.scale.set(this.baseSpriteScale);
-    this.giFilter = createCharacterGIFilter(unit.isHero ? 1.0 : -1.0);
+    this.giFilter = createCharacterGIFilter();
+    this.setLandscapeLight(light);
     this.sprite.filters = [this.giFilter];
     this.sprite.eventMode = 'static';
     this.sprite.cursor = 'pointer';
@@ -189,12 +181,24 @@ export class CombatantActor {
     this.root.addChild(this.sprite);
   }
 
+  setLandscapeLight(light: LandscapeLight) {
+    const { width, height } = this.cast.texture;
+    const { positions, uvs } = projectShadow(width, height, this.footing.contacts, light);
+    this.cast.geometry.positions = positions;
+    this.cast.geometry.uvs = uvs;
+    this.castOpacity = light.opacity * (this.footing.castStrength ?? 1);
+    for (const contact of this.contacts) contact.tint = light.shade;
+    applyLandscapeLight(this.giFilter, this.shadowFilter, light, this.footing.softness ?? 1);
+  }
+
   destroy() {
     if (this.holdTimer !== null) {
       window.clearTimeout(this.holdTimer);
       this.holdTimer = null;
     }
+    const geometry = this.cast.geometry;
     this.root.destroy({ children: true });
+    geometry.destroy();
   }
 
   syncData(
@@ -270,9 +274,6 @@ export class CombatantActor {
     if (this.hitFlash <= 0 && this.supportFlash <= 0) {
       this.sprite.tint = this.baseTint;
     }
-
-    this.floorBounceSprite.alpha = (isForeground ? 0.24 : 0.08) * this.currentTorch;
-    this.floorBounceSprite.tint = unit.isHero ? 0xffc870 : 0xffb36b;
   }
 
   update(dt: number, vfxTex: StylisedVFXTextures, particles: VFXSpriteParticle[], fxParent: Container) {
@@ -308,12 +309,7 @@ export class CombatantActor {
     this.sprite.rotation = 0;
     this.sprite.scale.set(this.baseSpriteScale);
 
-    // Dynamic 2.5D Directional Cast Shadow relative to lantern light
-    const dxFromTorch = this.root.x - TORCH_LIGHT_X;
-    const normOffset = Math.max(-1.0, Math.min(1.0, dxFromTorch / 560));
-    this.shadowSprite.skew.x = -normOffset * 0.62;
-    this.shadowSprite.scale.set(this.baseSpriteScale, -this.baseSpriteScale * (0.19 + Math.abs(normOffset) * 0.08));
-    setGroundedShadowAlpha(this.shadowFilter, 0.52 + this.currentTorch * 0.28);
+    setGroundedShadowAlpha(this.shadowFilter, this.castOpacity * (0.68 + 0.32 * this.currentTorch));
 
     this.recoilX *= 0.001 ** dt;
     if (this.hitFlash > 0) {
@@ -326,9 +322,7 @@ export class CombatantActor {
     }
 
     // Pure 2.5D GI Lighting & Hover Spotlight (ZERO glowing outline borders!)
-    const lightDir = dxFromTorch >= 0 ? -1.0 : 1.0;
     updateCharacterGIFilter(this.giFilter, {
-      lightDir,
       torchStrength: this.currentTorch,
       depth: this.currentDepth * (1 - 0.78 * this.hoverBlend),
       spotlight: this.currentSpotlight,

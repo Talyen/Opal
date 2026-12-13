@@ -1,4 +1,5 @@
 import { Filter, GlProgram } from 'pixi.js';
+import type { LandscapeLight } from './grounding';
 
 const sharedVertex = `#version 300 es
 in vec2 aPosition;
@@ -72,16 +73,16 @@ void main(void) {
   vec3 litMod = mix(shadowFill, vec3(1.0) + uKeyColor * (0.24 * uTorchStrength), wrapLight * 0.72 + 0.28);
   col *= litMod;
 
-  // Directional lantern highlight along torch-facing form edges
+  // Directional highlight on the lit edge
   col += uKeyColor * keyEdge * (0.26 * uTorchStrength + 0.05);
 
-  // Subtle top-down cathedral skylight along shoulders/crown
+  // Sky fill along shoulders and crown
   float topEdge = clamp((aD - aU) * 1.1, 0.0, 1.0);
-  col += vec3(0.42, 0.50, 0.72) * topEdge * 0.14;
+  col += uAmbientColor * topEdge * 0.11;
 
-  // 2. Warm stone floor-bounce GI rising from boots/hem
+  // 2. Reflected landscape light on boots and hems
   float floorProximity = smoothstep(0.68, 1.0, vLocalUv.y);
-  col += uKeyColor * floorProximity * (0.16 * uTorchStrength);
+  col += mix(uAmbientColor, uKeyColor, 0.45) * floorProximity * (0.10 * uTorchStrength);
 
   // 3. Interaction Spotlight & Chiaroscuro Focus (replaces glowing outline borders!)
   if (uSpotlight > 0.001) {
@@ -93,8 +94,8 @@ void main(void) {
 
   // 4. Atmospheric depth perspective for back-row units (crisp, zero blur)
   if (uDepth > 0.001) {
-    vec3 naveAir = vec3(0.07, 0.08, 0.13);
-    col = mix(col, naveAir, uDepth * 0.34);
+    vec3 air = uAmbientColor * 0.14;
+    col = mix(col, air, uDepth * 0.34);
     col *= (1.0 - uDepth * 0.22);
   }
 
@@ -113,10 +114,12 @@ out vec4 finalColor;
 uniform sampler2D uTexture;
 uniform vec4 uInputSize;
 uniform float uShadowAlpha;
+uniform float uSoftness;
+uniform vec3 uShade;
 
 void main(void) {
   float dist = clamp(vLocalUv.y, 0.0, 1.0);
-  vec2 spread = uInputSize.zw * (dist * 2.6);
+  vec2 spread = uInputSize.zw * (dist * uSoftness);
 
   float a = texture(uTexture, vTextureCoord).a * 0.40;
   a += texture(uTexture, vTextureCoord + vec2( spread.x,  0.0)).a * 0.15;
@@ -126,8 +129,7 @@ void main(void) {
 
   float falloff = mix(1.0, 0.16, smoothstep(0.0, 0.95, dist));
   float outA = a * falloff * uShadowAlpha;
-  vec3 shadowCol = vec3(0.02, 0.024, 0.05);
-  finalColor = vec4(shadowCol * outA, outA);
+  finalColor = vec4(uShade * outA, outA);
 }
 `;
 
@@ -148,7 +150,7 @@ function getShadowProgram(): GlProgram {
   return sharedShadowProgram;
 }
 
-export function createCharacterGIFilter(lightDir: number): Filter {
+export function createCharacterGIFilter(): Filter {
   return new Filter({
     glProgram: getGIProgram(),
     padding: 4,
@@ -159,7 +161,7 @@ export function createCharacterGIFilter(lightDir: number): Filter {
         uKeyColor: { value: new Float32Array([1.0, 0.78, 0.46]), type: 'vec3<f32>' },
         uAmbientColor: { value: new Float32Array([0.62, 0.68, 0.86]), type: 'vec3<f32>' },
         uFocusTint: { value: new Float32Array([0.96, 0.88, 0.72]), type: 'vec3<f32>' },
-        uLightDir: { value: lightDir, type: 'f32' },
+        uLightDir: { value: 1, type: 'f32' },
         uTorchStrength: { value: 0.84, type: 'f32' },
         uDepth: { value: 0.0, type: 'f32' },
         uSpotlight: { value: 0.0, type: 'f32' }
@@ -171,7 +173,6 @@ export function createCharacterGIFilter(lightDir: number): Filter {
 export function updateCharacterGIFilter(
   filter: Filter,
   opts: {
-    lightDir: number;
     torchStrength: number;
     depth: number;
     spotlight: number;
@@ -179,16 +180,13 @@ export function updateCharacterGIFilter(
   }
 ) {
   const u = filter.resources.giUniforms.uniforms;
-  u.uLightDir = opts.lightDir;
   u.uTorchStrength = opts.torchStrength;
   u.uDepth = opts.depth;
   u.uSpotlight = opts.spotlight;
-  u.uFocusTint[0] = ((opts.focusTintHex >> 16) & 0xff) / 255;
-  u.uFocusTint[1] = ((opts.focusTintHex >> 8) & 0xff) / 255;
-  u.uFocusTint[2] = (opts.focusTintHex & 0xff) / 255;
+  setColor(u.uFocusTint, opts.focusTintHex);
 }
 
-export function createGroundedShadowFilter(alpha = 0.68): Filter {
+export function createGroundedShadowFilter(): Filter {
   return new Filter({
     glProgram: getShadowProgram(),
     padding: 4,
@@ -196,10 +194,29 @@ export function createGroundedShadowFilter(alpha = 0.68): Filter {
     antialias: 'inherit',
     resources: {
       shadowUniforms: {
-        uShadowAlpha: { value: alpha, type: 'f32' }
+        uShadowAlpha: { value: 0.5, type: 'f32' },
+        uSoftness: { value: 3, type: 'f32' },
+        uShade: { value: new Float32Array(3), type: 'vec3<f32>' }
       }
     }
   });
+}
+
+function setColor(rgb: Float32Array, hex: number) {
+  rgb[0] = (hex >> 16) / 255;
+  rgb[1] = ((hex >> 8) & 0xff) / 255;
+  rgb[2] = (hex & 0xff) / 255;
+}
+
+export function applyLandscapeLight(gi: Filter, cast: Filter, light: LandscapeLight, softness: number) {
+  const body = gi.resources.giUniforms.uniforms;
+  const shadow = cast.resources.shadowUniforms.uniforms;
+  body.uLightDir = light.dx > 0 ? -1 : 1;
+  setColor(body.uKeyColor, light.key);
+  setColor(body.uAmbientColor, light.ambient);
+  setColor(shadow.uShade, light.shade);
+  shadow.uSoftness = light.softness * softness;
+  cast.padding = Math.ceil(shadow.uSoftness) + 1;
 }
 
 export function setGroundedShadowAlpha(filter: Filter, alpha: number) {

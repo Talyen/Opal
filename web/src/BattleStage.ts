@@ -1,7 +1,7 @@
 import { Application, Assets, Container, Graphics, Sprite, Text, TextStyle, type Texture } from 'pixi.js';
 import { sound } from './audio';
 import { CombatantActor, type VFXSpriteParticle } from './CombatantActor';
-import { BATTLE_BACKGROUNDS } from './content';
+import { BATTLE_BACKGROUNDS, LANDSCAPE_LIGHTS } from './content';
 import type { Rng } from './rng';
 import type { CombatEngine } from './engine';
 import type { AbilityKind, BattleAnimationEvent, Combatant, VFXStyle } from './types';
@@ -107,6 +107,7 @@ export class BattleStage {
       this.prepareTexture(texture);
       this.bgSprite.texture = texture;
       this.backdropPath = path;
+      for (const actor of this.actors.values()) actor.setLandscapeLight(LANDSCAPE_LIGHTS[path]);
       this.pendingBackdrop = null;
       this.layoutViewport();
       await Assets.unload(previous);
@@ -337,6 +338,7 @@ export class BattleStage {
           unit,
           tex,
           this.vfxTextures,
+          LANDSCAPE_LIGHTS[this.backdropPath],
           (id) => (this.onTapUnit ? this.onTapUnit(id) : this.engine.tapUnit(id)),
           (id) => (this.onHoldUnit ? this.onHoldUnit(id) : this.engine.inspectUnit(id)),
           (id, hovered) => this.onHoverUnit?.(id, hovered),

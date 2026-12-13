@@ -58,3 +58,11 @@ All HUD elements share tokens (colors in `web/src/palette.ts`, mirrored as CSS v
 - **Battle landscapes:** Each encounter independently draws one of the eight [approved landscapes](BattleBackgrounds.md#in-game-landscapes). Keep the scene fixed through selection, turns and resizing. A replay seed reproduces the scenery without consuming combat rolls.
 - **Symmetrical middle-anchored foreground:** Combatants use only two discrete sizes — smaller background standing depth and full-scale close-up foreground. Both the acting hero (left half, `x = 256`) and targeted enemy (right half, `x = 1024`) stand centered in the middle of their respective side with background allies/foes flanking symmetrically on left and right. Area abilities bring all targeted foes forward at full foreground scale.
 - **Grounded combatants:** Every combatant stands solidly on the ground plane with zero procedural squish/stretch or hovering; foreground close-ups remain locked in the foreground until their ability animations finish, on both hero and enemy turns.
+
+### Footing and landscape light
+
+Use a small feathered contact for each planted boot or paw. Cloth can have weaker contact where the hem grazes the floor. The Wraith leaves a diffuse shadow beneath its trailing robe. The Seraph's pointed greaves cast narrow contacts under a softer wing silhouette. Keep empty space between feet free of a central oval.
+
+When adding or retrimming art, update `FOOTING` in `web/src/grounding.ts` against the shipped sprite. Measure each contact in texture pixels from the left and up from the bottom, then give it a horizontal radius. List contacts from left to right with room between them. The projected silhouette starts along this edge and follows the same actor transform as the art. Only the shadow mesh changes shape.
+
+Each `LANDSCAPE_LIGHTS` entry pairs a background with its light and shadow colors, cast direction, length, softness and opacity. Torchlight still controls intensity. Check a wide stance on pale salt and jointed brick at both depths, then inspect all paws and the boss as targets change.
