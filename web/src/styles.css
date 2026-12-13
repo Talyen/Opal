@@ -298,12 +298,12 @@ button:focus-visible {
   background: var(--ink-2);
 }
 
-/* ---------- bottom-center: Action Bar (Zero Box Chrome, Untouched Card Art) ---------- */
+/* ---------- bottom-center: Circular Gacha-Style Action Bar ---------- */
 .action-bar {
   left: 50%;
   bottom: 18px;
-  width: 316px;
-  margin-left: -158px;
+  width: 360px;
+  margin-left: -180px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -318,87 +318,98 @@ button:focus-visible {
   pointer-events: none;
 }
 
-/* Soft grounded shadow beneath the floating cards */
 .action-bar::before {
   content: '';
   position: absolute;
-  left: -30px;
-  right: -30px;
+  left: -34px;
+  right: -34px;
   bottom: -14px;
-  height: 110px;
+  height: 112px;
   background: radial-gradient(ellipse at 50% 80%, rgba(5, 4, 8, 0.82) 0%, rgba(5, 4, 8, 0) 72%);
   pointer-events: none;
   z-index: -1;
 }
 
-/* Quiet ability name resting above the cards (no box, no pills) */
-.action-title {
-  margin-bottom: 14px;
-  font-family: var(--serif);
-  font-size: 22px;
-  font-weight: 500;
-  letter-spacing: 0.03em;
-  color: var(--text);
-  text-shadow: 0 2px 6px #000, 0 0 18px rgba(0, 0, 0, 0.95);
-  text-align: center;
-  white-space: nowrap;
-  pointer-events: none;
-  transition: opacity .2s var(--ease);
-}
-
-.action-title.hush {
-  opacity: 0;
-}
-
-/* Three clean 3:4 cards — ZERO overlays on the artwork */
+/* Three large circular ability medallions — ZERO overlays on artwork, zero CAST text */
 .card-row {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 20px;
 }
 
 .card-slot {
   position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  width: 88px;
+  justify-content: center;
 }
 
 .card {
   position: relative;
-  width: 88px;
-  height: 117px; /* exact 3:4 aspect ratio */
-  border-radius: 2px;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
   background: #0a080d;
-  border: 1px solid var(--gold-dim);
-  overflow: hidden;
+  border: 1.5px solid var(--gold-dim);
+  overflow: visible;
   cursor: pointer;
   touch-action: none;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.82);
-  transition: transform .28s var(--spring), border-color .2s, box-shadow .24s;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.85);
+  transition: transform .26s var(--spring), border-color .2s, box-shadow .24s;
 }
 
-.card:hover:not(.dark) {
-  transform: translateY(-5px);
+.card.ultimate {
+  width: 108px;
+  height: 108px;
+}
+
+.card .clip {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.card:hover:not(.dark):not(.sel) {
+  transform: translateY(-4px) scale(1.05);
   border-color: var(--gold-mid);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.9);
 }
 
+/* Primed / selected state (click again, click target, or press Enter to unleash) */
 .card.sel {
-  transform: translateY(-14px);
+  transform: translateY(-10px) scale(1.08);
+  border-width: 2px;
   border-color: var(--gold-bright);
   box-shadow:
-    0 0 0 1px rgba(242, 213, 154, 0.35),
-    0 14px 28px rgba(0, 0, 0, 0.9);
+    0 0 0 1px rgba(242, 213, 154, 0.45),
+    0 0 22px rgba(242, 198, 110, 0.32),
+    0 14px 30px rgba(0, 0, 0, 0.92);
 }
 
-.card.sel::after {
+.card.sel::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  border: 1px solid rgba(242, 213, 154, 0.62);
+  pointer-events: none;
+  animation: primedRing 1.6s ease-in-out infinite;
+}
+
+@keyframes primedRing {
+  0%, 100% { transform: scale(1); opacity: 0.72; }
+  50% { transform: scale(1.06); opacity: 0.22; }
+}
+
+.card.sel .clip::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(155deg, rgba(255, 232, 180, 0.16) 0%, rgba(255, 232, 180, 0) 42%);
+  background: radial-gradient(circle at 32% 24%, rgba(255, 238, 194, 0.22), rgba(255, 238, 194, 0) 58%);
 }
 
 .card.deny {
@@ -417,14 +428,14 @@ button:focus-visible {
 }
 
 .card.sel .art {
-  filter: brightness(1.08) saturate(1.06);
+  filter: brightness(1.1) saturate(1.08);
 }
 
 .card.dark .art {
-  filter: grayscale(.9) brightness(.28) sepia(.18);
+  filter: grayscale(.92) brightness(.26) sepia(.18);
 }
 
-/* Ultimate charging: pure visual color rise through the artwork */
+/* Ultimate charging: pure visual color rise inside circular mask */
 .card .charge {
   position: absolute;
   left: 0;
@@ -440,10 +451,10 @@ button:focus-visible {
   position: absolute;
   left: 0;
   bottom: 0;
-  width: 88px;
-  height: 117px;
+  width: 108px;
+  height: 108px;
   object-fit: cover;
-  filter: saturate(.85) brightness(.72);
+  filter: saturate(.88) brightness(.76);
 }
 
 .card .charge::before {
@@ -454,8 +465,8 @@ button:focus-visible {
   top: 0;
   height: 1.5px;
   z-index: 1;
-  background: linear-gradient(90deg, transparent, #f0c97e 30%, #fff0c7 50%, #f0c97e 70%, transparent);
-  box-shadow: 0 0 8px 1px rgba(240, 184, 88, 0.7);
+  background: linear-gradient(90deg, transparent, #f0c97e 25%, #fff0c7 50%, #f0c97e 75%, transparent);
+  box-shadow: 0 0 8px 1px rgba(240, 184, 88, 0.75);
 }
 
 .card:not(.cooling) .charge {
@@ -463,80 +474,34 @@ button:focus-visible {
 }
 
 .card.ultimate:not(.dark) {
-  border-color: rgba(242, 206, 126, 0.72);
-  box-shadow: 0 0 18px rgba(232, 166, 68, 0.28), 0 8px 20px rgba(0, 0, 0, 0.85);
+  border-color: rgba(242, 206, 126, 0.78);
+  box-shadow: 0 0 20px rgba(232, 166, 68, 0.34), 0 8px 22px rgba(0, 0, 0, 0.85);
 }
 
 .card.ultimate.sel:not(.dark) {
-  border-color: #ffe6aa;
-  box-shadow: 0 0 24px rgba(242, 188, 92, 0.44), 0 14px 28px rgba(0, 0, 0, 0.9);
+  border-color: #ffe8b0;
+  box-shadow: 0 0 28px rgba(242, 188, 92, 0.5), 0 14px 30px rgba(0, 0, 0, 0.92);
 }
 
-.card.charged::before {
+.card.charged .clip::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 3;
-  background: radial-gradient(ellipse at 50% 60%, rgba(255, 232, 175, 0.85), rgba(255, 170, 70, 0) 70%);
+  background: radial-gradient(circle at 50% 50%, rgba(255, 232, 175, 0.9), rgba(255, 170, 70, 0) 70%);
   animation: charged 1s ease-out forwards;
   pointer-events: none;
 }
 
 @keyframes charged { to { opacity: 0; } }
 
-/* Quiet slot foot *below* the card art (never overlaid on art) */
-.slot-foot {
-  height: 22px;
-  margin-top: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.cast-link {
-  font-family: var(--serif);
-  font-size: 13.5px;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--gold-bright);
-  padding: 2px 10px;
-  border-bottom: 1px solid var(--gold-mid);
-  text-shadow: 0 1px 4px #000;
-  opacity: 0;
-  transform: translateY(-4px);
-  pointer-events: none;
-  transition: opacity .2s var(--ease), transform .24s var(--spring), color .15s, border-color .15s;
-}
-
-.cast-link.on {
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
-}
-
-.cast-link:hover {
-  color: #fff6de;
-  border-bottom-color: var(--gold-bright);
-}
-
-.cd-num {
-  font-family: var(--sans);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-2);
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 3px #000;
-  pointer-events: none;
-}
-
-/* Five SP Ember Diamonds — purely visual, no "SP" label, no "3/5" text */
+/* Five SP Ember Diamonds — purely visual */
 .gems {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 11px;
-  margin-top: 8px;
+  gap: 12px;
+  margin-top: 14px;
 }
 
 .gem {
@@ -581,25 +546,32 @@ button:focus-visible {
   animation: spDeny .42s ease;
 }
 
-/* Quiet card peek (only on lingering hover or touch-hold) */
+/* Quiet card peek (hover / touch-hold): concise keyword summary + optional hourglass cooldown */
 .card-tip {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 6px);
-  width: 276px;
-  margin-left: -138px;
-  padding: 11px 14px;
+  bottom: calc(100% + 16px);
+  width: 284px;
+  margin-left: -142px;
+  padding: 10px 14px;
   border-radius: 3px;
   text-align: center;
   pointer-events: none;
   opacity: 0;
   transform: translateY(4px);
-  transition: opacity .16s var(--ease), transform .16s var(--ease);
+  transition: opacity .15s var(--ease), transform .15s var(--ease);
 }
 
 .card-tip.on {
   opacity: 1;
   transform: none;
+}
+
+.card-tip .tip-hd {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 .card-tip h4 {
@@ -610,15 +582,26 @@ button:focus-visible {
   color: var(--text);
 }
 
+.card-tip .cd-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
 .card-tip p {
   margin: 4px 0 0;
-  font-family: var(--serif);
-  font-size: 14.5px;
-  line-height: 1.35;
+  font-family: var(--sans);
+  font-size: 12px;
+  line-height: 1.4;
   color: var(--text-2);
 }
 
-/* ---------- on-stage combatant bars (clean, visual, no boxed HP pills) ---------- */
+/* ---------- on-stage combatant bars (wider, contextual, zero hover enlargement) ---------- */
 .anchor {
   position: absolute;
   width: 0;
@@ -628,16 +611,16 @@ button:focus-visible {
 
 .wbar {
   position: absolute;
-  left: -34px;
+  left: -54px;
   top: 0;
-  width: 68px;
+  width: 108px;
   zoom: var(--ui);
   transition: width .24s var(--ease), left .24s var(--ease);
 }
 
-.wbar.tgt, .wbar.hov {
-  left: -46px;
-  width: 92px;
+.wbar.tgt {
+  left: -60px;
+  width: 120px;
 }
 
 .wbar .wn {
@@ -693,7 +676,7 @@ button:focus-visible {
   overflow: hidden;
 }
 
-.wbar.tgt .track, .wbar.hov .track {
+.wbar.tgt .track {
   height: 9px;
   border-color: var(--gold-bright);
 }

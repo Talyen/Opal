@@ -19,11 +19,11 @@ The screen answers the player's questions visually, with minimal chrome and one 
 | Question | Home | Shown |
 | --- | --- | --- |
 | Whose turn is it, and who is next? | **Floating turn ribbon**, top centre: the acting unit's portrait (larger and named), then the next five portraits; a thin gold hairline marks the next round. Hovering a portrait spotlights that unit on stage. | Always in battle |
-| What can I do, and what does it cost? | **Action bar**, bottom centre: three clean 3:4 ability cards (zero overlays on the artwork) and five SP diamonds beneath. Only the selected ability's name rests quietly above the row. | On the player's turn |
+| What can I do, and what does it cost? | **Action bar**, bottom centre: three large circular ability medallions (zero overlays on the artwork, no title or `Cast` text) and five SP diamonds beneath. | On the player's turn |
 | What will it do, and to whom? | **The world**: pulsing bar chunks directly on target health bars show predicted damage, healing, self-cost, and ward (with a skull icon only on lethal); the stage lights and brings targets forward; SP diamonds pulse to preview gain or spend. | On the player's turn |
-| Commit | Quiet **Cast** text beneath the raised card, Enter/Space, clicking the raised card again, or clicking the current target again. | On the player's turn |
-| What state is everyone in? | **Health bars** over every living combatant (pure visual bars, no floating HP numbers) with their *active* statuses beneath. | During the player's turn; briefly over struck units otherwise |
-| Deeper details (descriptions, stats, lore, log) | Lingering hover on a card (or touch-hold) reveals its description; clicking a turn portrait, right-clicking a unit, or long-pressing opens the **Inspect drawer**; top-right floating icons open the **Journal** (`J`) or toggle **Sound** (`M`). | On demand |
+| Commit | Click/tap the primed (raised, pulsing-ring) medallion again, click the highlighted target again, or press Enter/Space (or `1`–`3` again). | On the player's turn |
+| What state is everyone in? | **Contextual health bars** (wider, never enlarged on hover): shown only when previewing an effect, animating damage/healing/ward, or persistently when injured (<50% HP). Active status icons sit beneath. | Contextually in battle |
+| Deeper details (descriptions, stats, lore, log) | Hovering an ability medallion (or touch-hold) reveals its concise keyword description (and hourglass turn count for cooling ultimates); clicking a turn portrait, right-clicking a unit, or long-pressing opens the **Inspect drawer**; top-right icons open the **Journal** (`J`) or toggle **Sound** (`M`). | On demand |
 
 - **Space is earned:** The battle owns the full screen. No boxes-in-boxes, no SaaS headers/footers, no redundant text labels or keycap pills on persistent controls.
 - **Artwork keeps its native aspect ratio everywhere.** Ability cards are framed cleanly at 3:4 with nothing overlaid on the art; sprites, portraits, backdrops, and cut-ins are never stretched.
@@ -31,7 +31,9 @@ The screen answers the player's questions visually, with minimal chrome and one 
 - **Resource & cooldown clarity through reaction:**
   - **Basic abilities** generate `+1 SP`: hovering or selecting one glows the next empty SP diamond as a warm outline.
   - **Skill abilities** cost `1 SP`: hovering or selecting one pulses/dims the rightmost lit SP diamond; trying to cast at 0 SP shakes the card and flashes the empty diamonds crimson.
-  - **Ultimate abilities** cost `0 SP` and recharge by turn (never usable on turn 1): while charging, colour rises up the card art from the bottom and a quiet numeral sits *below* the card (never on top of the art); when ready, the numeral vanishes and the card softly breathes golden light.
+  - **Ultimate abilities** cost `0 SP` and recharge by turn (never usable on turn 1): while charging, colour rises up the circular artwork from the bottom with no persistent numeral; hovering reveals the remaining turns with an hourglass icon. When ready, the medallion softly breathes golden light.
+  - **Concise keyword descriptions:** Ability descriptions state exact mechanics and keywords in as few words as possible rather than lore prose.
+  - **Generous character hitboxes:** Hit-testing fills interior transparent gaps and pads outward a few pixels around each combatant's silhouette so hovering and targeting feel responsive.
   - **HP costs** (such as Sanguine Tithe) never drop the caster below 1 HP, so a skill cannot kill its own caster.
 - **Predicted outcomes are visual bar chunks, not numbers or prose:** Targets show expected damage, healing, ward, and self-cost directly as pulsing segments on their health bars (plus a skull icon *only* when an attack is lethal). Avoid floating HP numbers or damage preview numbers on the battlefield.
 - **Guard:** A guarded hero's single-target attacks (strike and dread) land on their living protector instead, until the protector's next turn begins. Party-wide attacks are not intercepted. The guarded hero shows an active "Guarded" status; the interception itself is announced with an "Intercept" float on the protector.

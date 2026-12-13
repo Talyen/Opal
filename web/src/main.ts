@@ -77,20 +77,18 @@ async function bootstrap() {
   muteBtn.setAttribute('aria-label', 'Toggle sound');
   util.append(jbtn, muteBtn);
 
-  // ---------- Bottom-center: Clean Action Bar (zero card overlays, zero box chrome) ----------
+  // ---------- Bottom-center: Circular Gacha-Style Action Bar ----------
   const actionBar = el('div', 'action-bar obj z');
   const cardTip = el('div', 'card-tip panel');
   cardTip.setAttribute('role', 'tooltip');
-  const actionTitle = el('div', 'action-title');
   const cardRow = el('div', 'card-row');
   const gemsEl = el('div', 'gems', Array.from({ length: 5 }, () => '<span class="gem"></span>').join(''));
   const gemEls = [...gemsEl.children] as HTMLElement[];
-  actionBar.append(cardTip, actionTitle, cardRow, gemsEl);
+  actionBar.append(cardTip, cardRow, gemsEl);
 
   hud.append(rail, util, actionBar);
 
   let suppressUntil = 0;
-  let hoveredUnitId: string | null = null;
   let hoveredCardKind: AbilityKind | null = null;
   let cardTipTimer = 0;
 
@@ -200,16 +198,18 @@ async function bootstrap() {
     updateSpPreview();
     if (!kind || !engine.isPlayerTurn || !engine.activeHero) {
       cardTip.classList.remove('on');
-      actionTitle.classList.remove('hush');
       return;
     }
     const reveal = () => {
       const hero = engine.activeHero;
       const a = hero?.abilities.find((x) => x.kind === kind);
       if (!hero || !a || !engine.isPlayerTurn || hoveredCardKind !== kind) return;
-      cardTip.innerHTML = `<h4>${a.name}</h4><p>${a.description}</p>`;
+      const cdHtml =
+        a.kind === 'ultimate' && hero.ultimateCooldown > 0
+          ? `<span class="cd-pill">${iconSvg('hourglass', { size: 12, color: '#f2d59a' })}${hero.ultimateCooldown}</span>`
+          : '';
+      cardTip.innerHTML = `<div class="tip-hd"><h4>${a.name}</h4>${cdHtml}</div><p>${a.description}</p>`;
       cardTip.classList.add('on');
-      actionTitle.classList.add('hush');
     };
     if (immediate) reveal();
     else cardTipTimer = window.setTimeout(reveal, CARD_TIP_DELAY);
@@ -219,8 +219,6 @@ async function bootstrap() {
     kind: AbilityKind;
     el: HTMLElement;
     img: HTMLImageElement;
-    castLink: HTMLButtonElement;
-    cdNum: HTMLElement | null;
     charge: HTMLElement | null;
     lastCd: number | null;
     heroId: string | null;
@@ -243,39 +241,21 @@ async function bootstrap() {
 
   const cards: CardRef[] = KINDS.map((kind) => {
     const slot = el('div', 'card-slot');
-    // Card itself contains ONLY the clean 3:4 artwork (plus visual charge fill for ultimate). Zero overlaid text or badges.
+    // Circular medallion containing ONLY clean artwork (plus visual charge fill for ultimate).
     const c = el(
       'button',
       `card ${kind}`,
-      `<img class="art" alt="" draggable="false"/>${kind === 'ultimate' ? '<div class="charge"><img alt="" draggable="false"/></div>' : ''}`
+      `<div class="clip"><img class="art" alt="" draggable="false"/>${kind === 'ultimate' ? '<div class="charge"><img alt="" draggable="false"/></div>' : ''}</div>`
     );
     c.type = 'button';
 
-    const foot = el('div', 'slot-foot');
-    const castLink = el('button', 'cast-link', 'Cast') as HTMLButtonElement;
-    castLink.type = 'button';
-    castLink.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      sound.unlock();
-      if (engine.selectedAbilityKind === kind) void engine.confirmSelectedAbility();
-    });
-    foot.appendChild(castLink);
-
-    let cdNum: HTMLElement | null = null;
-    if (kind === 'ultimate') {
-      cdNum = el('span', 'cd-num');
-      foot.appendChild(cdNum);
-    }
-
-    slot.append(c, foot);
+    slot.append(c);
     cardRow.appendChild(slot);
 
     const ref: CardRef = {
       kind,
       el: c,
       img: c.querySelector('.art') as HTMLImageElement,
-      castLink,
-      cdNum,
       charge: c.querySelector('.charge') as HTMLElement | null,
       lastCd: null,
       heroId: null
@@ -420,15 +400,6 @@ async function bootstrap() {
 
   // ---------- Pixi stage combatant hooks ----------
   let unitSheetTimer = 0;
-  stage.onHoverUnit = (id, hovered) => {
-    if (hovered) {
-      hoveredUnitId = id;
-      renderWorld();
-    } else if (hoveredUnitId === id) {
-      hoveredUnitId = null;
-      renderWorld();
-    }
-  };
   stage.onRightClickUnit = (id) => {
     sound.unlock();
     sound.playCardSelect();
@@ -488,16 +459,10 @@ async function bootstrap() {
     rail.querySelectorAll<HTMLElement>('.coin').forEach((c) => {
       const id = c.dataset.id!;
       c.addEventListener('pointerenter', () => {
-        hoveredUnitId = id;
         stage.setHoveredUnit(id);
-        renderWorld();
       });
       c.addEventListener('pointerleave', () => {
-        if (hoveredUnitId === id) {
-          hoveredUnitId = null;
-          stage.setHoveredUnit(null);
-          renderWorld();
-        }
+        stage.setHoveredUnit(null);
       });
       holdable(c, {
         tap: () => { sound.playCardSelect(); openDrawer(id); },
@@ -673,15 +638,24 @@ async function bootstrap() {
     const player = engine.screen === 'battle' && engine.isPlayerTurn && !drawerWrap && !journalWrap;
     const now = performance.now();
     const previews = player ? engine.targetPreviews : new Map();
-    const ids = new Set<string>(player ? engine.allUnits.filter((u) => u.currentHP > 0).map((u) => u.id) : []);
-    for (const [id, until] of flash) if (until > now) ids.add(id); else flash.delete(id);
-    const keep = new Set<string>();
+    for (const [id, until] of flash) if (until <= now) flash.delete(id);
 
-    for (const id of ids) {
-      const u = engine.unitById(id);
-      if (!u || u.currentHP <= 0) continue;
-      keep.add(id);
+    const keep = new Set<string>();
+    const living = engine.screen === 'battle' && !drawerWrap && !journalWrap
+      ? engine.allUnits.filter((u) => u.currentHP > 0)
+      : [];
+
+    for (const u of living) {
+      const id = u.id;
       const p = previews.get(id);
+      const isPreviewed = Boolean(p);
+      const isAnimated = flash.has(id);
+      const isInjured = u.currentHP / Math.max(1, u.maxHP) < 0.5;
+      const showBar = isPreviewed || isAnimated || isInjured;
+      const stHtml = statusIcons(u);
+      if (!showBar && !stHtml) continue;
+
+      keep.add(id);
       const w = pct(u);
       let fill = w;
       let prev = '';
@@ -713,12 +687,11 @@ async function bootstrap() {
       }
 
       const target = player && engine.highlightedTargetIds.has(id);
-      const hovered = hoveredUnitId === id;
 
-      a.innerHTML = `<div class="wbar ${u.isHero ? 'ally' : ''} ${target ? 'tgt' : ''} ${hovered ? 'hov' : ''}">
+      a.innerHTML = `<div class="wbar ${u.isHero ? 'ally' : ''} ${target ? 'tgt' : ''}">
         ${chips.length ? `<div class="wn">${chips.join('')}</div>` : ''}
-        <div class="track"><i class="f" style="width:${fill}%"></i>${prev}${ward ? `<i class="w ${p?.predictedShield ? 'p-ward' : ''}" style="width:${Math.min(38, (ward / u.maxHP) * 100)}%"></i>` : ''}</div>
-        <div class="ws">${statusIcons(u)}</div>
+        ${showBar ? `<div class="track"><i class="f" style="width:${fill}%"></i>${prev}${ward ? `<i class="w ${p?.predictedShield ? 'p-ward' : ''}" style="width:${Math.min(38, (ward / u.maxHP) * 100)}%"></i>` : ''}</div>` : ''}
+        ${stHtml ? `<div class="ws">${stHtml}</div>` : ''}
       </div>`;
     }
 
@@ -731,7 +704,7 @@ async function bootstrap() {
   function placeTubes() {
     const s = uiScale();
     worldL.querySelectorAll<HTMLElement>('.anchor[data-tube]').forEach((a) => {
-      const p = stage.unitAnchor(a.dataset.tube!, 92 * s);
+      const p = stage.unitAnchor(a.dataset.tube!, 118 * s);
       if (!p) return;
       a.style.left = `${p.x}px`;
       a.style.top = `${Math.max(62 * s, p.artTop - 20 * s)}px`;
@@ -770,7 +743,6 @@ async function bootstrap() {
         c.el.classList.toggle('sel', sel);
         c.el.classList.toggle('dark', !usable);
         c.el.setAttribute('aria-label', a.name);
-        c.castLink.classList.toggle('on', sel && usable);
 
         if (c.kind === 'ultimate' && c.charge) {
           const cd = hero.ultimateCooldown;
@@ -780,10 +752,6 @@ async function bootstrap() {
           (c.charge.firstElementChild as HTMLImageElement).src = a.cardArt;
           c.charge.style.height = `${cd > 0 ? (1 - cd / max) * 100 : 100}%`;
           c.el.classList.toggle('cooling', cd > 0);
-          if (c.cdNum) {
-            c.cdNum.textContent = cd > 0 ? String(cd) : '';
-            c.cdNum.style.display = cd > 0 ? '' : 'none';
-          }
           if (sameHero && c.lastCd! > 0 && cd === 0) {
             c.el.classList.remove('charged');
             void c.el.offsetWidth;
@@ -792,11 +760,6 @@ async function bootstrap() {
           c.lastCd = cd;
         }
       }
-    }
-
-    const sel = engine.selectedAbility;
-    if (player && hero && sel) {
-      actionTitle.textContent = sel.name;
     }
 
     updateSpPreview();
@@ -810,7 +773,7 @@ async function bootstrap() {
     const ev = engine.latestAnimationEvent;
     if (ev && ev.id !== lastEventId) {
       lastEventId = ev.id;
-      const struck = [...new Set([...ev.targetIds, ...ev.floatingTexts.map((f) => f.targetId)])];
+      const struck = [...new Set([ev.actorId, ...ev.targetIds, ...ev.floatingTexts.map((f) => f.targetId)])];
       setTimeout(() => {
         if (engine.screen !== 'battle') return;
         const until = performance.now() + 1300;

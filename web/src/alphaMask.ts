@@ -4,20 +4,25 @@ import { Texture } from 'pixi.js';
  * A coarse opacity map of a sprite's artwork.
  *
  * Used for two things:
- *  - hit-testing: only the painted parts of a combatant are tappable, so a tap
- *    on the empty space around one falls through to whoever stands behind;
- *  - placement: where the top of the artwork is over any span of columns,
- *    so health bars sit just above the art instead of across a face.
+ *  - hit-testing (`contains`): uses a hole-filled, outward-dilated silhouette
+ *    so interior transparent gaps never miss and outer edges have a generous
+ *    hover/tap cushion while still letting background units be picked cleanly;
+ *  - placement (`topBetween`): uses the exact painted pixels so health bars
+ *    sit just above the real artwork.
  *
  * Coordinates are in the sprite's local texture space with anchor (0.5, 1):
  * x ∈ [-w/2, w/2], y ∈ [-h, 0].
  */
+const HIT_PAD = 4; // mask cells (~16 texture px) of outward hover/tap cushion
+
 export class AlphaMask {
   readonly w: number;
   readonly h: number;
   private readonly mw: number;
   private readonly mh: number;
-  private readonly bits: Uint8Array;
+  private readonly hitW: number;
+  private readonly hitH: number;
+  private readonly hitBits: Uint8Array;
   /** Top-most opaque row per mask column (mh when the column is empty). */
   private readonly colTop: Uint16Array;
 
@@ -26,7 +31,6 @@ export class AlphaMask {
     this.h = h;
     this.mw = mw;
     this.mh = mh;
-    this.bits = bits;
     this.colTop = new Uint16Array(mw).fill(mh);
     for (let x = 0; x < mw; x++) {
       for (let y = 0; y < mh; y++) {
@@ -36,13 +40,69 @@ export class AlphaMask {
         }
       }
     }
+
+    // 1. Fill interior transparent holes via flood-fill from exterior border
+    const ext = new Uint8Array(mw * mh);
+    const queue = new Int32Array(mw * mh);
+    let qh = 0;
+    let qt = 0;
+    const pushIfOpen = (x: number, y: number) => {
+      const idx = y * mw + x;
+      if (!bits[idx] && !ext[idx]) {
+        ext[idx] = 1;
+        queue[qt++] = idx;
+      }
+    };
+    for (let x = 0; x < mw; x++) {
+      pushIfOpen(x, 0);
+      pushIfOpen(x, mh - 1);
+    }
+    for (let y = 0; y < mh; y++) {
+      pushIfOpen(0, y);
+      pushIfOpen(mw - 1, y);
+    }
+    while (qh < qt) {
+      const idx = queue[qh++];
+      const x = idx % mw;
+      const y = (idx - x) / mw;
+      if (x > 0) pushIfOpen(x - 1, y);
+      if (x + 1 < mw) pushIfOpen(x + 1, y);
+      if (y > 0) pushIfOpen(x, y - 1);
+      if (y + 1 < mh) pushIfOpen(x, y + 1);
+    }
+
+    const filled = new Uint8Array(mw * mh);
+    for (let i = 0; i < filled.length; i++) {
+      filled[i] = bits[i] || !ext[i] ? 1 : 0;
+    }
+
+    // 2. Dilate outward by HIT_PAD cells (circular kernel) onto a padded grid
+    this.hitW = mw + HIT_PAD * 2;
+    this.hitH = mh + HIT_PAD * 2;
+    this.hitBits = new Uint8Array(this.hitW * this.hitH);
+    const r2 = HIT_PAD * HIT_PAD + 1;
+    for (let y = 0; y < mh; y++) {
+      for (let x = 0; x < mw; x++) {
+        if (!filled[y * mw + x]) continue;
+        const cx = x + HIT_PAD;
+        const cy = y + HIT_PAD;
+        for (let dy = -HIT_PAD; dy <= HIT_PAD; dy++) {
+          const rowOff = (cy + dy) * this.hitW;
+          for (let dx = -HIT_PAD; dx <= HIT_PAD; dx++) {
+            if (dx * dx + dy * dy <= r2) {
+              this.hitBits[rowOff + (cx + dx)] = 1;
+            }
+          }
+        }
+      }
+    }
   }
 
   contains(x: number, y: number): boolean {
-    const mx = Math.floor(((x + this.w / 2) / this.w) * this.mw);
-    const my = Math.floor(((y + this.h) / this.h) * this.mh);
-    if (mx < 0 || my < 0 || mx >= this.mw || my >= this.mh) return false;
-    return this.bits[my * this.mw + mx] === 1;
+    const hx = Math.floor(((x + this.w / 2) / this.w) * this.mw) + HIT_PAD;
+    const hy = Math.floor(((y + this.h) / this.h) * this.mh) + HIT_PAD;
+    if (hx < 0 || hy < 0 || hx >= this.hitW || hy >= this.hitH) return false;
+    return this.hitBits[hy * this.hitW + hx] === 1;
   }
 
   /** Local y of the highest opaque pixel between local x0 and x1 (or 0 if none). */
