@@ -6,7 +6,7 @@ import type { Ability, Combatant } from './types';
 const shippedAssets = new Set(
   Object.keys(import.meta.glob('../public/assets/**/*.{png,jpg,webp}')).map((k) => k.replace('../public/', ''))
 );
-const sources = import.meta.glob<string>(['./*.ts', './*.css', '!./*.test.ts'], { query: '?raw', import: 'default', eager: true });
+const sources = import.meta.glob<string>(['./**/*.ts', './*.css', '!./**/*.test.ts'], { query: '?raw', import: 'default', eager: true });
 const heroes = makeStartingParty();
 const enemies = [...makeNode1Enemies(), ...makeBossEncounter()];
 const roster: Combatant[] = [...heroes, ...enemies];
@@ -103,6 +103,16 @@ describe('assets', () => {
       expect(p, p).toMatch(/^assets\//);
       expect(shippedAssets.has(p), `missing public/${p}`).toBe(true);
     }
+  });
+
+  it('ships every assets/ path that UI and stage code reference', () => {
+    const referenced = Object.values(sources).flatMap((text) => text.match(/\bassets\/(?:bg|cards|sprites)\/[\w-]+\.\w+/g) ?? []);
+    expect(referenced.length).toBeGreaterThan(0);
+    for (const p of new Set(referenced)) expect(shippedAssets.has(p), `missing public/${p}`).toBe(true);
+  });
+
+  it('ships runtime art as WebP only', () => {
+    for (const p of shippedAssets) expect(p, p).toMatch(/\.webp$/);
   });
 
   it('gives every hero card art', () => {

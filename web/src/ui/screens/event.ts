@@ -30,7 +30,7 @@ interface EventDefinition<Id extends string> {
 }
 
 const SHRINE: EventDefinition<ShrineChoice> = {
-  backdrop: 'assets/bg/bg_shrine.jpg',
+  backdrop: 'assets/bg/bg_shrine.webp',
   resultHeading: 'Oath Sealed',
   continueLabel: 'Ascend',
   offers: (engine) => {

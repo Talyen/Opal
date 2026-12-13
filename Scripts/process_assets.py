@@ -206,6 +206,14 @@ def make_portrait_crop(sprite_rgba: Image.Image) -> Image.Image:
     return bg.resize((256, 256), Image.Resampling.LANCZOS)
 
 
+def save_webp(img: Image.Image, path: Path) -> None:
+    """Save a runtime asset as WebP. Alpha stays lossless so hit testing matches the art."""
+    if img.mode == "RGBA":
+        img.save(path, "WEBP", quality=90, alpha_quality=100, method=6)
+    else:
+        img.convert("RGB").save(path, "WEBP", quality=88, method=6)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Process raw Opal artwork into web assets.")
     parser.add_argument("--input-dir", type=Path, default=None, help="Optional directory containing newly downloaded raw files.")
@@ -232,7 +240,7 @@ def main():
             continue
         img = Image.open(src).convert("RGB")
         img.thumbnail((1600, 900), Image.Resampling.LANCZOS)
-        img.save(out_dir / "bg" / f"{key}.jpg", "JPEG", quality=92)
+        save_webp(img, out_dir / "bg" / f"{key}.webp")
         print(f"Processed backdrop: {key} {img.size}")
 
     for key in SPRITE_KEYS:
@@ -241,9 +249,9 @@ def main():
             continue
         cutout = make_cutout(src)
         trimmed = trim_sprite_exact_footline(cutout)
-        trimmed.save(out_dir / "sprites" / f"{key}.png", "PNG", optimize=True)
+        save_webp(trimmed, out_dir / "sprites" / f"{key}.webp")
         portrait = make_portrait_crop(cutout)
-        portrait.save(out_dir / "sprites" / f"portrait_{key}.png", "PNG", optimize=True)
+        save_webp(portrait, out_dir / "sprites" / f"portrait_{key}.webp")
         print(f"Processed sprite + portrait: {key} {trimmed.size}")
 
 

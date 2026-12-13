@@ -4,7 +4,7 @@ import type { CombatEngine } from '../../engine';
 import { iconSvg } from '../../icons';
 import { ICON_MD } from '../dom';
 
-const TITLE_KEYS = ['assets/bg/ult_crimson.jpg', 'assets/bg/ult_duelist.jpg', 'assets/bg/ult_bodyguard.jpg'];
+const TITLE_KEYS = ['assets/bg/ult_crimson.webp', 'assets/bg/ult_duelist.webp', 'assets/bg/ult_bodyguard.webp'];
 
 export function createTitleScreen(engine: CombatEngine, host: HTMLElement, onSoundToggled: () => void) {
   let keyIdx = 0;

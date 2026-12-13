@@ -13,6 +13,7 @@ from process_assets import (
     find_raw,
     make_cutout,
     make_portrait_crop,
+    save_webp,
     trim_sprite_exact_footline,
 )
 
@@ -59,7 +60,7 @@ def main():
             continue
         im = Image.open(raw_card).convert("RGB")
         im = im.resize((360, 480), Image.Resampling.LANCZOS)
-        im.save(web_assets / "cards" / f"{key}.jpg", "JPEG", quality=92)
+        save_webp(im, web_assets / "cards" / f"{key}.webp")
         card_sheet.paste(im, ((idx % 3) * 360, (idx // 3) * 480))
         print(f"Staged card: {key}")
     card_sheet.save(raw_dir / "cards_sheet.jpg", "JPEG", quality=88)
@@ -72,9 +73,9 @@ def main():
             continue
         cutout = make_cutout(src)
         trimmed = trim_sprite_exact_footline(cutout)
-        trimmed.save(web_assets / "sprites" / f"{key}.png", "PNG", optimize=True)
+        save_webp(trimmed, web_assets / "sprites" / f"{key}.webp")
         portrait = make_portrait_crop(cutout)
-        portrait.save(web_assets / "sprites" / f"portrait_{key}.png", "PNG", optimize=True)
+        save_webp(portrait, web_assets / "sprites" / f"portrait_{key}.webp")
         print(f"Staged 0px-footline sprite: {key} {trimmed.size}")
 
     # 3. Stage backdrops & ultimates
@@ -85,7 +86,7 @@ def main():
             continue
         im = Image.open(src).convert("RGB")
         im.thumbnail((1600, 900), Image.Resampling.LANCZOS)
-        im.save(web_assets / "bg" / f"{key}.jpg", "JPEG", quality=92)
+        save_webp(im, web_assets / "bg" / f"{key}.webp")
         print(f"Staged backdrop/ult: {key} {im.size}")
 
 

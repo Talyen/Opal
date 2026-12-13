@@ -96,14 +96,14 @@ export class BattleStage {
     host.appendChild(canvas);
 
     const assetPaths = [
-      'assets/bg/bg_nave_stage.jpg',
-      'assets/sprites/hero_duelist.png',
-      'assets/sprites/hero_crimson.png',
-      'assets/sprites/hero_bodyguard.png',
-      'assets/sprites/enemy_stalker.png',
-      'assets/sprites/enemy_acolyte.png',
-      'assets/sprites/enemy_wraith.png',
-      'assets/sprites/enemy_seraph.png'
+      'assets/bg/bg_nave_stage.webp',
+      'assets/sprites/hero_duelist.webp',
+      'assets/sprites/hero_crimson.webp',
+      'assets/sprites/hero_bodyguard.webp',
+      'assets/sprites/enemy_stalker.webp',
+      'assets/sprites/enemy_acolyte.webp',
+      'assets/sprites/enemy_wraith.webp',
+      'assets/sprites/enemy_seraph.webp'
     ];
     await Assets.load(assetPaths);
 
@@ -148,7 +148,7 @@ export class BattleStage {
   }
 
   private buildBackdropAndLighting() {
-    const bgTex = Assets.get<Texture>('assets/bg/bg_nave_stage.jpg');
+    const bgTex = Assets.get<Texture>('assets/bg/bg_nave_stage.webp');
     this.bgSprite = new Sprite(bgTex);
     this.bgSprite.anchor.set(0.5);
     this.bgLayer.addChild(this.bgSprite);
