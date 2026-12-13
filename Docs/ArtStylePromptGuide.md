@@ -23,21 +23,84 @@ Use text-only prompts for concept generation and variants. Leave the image attac
 
 ## Character design
 
-For playable characters on the left of the battle screen, use a near-front full-body cutout with a slight turn toward screen right. Write one distinctive idle gesture when it helps the character read. Adjust the framing or facing for the intended use.
+Start with a charismatic fantasy archetype and a person the player would want to get to know. Favor heroes and antiheroes. The current cast is mostly fair-skinned adults in their twenties and thirties. Give the artist a sense of what it would feel like to travel with this person. A witch who charges kings a fortune and children a good joke suggests a particular voice, expression, and bearing.
 
-Opal’s adult cast can be attractive, playful, seductive, or boldly theatrical within a mainstream PG-13 tone. When a brief calls for that energy, give the character a point of view that shows in the expression, gesture, or clothing. A knowing smile, an unhurried invitation, or a daring costume shape can carry the idea. Choose what feels natural for the individual and give the generator room to find its own visual solution.
+Invent fashion from the places, customs, and professions of Opal. Keep real-world place names and cultural shorthand out of character briefs. Describe the shapes, fabrics, movement, and attitude that appeal to you. An odds-maker’s lacquer-red pleats might fan out like a hand of cards. A duel stand-in might still be wearing formal evening clothes at dawn. Keep the fashion freedom of anime RPGs and avoid defaulting to period costume.
+
+For a lean athletic heroine like Freya, describe a fit hourglass figure with a fuller bust, defined waist, and slender, lightly toned legs. Show athleticism through balance and carriage. Check limb proportions at full length. When armor is part of the design, make it read as something the hero can take off. A single continuous metal arm can suggest a prosthetic or a supernatural trait, especially with otherwise unarmored clothing.
+
+Opal leaves room for magic, romantic exaggeration, and extravagant fantasy fashion. Avoid a superhero or science-fiction feel and the impression of overwhelming power. Let personality guide the whole design, from the shape of the hair and eyes to the cut of the clothes. Give support characters the bearing of companions who can hold their own on a dangerous road.
+
+For playable heroes, start with a battle idle. Imagine the hero watching an opponent through an entire turn. Keep both eyes open and the gaze on that opponent off-frame to screen right. Plant both feet and choose a balanced pose the hero could hold comfortably. Let personality come through in how they carry their weight, hold their gear, and react to the threat. At small size, the head angle should make the direction of attention clear even when the pupils are hard to see.
+
+Design most playable heroes with a **signature weapon** from the first pitch. Choose a tool or artifact when it expresses the person better. Avoid defaulting to bare-fisted fighters.
+
+Aim for a confident PG-13 tone. Give each adult hero a distinct kind of allure. Let a daring cut, bare shoulder, dramatic leg line, or close tailoring express how comfortable they are in their own skin. A character can dress provocatively and still be solemn, tender, or intimidating. Choose what draws someone to this particular person and leave the rest open.
+
+Check the briefs together before generating a cast. If everyone is teasing the viewer, a change of props will do little to distinguish them. Reserve a smirk or flirtatious challenge for the character and moment that call for it. At thumbnail size, look for a different attitude in each silhouette even when the faces are hard to see.
+
+### Signature weapons and hero selection
+
+Pitch the hero and weapon together. What would a player remember about the pair after one turn? Give the weapon a recognizable outline and one visual idea that belongs to this person. A name can help the team remember it. The drawing should communicate the idea without a label.
+
+Use the [signature weapon studies](HeroShortlist-2026-12-13-C.md) to compare three ways to make that connection.
+
+- **Shared shapes.** Juno’s gilded harp bow echoes the fine gold lines across her waist. Carry the resemblance through a few details and give the rest of the outfit room to surprise us.
+- **Personality contrast.** Bess looks stern enough for two. The grinning porcelain face on Bad Penny makes her restraint funny. Their shared cobalt and ivory palette holds the pair together.
+- **Composition.** The pale crescent of Ondine’s Low Moon frames her silver hair. The black disc hangs in open space beside her face. Both shapes survive at party size.
+
+For a full exploratory batch, start with 20 pairings, revise each once, then choose five to render. Keep the first pitch and revision side by side. On revision, imagine swapping weapons between two heroes. If nothing about either impression changes, strengthen the link through silhouette, material, expression or posture. Favor finalists with distinct personalities, different weapon outlines and varied use of space around the body. Record why each made the cut and link the finished Flow studies.
+
+### Designing the outfit
+
+Keep the personal brief short. Give the wardrobe its own design pass. Opal supplies the world and mood, anime RPG fashion informs the costume construction, and Studio Trigger × Hades governs how it is drawn. A broad shadow can unify several layers of beautifully cut clothing. Let a secondary hue appear in separated areas while the strongest jewel color still has a clear home.
+
+Use these examples to train the eye during review. Keep their names and images out of generation prompts.
+
+- **Kafka and Himeko** frame a light inner garment with darker outer shapes. Trace where the framing opens, where it gathers at the waist and where a lining picks up the hair color.
+- **Furina** pairs short inner shapes with long tails. Look at how the curves change scale between hair, cuffs and hem.
+- **Aglaea** sets sculptural gold against soft drapery. Notice how a fastening changes the folds around it.
+- **Acheron** uses uneven coverage and strong color blocks. Compare the shapes on either side of the body even with the gear hidden.
+
+Write the brief in two short parts. First describe the person, their signature weapon and their reaction under pressure. Then describe a specific outfit that would be hard to guess from their job. Sketch its outline in words. Where does it widen, what holds the volume up, and what shows through the openings? Connect that construction to a second decision elsewhere on the figure. Leave incidental details open. Backstory can stay off the costume. Omit bells.
+
+For example, give a carriage driver hollow vermilion sleeves that flare from the upper arms to the knees. Cut them away inside to reveal pink pleats and leave her hands free. Keep the center narrow and turn the sleeve shape upside down at the boot cuffs. Remove the words “carriage driver” and the artist still has a specific design to draw.
+
+### Character prompt
+
+Keep the design and style paragraphs together when iterating. Vary the opening brief and adapt the appeal to the individual.
 
 ```text
-Original Opal dark-fantasy character concept. [Describe the character’s role, presence, and defining visual traits. Include a gesture or moment that expresses their personality when it matters.]
+Original Opal dark-fantasy character concept. [Describe the person, face, hair and response to danger in a sustainable pose.] [Describe the signature weapon, tool or artifact, its distinctive outline and its connection to this hero. Place it clearly in hand and keep the face visible.]
+
+[Describe the outfit from a distance, then explain how its layers fit together. Carry a shape, material or color into another part of the figure.]
+
+CHARACTER DESIGN: Give this adult hero the charisma and distinctive personal fashion of a flagship anime fantasy RPG character. Design at three scales. Establish a bold silhouette and clear color blocks. Sculpt the layers between them with inventive tailoring, overlapping lengths, fitted and voluminous forms, and deliberate openings. Cluster exquisite small details where materials meet and leave quieter areas for contrast. Carry a related shape or secondary hue from the face and hair through the waist to the footwear, varying its scale and purpose. Let posture and the fit of the clothes convey individual, mature PG-13 allure. Invent the finishing touches freely. No bells.
 
 STYLE FUSION: Studio Trigger × Hades. Build a sharply angular silhouette from broad, readable shapes while preserving the specified stance. Cut hard anime cel-shadow wedges into major folds and forms. Layer selected deep wedges with dense black comic ink. Concentrate a sweep of jewel-tone color on the specified focal material or light, within crisply bounded planes. Carry both visual languages through the face, clothing, equipment, and pose in one coherent drawing.
 
-Draw one full-body character at a level, near-front angle. The torso faces mostly toward the viewer, with the head and attention turned slightly toward screen right. Center the complete figure and gear with room around the silhouette. Output a transparent RGBA cutout with clean edges and empty space around the figure. No backdrop, painted checkerboard, text, or UI.
+Draw one full-body character in a sustained battle idle, both feet planted. Level, near-front view. The torso faces mostly toward the viewer. Turn the head slightly toward screen right, both eyes open and focused on an unseen opponent off-frame to the right at eye level. Center the complete figure and gear with room around the silhouette. Output a transparent RGBA cutout with clean edges and empty space around the figure. No backdrop, painted checkerboard, text, or UI.
 ```
 
 ### Framing and consistency
 
+1. **Before generating**, compare the briefs for repeated hair shapes, outer layers, expressions and weight shifts. Give each hero a different way of reacting to the same threat.
+2. **At thumbnail size**, check the pair first. Can you distinguish the weapon from the body and see the face, planted feet and attention toward screen right? Then cover the weapon. Check who is still recognizable by stance, hair and clothing alone.
+3. **At full length**, trace the design from face to waist to shoes. Identify a secondary garment shape that would survive removing every decorative line. If the middle looks generic, revise a cut, overlap or change of volume before adding jewelry.
+4. **For a variant**, carry the defining traits of both hero and weapon forward in prose, change one weak relationship in the personal brief and compare at both sizes. Keep individual corrections local.
+
 Keep the canvas aspect ratio consistent across a comparison set and align the soles when assembling the cast. Preview the cutout on a battle background at gameplay scale to check the stance, gaze, and gear.
+
+### Costume studies in Flow
+
+These exploratory renders test the same design paragraph. Compare the figures at gallery size first. The notes describe the art pass and leave cast selection open.
+
+| Study | What reads at a glance | What to examine up close |
+| --- | --- | --- |
+| [Vesper](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/dde4c42c-1c86-49b0-99f3-93a8983bbd6d) | The raised collar and outstretched hand give her command of the room. | The velvet rolls away from one hip while the opposite side breaks into sharp tiers of pleats. Test whether the raised arm feels sustainable. |
+| [Bryn](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/e0c2a3eb-e7ef-4c0a-9d22-ad9783f1f0ef) | Short curls, open laughter and a wide stance distinguish her immediately. | The turned cuffs and flared gaiters give the upper and lower body related shapes. The strap grip could leave one hand free for a more alert idle. |
+| [Ione](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/3312cc43-d202-45d8-89b3-8dc91510bc8b) | Loose hair and translucent layers sweep in the same direction. | Check whether her protective gesture and expression remain clear when the small light is hidden. |
+| [Calix](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/9866168c-4494-44f0-91b9-e8b1d67e383d) | The red openings give her wide trousers a distinctive shape. | The jacket reads as a conventional vest. The [second pass](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/8465b0ae-6cb6-4c9b-96a7-b4932c5ed6d7) gives her a striking fan collar but loses the original trouser volume. Carry both shapes forward explicitly in the next brief. |
 
 ### Flow favorites used for the baseline
 
