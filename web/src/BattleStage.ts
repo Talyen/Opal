@@ -418,14 +418,15 @@ export class BattleStage {
       plan.set(h.id, { x: (heroXs[n] ?? heroXs[1])[i] ?? 290, y: mid ? 516 : 530, scale: 0.9, z: mid ? 11 : 13 + i });
     });
 
-    // Enemies: foreground (targeted) first
+    // Enemies: foreground (targeted) always use full foreground scale (never shrink on area abilities)
     const fgN = fgEnemyIds.length;
     fgEnemyIds.forEach((id, i) => {
       const u = this.engine.unitById(id);
       if (!u) return;
-      if (fgN === 1) plan.set(id, u.isBoss ? { x: 1055, y: 716, scale: 1.38, z: 44 } : { x: 1045, y: 716, scale: 1.58, z: 44 });
-      else if (fgN === 2) plan.set(id, { x: [940, 1140][i], y: 708, scale: u.isBoss ? 1.24 : 1.38, z: 44 + i });
-      else plan.set(id, { x: [945, 1080, 1210][Math.min(2, i)], y: 702, scale: 1.12, z: 43 + i });
+      const fgScale = u.isBoss ? 1.38 : 1.58;
+      if (fgN === 1) plan.set(id, { x: u.isBoss ? 1055 : 1045, y: 716, scale: fgScale, z: 44 });
+      else if (fgN === 2) plan.set(id, { x: [905, 1110][i], y: 716, scale: fgScale, z: 44 + i });
+      else plan.set(id, { x: [855, 1020, 1185][Math.min(2, i)], y: 716, scale: fgScale, z: 43 + i });
     });
     const bgEnemies = this.engine.enemies.filter((e) => !fgEnemyIds.includes(e.id) && e.currentHP > 0).sort(bySlot);
     const hasBoss = bgEnemies.some((e) => e.isBoss);

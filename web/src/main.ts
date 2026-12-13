@@ -18,14 +18,11 @@ import { Ability, AbilityKind, Combatant } from './types';
 
 type ShrineChoice = 'brazier' | 'rations' | 'reliquary';
 type Status = { icon: IconName; color: string; name: string; desc: string; turns?: number };
-type JTab = 'company' | 'bestiary' | 'chronicle';
 
 const HOLD_PEEK = 320;
 const HOLD_SHEET = 1000;
 const KINDS: AbilityKind[] = ['basic', 'skill', 'ultimate'];
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 const TITLE_KEYS = ['assets/bg/ult_crimson.jpg', 'assets/bg/ult_duelist.jpg', 'assets/bg/ult_bodyguard.jpg'];
-const PLACE: Record<number, string> = { 1: 'The Nave', 2: 'The Shrine', 3: 'The Sanctum' };
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = '') => {
   const n = document.createElement(tag);
@@ -90,17 +87,27 @@ async function bootstrap() {
   const overlay = el('div', 'layer pass');
   ui.append(worldL, lbT, lbB, hud, modalL, screens, overlay);
 
-  // ---------- Top-center: Floating Turn Ribbon (no box wrapper) ----------
+  // ---------- Top-center: Floating Turn Ribbon + Subtle Horizontal Torchlight Bar ----------
   const rail = el('div', 'rail obj z');
   rail.setAttribute('aria-label', 'Turn Order');
 
-  // ---------- Top-Right: Two Quiet Rounded Icon Buttons (>= 52px) ----------
+  const torchWrap = el(
+    'div',
+    'torch-wrap obj z',
+    `<span class="flame-ic">${iconSvg('flame', { size: 18, color: '#f2c874' })}</span>
+     <div class="torch-track"><div class="torch-fill"></div></div>
+     <div class="torch-tip" role="tooltip"></div>`
+  );
+  const torchFill = torchWrap.querySelector<HTMLElement>('.torch-fill')!;
+  const torchTip = torchWrap.querySelector<HTMLElement>('.torch-tip')!;
+
+  // ---------- Top-Right: Menu & Sound Icon Buttons (52x52px) ----------
   const util = el('div', 'util obj z');
-  const jbtn = el('button', 'ubtn', iconSvg('book', { size: 24 }));
-  jbtn.setAttribute('aria-label', 'Journal');
+  const menuBtn = el('button', 'ubtn', iconSvg('gear', { size: 24 }));
+  menuBtn.setAttribute('aria-label', 'Battle Menu');
   const muteBtn = el('button', 'ubtn', iconSvg('volume2', { size: 24 }));
   muteBtn.setAttribute('aria-label', 'Toggle sound');
-  util.append(jbtn, muteBtn);
+  util.append(menuBtn, muteBtn);
 
   // ---------- Bottom-Center: Circular Cooldown Action Bar (No SP) ----------
   const actionBar = el('div', 'action-bar obj z');
@@ -109,7 +116,7 @@ async function bootstrap() {
   const cardRow = el('div', 'card-row');
   actionBar.append(cardTip, cardRow);
 
-  hud.append(rail, util, actionBar);
+  hud.append(rail, torchWrap, util, actionBar);
 
   let suppressUntil = 0;
   let hoveredCardKind: AbilityKind | null = null;
@@ -299,7 +306,7 @@ async function bootstrap() {
   // ---------- compact unit peek (touch-hold only) ----------
   let unitTipWrap: HTMLElement | null = null;
   function showUnitTip(id: string) {
-    if (drawerWrap || journalWrap) return;
+    if (profileWrap || menuWrap) return;
     const u = engine.unitById(id);
     const a = stage.unitAnchor(id);
     if (!u || !a || u.currentHP <= 0) return;
@@ -335,42 +342,61 @@ async function bootstrap() {
     }
   }
 
-  // ---------- Inspect Drawer (click turn portrait / right-click / long-press) ----------
-  let drawerWrap: HTMLElement | null = null;
-  function openDrawer(id: string) {
+  // ---------- Centered Combatant Profile Modal (replaces side pane & Company/Bestiary) ----------
+  let profileWrap: HTMLElement | null = null;
+  function openProfile(id: string) {
     hideUnitTip();
-    closeJournal();
+    closeMenu();
     const u = engine.unitById(id);
     if (!u) return;
-    closeDrawer();
+    closeProfile();
     const tier = getEffectiveSanityTier(u);
     const st = statuses(u);
 
-    drawerWrap = el('div', 'backdrop');
-    drawerWrap.setAttribute('role', 'dialog');
-    drawerWrap.setAttribute('aria-modal', 'true');
-    drawerWrap.setAttribute('aria-label', u.name);
+    profileWrap = el('div', 'backdrop');
+    profileWrap.setAttribute('role', 'dialog');
+    profileWrap.setAttribute('aria-modal', 'true');
+    profileWrap.setAttribute('aria-label', u.name);
 
-    const abilitiesHtml = u.isHero
+    const abilitiesHtml = u.abilities.length
       ? `<div class="sec-title">Abilities</div>${u.abilities
-          .map((a) => `<div class="ab-item"><b>${a.name}</b><div class="ab-lines">${formatLines(a.description)}</div></div>`)
+          .map((a) => {
+            const cd = cooldownOf(u, a.kind);
+            const cdTag =
+              cd > 0
+                ? `<span class="cd-tag">${iconSvg('hourglass', { size: 16, color: '#f2d59a' })}${cd}</span>`
+                : a.cooldownTurns
+                  ? `<span class="cd-tag">${iconSvg('hourglass', { size: 16, color: '#8f8270' })}${a.cooldownTurns}t</span>`
+                  : '';
+            const orb = a.cardArt ? `<img class="ab-orb" src="${a.cardArt}" alt=""/>` : '';
+            return `<div class="profile-ab ${a.cardArt ? '' : 'no-art'}">
+              ${orb}
+              <div>
+                <div class="ab-head"><b>${a.name}</b>${cdTag}</div>
+                <div class="ab-lines">${formatLines(a.description)}</div>
+              </div>
+            </div>`;
+          })
           .join('')}`
-      : `<div class="sec-title">Intent</div>${intentLine(u)}`;
+      : '';
 
-    drawerWrap.innerHTML = `<aside class="drawer panel z">
-      <div class="drawer-hd">
+    const intentHtml = !u.isHero ? `<div class="sec-title">Intent</div>${intentLine(u)}` : '';
+
+    profileWrap.innerHTML = `<section class="profile panel z">
+      <div class="profile-left">
         <div class="portrait-box"><img src="${u.portraitPath}" alt="${u.name}"/></div>
-        <div>
-          <h3>${u.name}</h3>
-          <div class="sub">${u.title}</div>
+        <h3>${u.name}</h3>
+        <div class="sub">${u.title}</div>
+        <div class="profile-hp ${u.isHero ? '' : 'foe'}"><i style="width:${pct(u)}%"></i></div>
+        <div class="profile-stats">
+          <div class="kv-row"><span>Vitality</span><b>${u.currentHP} / ${u.maxHP}</b></div>
+          ${u.shield > 0 ? `<div class="kv-row"><span>Ward</span><b>${u.shield}</b></div>` : ''}
+          <div class="kv-row"><span>Speed</span><b>${u.speed}</b></div>
+          ${u.isHero ? `<div class="kv-row"><span>Composure</span><b>${cap(tier)}</b></div>` : `<div class="kv-row"><span>Attack</span><b>${u.attack}</b></div>`}
         </div>
-        <button type="button" class="close-btn" aria-label="Close">${iconSvg('x', { size: 22 })}</button>
       </div>
-      <div class="drawer-body">
-        <div class="kv-row"><span>Vitality</span><b>${u.currentHP} / ${u.maxHP}</b></div>
-        ${u.shield > 0 ? `<div class="kv-row"><span>Ward</span><b>${u.shield}</b></div>` : ''}
-        <div class="kv-row"><span>Speed</span><b>${u.speed}</b></div>
-        ${u.isHero ? `<div class="kv-row"><span>Composure</span><b>${cap(tier)}</b></div>` : ''}
+      <div class="profile-right">
+        <button type="button" class="close-btn" aria-label="Close">${iconSvg('x', { size: 22 })}</button>
         ${
           st.length
             ? `<div class="sec-title">Statuses</div>${st
@@ -381,19 +407,20 @@ async function bootstrap() {
                 .join('')}`
             : ''
         }
+        ${intentHtml}
         ${abilitiesHtml}
       </div>
-    </aside>`;
+    </section>`;
 
-    modalL.appendChild(drawerWrap);
-    drawerWrap.addEventListener('pointerdown', (ev) => { if (ev.target === drawerWrap) closeDrawer(); });
-    drawerWrap.querySelector('.close-btn')!.addEventListener('click', () => closeDrawer());
+    modalL.appendChild(profileWrap);
+    profileWrap.addEventListener('pointerdown', (ev) => { if (ev.target === profileWrap) closeProfile(); });
+    profileWrap.querySelector('.close-btn')!.addEventListener('click', () => closeProfile());
     if (engine.screen === 'battle') renderBattle();
   }
-  function closeDrawer() {
-    if (!drawerWrap) return;
-    drawerWrap.remove();
-    drawerWrap = null;
+  function closeProfile() {
+    if (!profileWrap) return;
+    profileWrap.remove();
+    profileWrap = null;
     if (engine.screen === 'battle') renderBattle();
   }
 
@@ -402,11 +429,11 @@ async function bootstrap() {
   stage.onRightClickUnit = (id) => {
     sound.unlock();
     sound.playCardSelect();
-    openDrawer(id);
+    openProfile(id);
   };
   stage.onHoldUnit = (id) => {
     showUnitTip(id);
-    unitSheetTimer = window.setTimeout(() => openDrawer(id), HOLD_SHEET - HOLD_PEEK);
+    unitSheetTimer = window.setTimeout(() => openProfile(id), HOLD_SHEET - HOLD_PEEK);
   };
   stage.onHoldEndUnit = () => {
     clearTimeout(unitSheetTimer);
@@ -464,10 +491,10 @@ async function bootstrap() {
         stage.setHoveredUnit(null);
       });
       holdable(c, {
-        tap: () => { sound.playCardSelect(); openDrawer(id); },
+        tap: () => { sound.playCardSelect(); openProfile(id); },
         peek: () => showUnitTip(id),
         release: () => hideUnitTip(),
-        sheet: () => openDrawer(id)
+        sheet: () => openProfile(id)
       });
     });
   }
@@ -484,145 +511,81 @@ async function bootstrap() {
     syncMuteUI();
   });
 
-  // ---------- Journal / Grimoire Modal ----------
-  type Entry = { where: string; text: string; bad?: boolean };
-  const chronicle: Entry[] = [];
-  const bestiary = new Map<string, Combatant>();
-  const fallen = new Set<string>();
-  const note = (text: string, bad = false) => {
-    const where =
-      engine.screen === 'battle'
-        ? `${PLACE[engine.currentNodeIndex] ?? ''}, Round ${ROMAN[engine.roundNumber] ?? engine.roundNumber}`
-        : PLACE[engine.currentNodeIndex] ?? '';
-    chronicle.unshift({ where, text, bad });
-  };
-  let jTab: JTab = 'company';
-  let journalWrap: HTMLElement | null = null;
-
-  const portrait = (u: Combatant) => `<div class="portrait-box"><img src="${u.portraitPath}" alt="${u.name}"/></div>`;
-
-  function journalPage(): string {
-    if (jTab === 'company') {
-      return engine.heroes
-        .map((h) => {
-          const ult = h.abilities.find((a) => a.kind === 'ultimate');
-          return `<div class="ent">${portrait(h)}<div><h4>${h.name}<small>${h.title}</small></h4>
-            <div class="kv"><span>Vitality <b>${h.currentHP} / ${h.maxHP}</b></span><span>Composure <b>${cap(getEffectiveSanityTier(h))}</b></span><span>Speed <b>${h.speed}</b></span>
-            ${ult ? `<span>${ult.name} <b>${h.ultimateCooldown > 0 ? `in ${h.ultimateCooldown}` : 'ready'}</b></span>` : ''}</div>
-            <div class="abg">${h.abilities.map((a) => `<div><b>${a.name}</b><div class="ab-lines">${formatLines(a.description)}</div></div>`).join('')}</div></div></div>`;
-        })
-        .join('');
-    }
-    if (jTab === 'bestiary') {
-      if (!bestiary.size) return '<div class="empty">No foes recorded yet.</div>';
-      return [...bestiary.values()]
-        .map(
-          (u) => `<div class="ent">${portrait(u)}<div><h4>${u.name}<small>${u.title}</small></h4>
-          <div class="kv"><span>Vitality <b>${u.maxHP}</b></span><span>Speed <b>${u.speed}</b></span><span><b>${fallen.has(u.id) ? 'Slain' : 'Standing'}</b></span></div>
-          <div class="ab">${u.intentRevealed ? 'Intent revealed.' : 'Intent hidden.'}</div></div></div>`
-        )
-        .join('');
-    }
-    if (!chronicle.length) return '<div class="empty">Nothing written yet.</div>';
-    return `<ul class="log">${chronicle.map((e) => `<li class="${e.bad ? 'bad' : ''}"><span>${e.where}</span><b>${e.text}</b></li>`).join('')}</ul>`;
-  }
-
-  function openJournal() {
-    if (journalWrap) {
-      closeJournal();
+  // ---------- Lightweight Battle Menu Modal (replaces bloated Journal) ----------
+  let menuWrap: HTMLElement | null = null;
+  function openMenu() {
+    if (menuWrap) {
+      closeMenu();
       return;
     }
-    closeDrawer();
+    closeProfile();
     hideUnitTip();
-    const tc = torchCopy(engine.torchlight);
     const r = engine.activeRelic;
-    const tabs: [JTab, string][] = [
-      ['company', 'Company'],
-      ['bestiary', 'Bestiary'],
-      ['chronicle', 'Chronicle']
-    ];
-    journalWrap = el('div', 'backdrop');
-    journalWrap.setAttribute('role', 'dialog');
-    journalWrap.setAttribute('aria-modal', 'true');
-    journalWrap.setAttribute('aria-label', 'Journal');
+    menuWrap = el('div', 'backdrop');
+    menuWrap.setAttribute('role', 'dialog');
+    menuWrap.setAttribute('aria-modal', 'true');
+    menuWrap.setAttribute('aria-label', 'Battle Menu');
 
-    journalWrap.innerHTML = `<section class="journal panel z">
-      <div class="journal-hd">
-        <nav>${tabs.map(([k, l]) => `<button type="button" data-tab="${k}" class="${k === jTab ? 'on' : ''}">${l}</button>`).join('')}</nav>
-        <button type="button" class="close-btn" aria-label="Close Journal">${iconSvg('x', { size: 22 })}</button>
+    menuWrap.innerHTML = `<section class="menu-modal panel z">
+      <div class="menu-hd">
+        <h3>Menu</h3>
+        <button type="button" class="close-btn" aria-label="Close Menu">${iconSvg('x', { size: 22 })}</button>
       </div>
-      <div class="page">${journalPage()}</div>
-      <div class="foot">
-        ${iconSvg('flame', { size: 22, color: '#e6b868' })}
-        <span><b style="color:var(--text)">Torchlight: ${tc.name}.</b> ${tc.desc}${r ? ` <b style="color:var(--gold-bright);margin-left:12px">${r.name}</b>` : ''}</span>
+      ${r ? `<div class="menu-relic"><b>${r.name}</b><p>${r.description}</p></div>` : ''}
+      <div class="menu-actions">
+        <button type="button" class="btn" id="m-resume">Resume</button>
+        <button type="button" class="btn" id="m-sound">${sound.muted ? 'Sound Off' : 'Sound On'}</button>
+        <button type="button" class="btn" id="m-restart">Restart Run</button>
+        <button type="button" class="btn" id="m-title">Return to Title</button>
       </div>
     </section>`;
 
-    modalL.appendChild(journalWrap);
-    journalWrap.addEventListener('pointerdown', (ev) => { if (ev.target === journalWrap) closeJournal(); });
-    journalWrap.querySelector('.close-btn')!.addEventListener('click', () => closeJournal());
-    journalWrap.querySelectorAll<HTMLElement>('nav button').forEach((b) =>
-      b.addEventListener('click', () => {
-        jTab = b.dataset.tab as JTab;
-        journalWrap!.querySelectorAll('nav button').forEach((n) => n.classList.toggle('on', n === b));
-        journalWrap!.querySelector('.page')!.innerHTML = journalPage();
-      })
-    );
+    modalL.appendChild(menuWrap);
+    menuWrap.addEventListener('pointerdown', (ev) => { if (ev.target === menuWrap) closeMenu(); });
+    menuWrap.querySelector('.close-btn')!.addEventListener('click', () => closeMenu());
+    menuWrap.querySelector('#m-resume')!.addEventListener('click', () => closeMenu());
+    const mSound = menuWrap.querySelector<HTMLButtonElement>('#m-sound')!;
+    mSound.addEventListener('click', () => {
+      sound.unlock();
+      sound.toggleMute();
+      syncMuteUI();
+      mSound.textContent = sound.muted ? 'Sound Off' : 'Sound On';
+    });
+    menuWrap.querySelector('#m-restart')!.addEventListener('click', () => {
+      sound.playCardSelect();
+      closeMenu();
+      engine.startNewRun();
+    });
+    menuWrap.querySelector('#m-title')!.addEventListener('click', () => {
+      sound.playCardSelect();
+      closeMenu();
+      engine.screen = 'title';
+      renderUI();
+    });
     if (engine.screen === 'battle') renderBattle();
   }
-  function closeJournal() {
-    if (!journalWrap) return;
-    journalWrap.remove();
-    journalWrap = null;
+  function closeMenu() {
+    if (!menuWrap) return;
+    menuWrap.remove();
+    menuWrap = null;
     if (engine.screen === 'battle') renderBattle();
   }
-  jbtn.addEventListener('click', () => {
+  menuBtn.addEventListener('click', () => {
     sound.unlock();
     sound.playCardSelect();
-    openJournal();
+    openMenu();
   });
 
-  // ---------- Chronicle & Bestiary tracker ----------
-  let lastScreen = '';
-  let lastUlt: unknown = null;
-  let lastRes: unknown = null;
-  let lastPhase: unknown = null;
-  let lastShrine: string | null = null;
-  function chronicleTick() {
-    const scr = engine.screen;
-    if (scr === 'battle') {
-      if (lastScreen !== 'battle') {
-        if (engine.currentNodeIndex === 1) {
-          chronicle.length = 0;
-          bestiary.clear();
-          fallen.clear();
-        }
-        note(engine.currentNodeIndex === 3 ? 'Entered the Sanctum. Its keeper wakes.' : 'Descended into the Nave.');
-      }
-      for (const e of engine.enemies) if (!bestiary.has(e.id)) bestiary.set(e.id, e);
-      for (const u of engine.allUnits) {
-        if (u.currentHP <= 0 && !fallen.has(u.id)) {
-          fallen.add(u.id);
-          note(`${u.name} ${u.isHero ? 'fell' : 'was slain'}.`, u.isHero);
-        }
-        if (u.currentHP > 0 && fallen.has(u.id) && u.isHero) fallen.delete(u.id);
-      }
-      const ult = engine.activeUltimateBanner;
-      if (ult && ult !== lastUlt) note(`${ult.heroName} unleashed ${ult.abilityName}.`);
-      lastUlt = ult;
-      const res = engine.activeResolveEvent;
-      if (res && res !== lastRes) note(`${res.heroName}: ${res.title}.`, !res.isVirtuous);
-      lastRes = res;
-      const ph = engine.activePhaseBanner;
-      if (ph && ph !== lastPhase) note(`${ph.bossName}: ${cap(ph.title.toLowerCase())}.`, true);
-      lastPhase = ph;
-    }
-    if (scr === 'shrine' && engine.shrineResultText && engine.shrineResultText !== lastShrine) note(engine.shrineResultText);
-    lastShrine = engine.shrineResultText;
-    if ((scr === 'victory' || scr === 'defeat') && lastScreen !== scr) {
-      note(scr === 'victory' ? 'The Sanctum falls silent. Victory.' : 'The lantern goes out.', scr === 'defeat');
-    }
-    lastScreen = scr;
+  function syncTorchBar() {
+    const t = engine.torchlight;
+    const tc = torchCopy(t);
+    const r = engine.activeRelic;
+    torchFill.style.width = `${t}%`;
+    torchWrap.classList.toggle('low', t >= 40 && t < 50);
+    torchWrap.classList.toggle('fail', t < 40);
+    torchTip.innerHTML = `<h4>Torchlight: ${tc.name}</h4><p>${tc.desc}</p>${
+      r ? `<div class="relic-note">${r.name}</div>` : ''
+    }`;
   }
 
   // ---------- on-stage health bars & predicted numbers ----------
@@ -634,13 +597,13 @@ async function bootstrap() {
       .join('');
 
   function renderWorld() {
-    const player = engine.screen === 'battle' && engine.isPlayerTurn && !drawerWrap && !journalWrap;
+    const player = engine.screen === 'battle' && engine.isPlayerTurn && !profileWrap && !menuWrap;
     const now = performance.now();
     const previews = player ? engine.targetPreviews : new Map();
     for (const [id, until] of flash) if (until <= now) flash.delete(id);
 
     const keep = new Set<string>();
-    const living = engine.screen === 'battle' && !drawerWrap && !journalWrap
+    const living = engine.screen === 'battle' && !profileWrap && !menuWrap
       ? engine.allUnits.filter((u) => u.currentHP > 0)
       : [];
 
@@ -724,9 +687,10 @@ async function bootstrap() {
     const watching = !!engine.activeUnitId && !engine.activeUnitId.startsWith('hero_');
     root.style.setProperty('--lb', watching ? '48px' : '0px');
     root.style.setProperty('--lamp', (0.76 + (engine.torchlight / 100) * 0.32).toFixed(2));
-    const away = !player || !!drawerWrap || !!journalWrap;
+    const away = !player || !!profileWrap || !!menuWrap;
     actionBar.classList.toggle('away', away);
     renderRail();
+    syncTorchBar();
 
     if (hero) {
       for (const c of cards) {
@@ -1004,7 +968,6 @@ async function bootstrap() {
   let current: string | null = null;
   function renderUI() {
     stage.sync();
-    chronicleTick();
     renderOverlays();
     const battle = engine.screen === 'battle';
     hud.style.display = battle ? '' : 'none';
@@ -1019,8 +982,8 @@ async function bootstrap() {
       renderBattle();
     } else {
       flash.clear();
-      closeDrawer();
-      closeJournal();
+      closeProfile();
+      closeMenu();
       hideUnitTip();
       const sig = engine.screen === 'shrine' ? `shrine:${engine.shrineResultText ?? ''}` : engine.screen;
       if (sig !== current) {
@@ -1045,18 +1008,15 @@ async function bootstrap() {
       return;
     }
     if (e.key === 'Escape') {
-      closeDrawer();
-      closeJournal();
+      if (profileWrap) { closeProfile(); return; }
+      if (menuWrap) { closeMenu(); return; }
       hideUnitTip();
       showCardTip(null);
+      if (engine.screen === 'battle') openMenu();
       return;
     }
     if (engine.screen !== 'battle') return;
-    if (e.key === 'j' || e.key === 'J') {
-      openJournal();
-      return;
-    }
-    if (drawerWrap || journalWrap) return;
+    if (profileWrap || menuWrap) return;
     if (!engine.isPlayerTurn) return;
 
     const kind = ({ '1': 'basic', '2': 'skill', '3': 'ultimate' } as Record<string, AbilityKind>)[e.key];
