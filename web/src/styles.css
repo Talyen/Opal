@@ -35,9 +35,6 @@ html, body, #app {
   /* Minimum Interactive Target & Icon Sizes (at 1280x720 design scale, scaling with --ui) */
   --btn-h: 54px;
   --icon-btn: 56px;
-  --icon-sm: 24px; /* strict minimum icon size across the entire app */
-  --icon-md: 28px;
-  --icon-lg: 34px;
 
   /* Standardized Radii (zero sharp corners) */
   --r-sm: 10px;

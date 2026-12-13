@@ -394,8 +394,9 @@ export class BattleStage {
 
   /**
    * Stage plan for the full-bleed frame (design px, 1280×720).
-   * The tray occupies bottom-centre (~x 450–830, y > 560), so:
-   *  - the acting hero stands bottom-left, targeted foes bottom-right;
+   * The action bar occupies bottom-centre, so:
+   *  - the acting hero stands in the middle of the left half (x 256) and
+   *    targeted foes in the middle of the right half (x 1024);
    *  - background units spread into the space the foreground pair leaves
    *    free, ordered by slot, so faces stay visible without shrinking anyone;
    *  - in a row of three the middle unit stands a step back (and behind).

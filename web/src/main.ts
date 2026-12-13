@@ -8,12 +8,12 @@ import { Ability, AbilityKind, Combatant } from './types';
 /* =====================================================================
    BATTLE HUD — Visual-First ("Show, Don't Tell")
    - Zero overlays on ability artwork.
-   - Zero redundant labels or pill badges ("3/5", "SP", "SINGLE FOE", "ACTING").
-   - Action & reaction teach mechanics: hovering/selecting cards previews
-     SP diamonds and on-stage damage directly; hovering turn portraits
+   - Zero redundant labels or pill badges ("3/5", "SINGLE FOE", "ACTING").
+   - Action & reaction teach mechanics: hovering/selecting medallions previews
+     cooldowns and on-stage damage directly; hovering turn portraits
      spotlights units on stage.
-   - Details stay one deliberate gesture away (lingering hover, right-click,
-     turn-portrait click, or Journal).
+   - Details stay one deliberate gesture away (hover tooltip, tapping a hero,
+     holding or right-clicking an enemy, or a turn-portrait click).
    ===================================================================== */
 
 type ShrineChoice = 'brazier' | 'rations' | 'reliquary';
@@ -37,7 +37,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = '') 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const pct = (u: Combatant) => Math.max(0, Math.min(100, (u.currentHP / Math.max(1, u.maxHP)) * 100));
 
-/** Bold and color-code combat keywords consistently across tooltips, drawer, and journal. */
+/** Bold and color-code combat keywords consistently across tooltips, Profile modal, and Battle Menu. */
 const KEYWORD_RULES: Array<[RegExp, string]> = [
   [/\b(Party Lifesteal|Lifesteal)\b/g, 'kw-heal'],
   [/\b(Guard)\b/g, 'kw-guard'],
@@ -478,7 +478,7 @@ async function bootstrap() {
     syncMuteUI();
   });
 
-  // ---------- Lightweight Battle Menu Modal (replaces bloated Journal) ----------
+  // ---------- Lightweight Battle Menu Modal ----------
   let menuWrap: HTMLElement | null = null;
   function openMenu() {
     if (menuWrap) {

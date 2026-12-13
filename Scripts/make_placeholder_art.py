@@ -16,9 +16,9 @@ FONT = "/System/Library/Fonts/Supplemental/Georgia.ttf"
 
 # hero -> (accent RGB, {kind: ability name}); keep in step with web/src/content.ts.
 HEROES = {
-    "duelist": ((226, 214, 190), {"basic": "Feint & Lunge", "skill": "Find the Opening", "ult": "Coup de Grâce"}),
-    "crimson": ((214, 40, 66), {"basic": "Blood Lance", "skill": "Sanguine Tithe", "ult": "Crimson Communion"}),
-    "bodyguard": ((110, 214, 208), {"basic": "Pommel Rebuke", "skill": "Stand Between", "ult": "Prismatic Mantle"}),
+    "duelist": ((226, 214, 190), {"basic": "Lunge", "skill": "Expose", "ult": "Sever"}),
+    "crimson": ((214, 40, 66), {"basic": "Siphon", "skill": "Tithe", "ult": "Communion"}),
+    "bodyguard": ((110, 214, 208), {"basic": "Rebuke", "skill": "Interpose", "ult": "Aegis"}),
 }
 KIND_LABEL = {"basic": "I", "skill": "II", "ult": "III"}
 
