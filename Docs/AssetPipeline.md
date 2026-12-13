@@ -1,0 +1,28 @@
+# Staging Opal artwork
+
+For new illustrations, start with the [art guide and generation limits](ArtStylePromptGuide.md#generation-model-and-limits). For animated sprites, follow the [battle idle workflow](BattleIdleAnimation.md).
+
+## Source and runtime files
+
+Keep source art in `RawAssets/` and matching runtime WebP images in `web/public/assets/`. [Git LFS rules](../.gitattributes) cover both trees. Preserve filename case and relative `assets/…` paths for Vite’s relative base.
+
+[stage_web_assets.py](../Scripts/stage_web_assets.py) maps ability cards and builds cards, sprites, portraits, backgrounds and Ultimate artwork. [process_assets.py](../Scripts/process_assets.py) holds the other import mappings and shared processing helpers.
+
+For sprites, `find_raw` prefers a PNG over a same-key JPEG. `make_cutout` preserves native transparency and keys out a light background for opaque inputs. Keep WebP alpha lossless so hit testing follows the artwork. The sprite trim leaves 18 px at the top and sides and no padding below the feet.
+
+## Preview without changing tracked art
+
+Run from the repository root with Python 3 and Pillow. The staging script rewrites `cards_sheet.jpg` in the raw directory even when you override the output directory. Preview with a copy of the sources and a separate output directory.
+
+```sh
+python3 -m pip install -r Scripts/requirements.txt
+preview_dir="$(mktemp -d)" &&
+  cp -R RawAssets "$preview_dir/raw" &&
+  python3 Scripts/stage_web_assets.py --raw-dir "$preview_dir/raw" --output-dir "$preview_dir/assets"
+```
+
+## Rebuild and inspect
+
+1. Run `python3 Scripts/stage_web_assets.py` from the root to rebuild the tracked assets. Check the output for skipped inputs and inspect the changed files, including the card sheet.
+2. When adding or retrimming sprites, update [foot contacts](CombatDesignPrinciples.md#footing-and-landscape-light) in `web/src/grounding.ts`. Check portraits, halos, clipping, hit areas and ground contact at gameplay scale.
+3. Follow the [browser checks](Development.md#browser-checks) for visible changes. Commit only the intended sources and corresponding outputs.

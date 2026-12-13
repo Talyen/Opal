@@ -9,12 +9,12 @@ This document records deliberate gameplay and UX design decisions for Opal's com
 - **Never clutter artwork.** Do not overlay text, badges, keybind pills, or dark scrims on top of ability card artwork or character art.
 
 ## 1. Enemy Intents Are Hidden by Default
-- **Intentional design:** Enemy upcoming actions ("intents") are **never shown by default**—neither above enemies on the battle stage nor inside the Inspect Drawer.
+- **Intentional design:** Enemy upcoming actions ("intents") are **never shown by default**—neither above enemies on the battle stage nor inside the Profile modal.
 - **Rationale:** In Opal's dark-fantasy world, the party should not have omniscient knowledge of what an enemy is about to do.
 - **Reveal exception:** Enemy intents should only become visible when explicitly revealed by a friendly ability, relic, or status effect (`combatant.intentRevealed === true`).
 
 ## 2. HUD Information Architecture
-The screen answers the player's questions visually, with minimal chrome and one home per question:
+Give each player question one home on screen. Limit persistent controls to the turn ribbon with its Torchlight bar, the player-turn action bar and the top-right Battle Menu and Sound buttons.
 
 | Question | Home | Shown |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ The screen answers the player's questions visually, with minimal chrome and one 
 
 - **Space is earned:** The battle owns the full screen. No boxes-in-boxes, no SaaS headers/footers, no redundant text labels or keycap pills on persistent controls.
 - **Artwork keeps its native aspect ratio everywhere.** Ability cards are framed cleanly at 3:4 with nothing overlaid on the art; sprites, portraits, backdrops, and cut-ins are never stretched.
-- **Environmental & diegetic cues over meters:** Low Torchlight is communicated by the darkening battle environment, dimmer lantern glow, and dimmer action-bar lighting (with details inside the Journal). Low Sanity is communicated via character tinting, aura/wisps, and active status icons rather than a Sanity bar.
+- **Environmental & diegetic cues over meters:** Low Torchlight is communicated by the darkening battle environment, dimmer lantern glow, and dimmer action-bar lighting (with details on hover). Low Sanity is communicated via character tinting, aura/wisps, and active status icons rather than a Sanity bar.
 - **Unified Cooldown System (Heroes & Enemies, Zero SP):**
   - **Basic abilities** have no cooldown and are always usable.
   - **Skill abilities** have a short turn cooldown (typically 2 turns, starting ready on Turn 1). While cooling down, colour rises up the circular artwork from the bottom; hovering reveals remaining turns with an hourglass icon.
@@ -47,9 +47,9 @@ The screen answers the player's questions visually, with minimal chrome and one 
 - **Materials:** Matte obsidian/charcoal ink surfaces with razor-thin antique-gold hairlines and warm candlelit serif typography that harmonize with the inked dark-fantasy illustrations. No glass, blur, heavy 3D bevels, or translucent panels.
 
 ## 3. Style System & Readability Standards
-All HUD elements share tokens (colors in `web/src/palette.ts`, mirrored as CSS variables in `web/src/styles.css`; see [Palette](Palette.md); icon sizes in `web/src/ui/dom.ts`) to keep legibility and craft consistent:
+Follow the existing Reliquary interface design. All HUD elements share tokens (colors in `web/src/palette.ts`, mirrored as CSS variables in `web/src/styles.css`; see [Palette](Palette.md); icon sizes in `web/src/ui/dom.ts`) to keep legibility and craft consistent:
 - **Minimum font size:** `18px` (`--fs-xs`) is the strict floor across the entire app (at `1280×720` design scale, scaling cleanly with `--ui`) so players never squint at fine print.
-- **Minimum button & icon sizes (resolution-scaled with `--ui`):** `24px` (`ICON_SM` in `web/src/main.ts`) is the strict minimum icon size across the entire UI (status icons, Torchlight flame, cooldown hourglass, close `×`, lethal markers); `28px` (`ICON_MD`) for top-right menu/sound buttons (`56×56px` targets) and Shrine flame; `34px` (`ICON_LG`) for Shrine offering emblems (`72×72px`); `54px` height for text buttons.
+- **Minimum button & icon sizes (resolution-scaled with `--ui`):** `24px` (`ICON_SM` in `web/src/ui/dom.ts`) is the strict minimum icon size across the entire UI (status icons, Torchlight flame, cooldown hourglass, close `×`, lethal markers); `28px` (`ICON_MD`) for top-right menu/sound buttons (`56×56px` targets) and Shrine flame; `34px` (`ICON_LG`) for Shrine offering emblems (`72×72px`); `54px` height for text buttons.
 - **Standardized rounded corners (zero sharp corners):** Every UI surface uses the shared radius scale — `--r-sm: 10px`, `--r-md: 14px`, `--r-lg: 18px`, and `--r-pill: 9999px` (health bars, circular ability medallions, cooldown pills). Selected medallions use a single bright border + soft ambient glow (no double border).
 - **Minimum artwork & thumbnail sizes:** Portrait thumbnails must be large enough to read faces at a glance — `46px` upcoming / `62px` active on the turn ribbon, `48px` on the Shrine party strip, `72×90px`+ in modals/drawers, and `96px` / `108px` for circular ability medallions.
 - **Instant, anchored tooltips:** Ability tooltips appear immediately on hover (zero delay, zero intro slide/fade animation), centered directly above the hovered medallion with a pointer caret, left-aligned short sentences on separate lines, `25px` titles, `18px` body copy, and keyword colors defined once in `web/src/keywords.ts` (Alchemy's palette, plus Sanity violet and Torchlight amber).
@@ -58,6 +58,8 @@ All HUD elements share tokens (colors in `web/src/palette.ts`, mirrored as CSS v
 - **Battle landscapes:** Each encounter independently draws one of the eight [approved landscapes](BattleBackgrounds.md#in-game-landscapes). Keep the scene fixed through selection, turns and resizing. A replay seed reproduces the scenery without consuming combat rolls.
 - **Symmetrical middle-anchored foreground:** Combatants use only two discrete sizes — smaller background standing depth and full-scale close-up foreground. Both the acting hero (left half, `x = 256`) and targeted enemy (right half, `x = 1024`) stand centered in the middle of their respective side with background allies/foes flanking symmetrically on left and right. Area abilities bring all targeted foes forward at full foreground scale.
 - **Grounded combatants:** Every combatant stands solidly on the ground plane with zero procedural squish/stretch or hovering; foreground close-ups remain locked in the foreground until their ability animations finish, on both hero and enemy turns.
+
+Keep silhouettes separate and foreground actors clear of the action bar through the end of friendly and enemy actions. Verify both with the [browser checks](Development.md#browser-checks).
 
 ### Footing and landscape light
 
