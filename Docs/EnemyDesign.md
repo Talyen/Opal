@@ -1,8 +1,17 @@
 # Designing Opal enemies in Google Flow
 
-Start with the [first encounter studies](EnemyStudies-2026-12-13.md). These are pitches. Keep selections, discarded ideas and requests for another pass separate from the playable roster.
+## Default batch · three thematic packs of three
 
-## Build a comparison
+Design most enemies as members of an encounter. A normal review batch is **three distinct packs, each with one larger leader and two different minion designs**. A returning leader counts toward the nine. Keep its chosen render and generate only the missing members. See [The Bridal Court, Order of the Last Sun and The Drowned Chapel](EnemyPacks-2026-12-13.md).
+
+1. Give each pack a one-sentence premise and a shared palette. Pick a material, shape or custom to repeat. Let the leader own the largest silhouette and strongest expression of that idea.
+2. Give each minion a different job, posture and outline. Change the purpose of the motif each time. A moth wears the silk, a caterpillar steals it and a spider weaves it. Check that the two minions remain distinguishable without color.
+3. Generate each member separately in [Opal on Flow](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1). Use Image, 4:3 landscape, Nano Banana 3, 1k, Medium, x1. Leave attachments empty. Use the [pack prompt recipe](EnemyPacks-2026-12-13.md#prompt-recipe) with the full hero style paragraph. Carry family traits forward in prose. Keep individual corrections local.
+4. Assemble one row per pack on a common ground line, leader first and visibly larger. Check the silhouettes at thumbnail size. Cover the leader and see whether the minions still belong together. Try swapping a minion into another row. If it fits equally well, strengthen the shared idea.
+5. Record the briefs, links, exceptions and one review question per pack. Keep feedback on the whole group separate from changes to individual members. These are concept studies. Production scale, combat rules and roster selection remain open.
+
+## Optional study · compare treatments of one encounter
+
 
 1. Pick a small encounter. Read the ability names and effects in `web/src/content.ts`. Give each enemy a verb, a distinct outline and a place for the eye to land. Show what the creature is capable of while keeping its next action hidden.
 2. Write three pitches per role. For **archetype**, name a familiar creature and give it one disarming habit. For **anatomy**, ask which part of the body could make the sound or movement. For **place**, choose a local craft or custom and give the same material a different job on each body. Try a bowl as a jaw, a mask and a vessel.

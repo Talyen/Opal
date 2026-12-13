@@ -118,7 +118,7 @@ Three facing tests share the full style paragraph above. The other favorites use
 
 ## Enemy design
 
-Use the [enemy workflow and prompt](EnemyDesign.md) for opponents. Match the heroes’ 4:3 canvas and full character style paragraph. Direct attention toward screen left.
+Use the [enemy workflow and prompt](EnemyDesign.md) for opponents. Default to three thematic packs per batch, each with one larger leader and two distinct minions. Match the heroes’ 4:3 canvas and full character style paragraph. Direct attention toward screen left.
 
 ## Environmental design
 
