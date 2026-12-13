@@ -85,7 +85,8 @@ export class CombatantActor {
     onTap: (id: string) => void,
     onHoldInspect: (id: string) => void,
     onHoverChange: (id: string, hovered: boolean) => void,
-    onHoldEnd: (id: string) => void = () => {}
+    onHoldEnd: (id: string) => void = () => {},
+    onRightClick: (id: string) => void = () => {}
   ) {
     this.id = unit.id;
     this.isHero = unit.isHero;
@@ -150,7 +151,11 @@ export class CombatantActor {
     });
 
     let didHold = false;
-    this.sprite.on('pointerdown', () => {
+    this.sprite.on('pointerdown', (ev) => {
+      if (ev.button === 2) {
+        onRightClick(this.id);
+        return;
+      }
       didHold = false;
       if (this.holdTimer !== null) window.clearTimeout(this.holdTimer);
       this.holdTimer = window.setTimeout(() => {
@@ -169,7 +174,8 @@ export class CombatantActor {
         onHoldEnd(this.id);
       }
     };
-    this.sprite.on('pointerup', () => {
+    this.sprite.on('pointerup', (ev) => {
+      if (ev.button === 2) return;
       const held = didHold;
       clearHold();
       if (!held) onTap(this.id);

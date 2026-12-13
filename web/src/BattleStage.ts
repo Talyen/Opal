@@ -61,10 +61,12 @@ export class BattleStage {
   private lastScreen: string = '';
   private currentTorchlight = 84;
   private engine: CombatEngine;
-  /** HUD hooks: tap, press-and-hold start, and hold release on a combatant. */
+  /** HUD hooks: tap, press-and-hold start, hold release, hover, and right-click inspect on a combatant. */
   onTapUnit: ((id: string) => void) | null = null;
   onHoldUnit: ((id: string) => void) | null = null;
   onHoldEndUnit: ((id: string) => void) | null = null;
+  onHoverUnit: ((id: string, hovered: boolean) => void) | null = null;
+  onRightClickUnit: ((id: string) => void) | null = null;
 
   private camX = 0;
   private camY = 0;
@@ -299,8 +301,9 @@ export class BattleStage {
           this.vfxTextures,
           (id) => (this.onTapUnit ? this.onTapUnit(id) : this.engine.tapUnit(id)),
           (id) => (this.onHoldUnit ? this.onHoldUnit(id) : this.engine.inspectUnit(id)),
-          () => {},
-          (id) => this.onHoldEndUnit?.(id)
+          (id, hovered) => this.onHoverUnit?.(id, hovered),
+          (id) => this.onHoldEndUnit?.(id),
+          (id) => this.onRightClickUnit?.(id)
         );
         const pos = plan.get(unit.id) ?? { x: unit.isHero ? 280 : 1000, y: 530, scale: 0.9, z: 10 };
         actor.root.position.set(pos.x, pos.y);
@@ -404,10 +407,10 @@ export class BattleStage {
     const bySlot = (a: Combatant, b: Combatant) => a.slotIndex - b.slotIndex;
 
     // Heroes
-    if (fgHeroId) plan.set(fgHeroId, { x: 270, y: 748, scale: 1.72, z: 48 });
+    if (fgHeroId) plan.set(fgHeroId, { x: 256, y: 716, scale: 1.64, z: 48 });
     const bgHeroes = this.engine.heroes.filter((h) => h.id !== fgHeroId && h.currentHP > 0).sort(bySlot);
     const heroXs: Record<number, number[]> = fgHeroId
-      ? { 1: [470], 2: [125, 470] }
+      ? { 1: [470], 2: [120, 470] }
       : { 1: [300], 2: [190, 430], 3: [140, 310, 480] };
     bgHeroes.forEach((h, i) => {
       const n = bgHeroes.length;
@@ -420,9 +423,9 @@ export class BattleStage {
     fgEnemyIds.forEach((id, i) => {
       const u = this.engine.unitById(id);
       if (!u) return;
-      if (fgN === 1) plan.set(id, u.isBoss ? { x: 1075, y: 748, scale: 1.46, z: 44 } : { x: 1050, y: 748, scale: 1.68, z: 44 });
-      else if (fgN === 2) plan.set(id, { x: [935, 1140][i], y: 728, scale: u.isBoss ? 1.26 : 1.4, z: 44 + i });
-      else plan.set(id, { x: [945, 1080, 1210][Math.min(2, i)], y: 712, scale: 1.14, z: 43 + i });
+      if (fgN === 1) plan.set(id, u.isBoss ? { x: 1055, y: 716, scale: 1.38, z: 44 } : { x: 1045, y: 716, scale: 1.58, z: 44 });
+      else if (fgN === 2) plan.set(id, { x: [940, 1140][i], y: 708, scale: u.isBoss ? 1.24 : 1.38, z: 44 + i });
+      else plan.set(id, { x: [945, 1080, 1210][Math.min(2, i)], y: 702, scale: 1.12, z: 43 + i });
     });
     const bgEnemies = this.engine.enemies.filter((e) => !fgEnemyIds.includes(e.id) && e.currentHP > 0).sort(bySlot);
     const hasBoss = bgEnemies.some((e) => e.isBoss);
@@ -440,6 +443,13 @@ export class BattleStage {
       plan.set(e.id, { x: enemyXs[i] ?? 1000, y, scale: e.isBoss ? 0.98 : 0.9, z: e.isBoss ? 22 : mid ? 15 : 17 + i });
     });
     return plan;
+  }
+
+  /** Highlight a combatant from external HUD hover (e.g. hovering its turn-ribbon medallion). */
+  setHoveredUnit(id: string | null) {
+    for (const [uid, actor] of this.actors) {
+      actor.isHovered = uid === id;
+    }
   }
 
   /**

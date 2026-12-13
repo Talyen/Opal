@@ -2,39 +2,44 @@
 
 This document records deliberate gameplay and UX design decisions for Opal's combat prototype so future iterations preserve them.
 
+## 0. Core UX Philosophy — Show, Don't Tell
+- **More information is often worse.** Adding more text, labels, pill badges, or redundant numbers is almost never the right solution to a UI/UX problem.
+- **Root-cause, don't annotate.** When something feels unclear, find the simplest, most elegant visual form for that information—and disclose only the key detail at the exact moment and context it matters.
+- **Teach through action and reaction.** Players should learn rules from immediate visual feedback (e.g., an SP diamond dimming on hover/selection to show cost, an empty socket glowing to show gain, a card rising when selected, a spotlight shifting on hover) rather than reading explanatory prose or redundant counts like `3/5` next to five diamonds.
+- **Never clutter artwork.** Do not overlay text, badges, keybind pills, or dark scrims on top of ability card artwork or character art.
+
 ## 1. Enemy Intents Are Hidden by Default
-- **Intentional design:** Enemy upcoming actions ("intents") are **never shown by default**—neither above enemies on the battle stage nor inside the Character Folio / Inspection Sheet.
+- **Intentional design:** Enemy upcoming actions ("intents") are **never shown by default**—neither above enemies on the battle stage nor inside the Inspect Drawer.
 - **Rationale:** In Opal's dark-fantasy world, the party should not have omniscient knowledge of what an enemy is about to do.
 - **Reveal exception:** Enemy intents should only become visible when explicitly revealed by a friendly ability, relic, or status effect (`combatant.intentRevealed === true`).
 
 ## 2. HUD Information Architecture
-The screen answers the player's questions in the order they ask them, and each question has one home:
+The screen answers the player's questions visually, with minimal chrome and one home per question:
 
 | Question | Home | Shown |
 | --- | --- | --- |
-| Whose turn is it, and who is next? | **Turn rail**, top centre: the acting unit's coin, larger and named, then the next five coins; a brass tick marks the next round. | Always in battle |
-| What can I do, and what does it cost? | **Command tray**, bottom centre: three ability cards with their cost set into each card's foot, and the Skill Point gems beneath. | On the player's turn |
-| What will it do, and to whom? | **The world**: the chosen ability's name and one-line effect above the tray; health bars with predicted numbers over the targets; the stage lights and brings targets forward. | On the player's turn |
-| Commit | The **Cast** plate under the raised card, Enter/Space, tapping the raised card again, or tapping the current target again. | On the player's turn |
-| What state is everyone in? | **Health bars** over every living combatant with their *active* statuses as small icons beneath. | During the player's turn; briefly over struck units otherwise |
-| Everything else (full stats, descriptions, lore, log, settings) | One gesture away: press-and-hold a combatant, coin or card to peek, keep holding for the **Folio**; the **Journal** button (top right, `J`) for Company, Bestiary, Chronicle, torchlight and sound. | On demand |
+| Whose turn is it, and who is next? | **Floating turn ribbon**, top centre: the acting unit's portrait (larger and named), then the next five portraits; a thin gold hairline marks the next round. Hovering a portrait spotlights that unit on stage. | Always in battle |
+| What can I do, and what does it cost? | **Action bar**, bottom centre: three clean 3:4 ability cards (zero overlays on the artwork) and five SP diamonds beneath. Only the selected ability's name rests quietly above the row. | On the player's turn |
+| What will it do, and to whom? | **The world**: pulsing bar chunks directly on target health bars show predicted damage, healing, self-cost, and ward (with a skull icon only on lethal); the stage lights and brings targets forward; SP diamonds pulse to preview gain or spend. | On the player's turn |
+| Commit | Quiet **Cast** text beneath the raised card, Enter/Space, clicking the raised card again, or clicking the current target again. | On the player's turn |
+| What state is everyone in? | **Health bars** over every living combatant (pure visual bars, no floating HP numbers) with their *active* statuses beneath. | During the player's turn; briefly over struck units otherwise |
+| Deeper details (descriptions, stats, lore, log) | Lingering hover on a card (or touch-hold) reveals its description; clicking a turn portrait, right-clicking a unit, or long-pressing opens the **Inspect drawer**; top-right floating icons open the **Journal** (`J`) or toggle **Sound** (`M`). | On demand |
 
-- **Space is earned:** The battle owns the full screen. Persistent objects are only the turn rail, the command tray (player turn only) and the Journal button. Nothing explains itself in prose on the battlefield; prose lives in peeks, the Folio and the Journal.
-- **Artwork keeps its native aspect ratio everywhere.** Ability cards are framed at 3:4 to show the whole card art; sprites, portraits, backdrops and cut-ins are never stretched (the stage canvas follows its host's size exactly; DOM art uses `object-fit`/`background-size: cover`).
-- **Environmental & diegetic cues over meters:** Low Torchlight is communicated by the darkening cathedral environment, dimmer lantern glow, and dimmer tray lighting (with Torchlight status and Relic notes available inside the Journal). Low Sanity is communicated via character tinting, aura/wisps, and status entries rather than a Sanity bar.
-- **Resource & cooldown clarity:**
-  - **Basic abilities** are free and generate `+1 SP`; their card foot shows an empty gem socket with a `+`.
-  - **Skill abilities** cost `1 SP` with no cooldown; their card foot shows a lit gem (dark when you cannot pay).
-  - **Ultimate abilities** cost `0 SP` and are rate-limited by turn cooldowns (never usable on turn 1). While charging, colour rises up the card art and a brass medallion in the card foot counts the turns; when ready the card breathes warm light.
-  - **SP previews** sit on the gems: a gem about to be spent dims and pulses; a gem about to be gained glows as an outline.
+- **Space is earned:** The battle owns the full screen. No boxes-in-boxes, no SaaS headers/footers, no redundant text labels or keycap pills on persistent controls.
+- **Artwork keeps its native aspect ratio everywhere.** Ability cards are framed cleanly at 3:4 with nothing overlaid on the art; sprites, portraits, backdrops, and cut-ins are never stretched.
+- **Environmental & diegetic cues over meters:** Low Torchlight is communicated by the darkening cathedral environment, dimmer lantern glow, and dimmer action-bar lighting (with details inside the Journal). Low Sanity is communicated via character tinting, aura/wisps, and active status icons rather than a Sanity bar.
+- **Resource & cooldown clarity through reaction:**
+  - **Basic abilities** generate `+1 SP`: hovering or selecting one glows the next empty SP diamond as a warm outline.
+  - **Skill abilities** cost `1 SP`: hovering or selecting one pulses/dims the rightmost lit SP diamond; trying to cast at 0 SP shakes the card and flashes the empty diamonds crimson.
+  - **Ultimate abilities** cost `0 SP` and recharge by turn (never usable on turn 1): while charging, colour rises up the card art from the bottom and a quiet numeral sits *below* the card (never on top of the art); when ready, the numeral vanishes and the card softly breathes golden light.
   - **HP costs** (such as Sanguine Tithe) never drop the caster below 1 HP, so a skill cannot kill its own caster.
-- **Predicted outcomes are numbers, not prose:** Targets show the expected damage, healing or ward as a number over their health bar, with the matching segment marked on the bar. Costs to the caster (such as HP) appear over the caster.
+- **Predicted outcomes are visual bar chunks, not numbers or prose:** Targets show expected damage, healing, ward, and self-cost directly as pulsing segments on their health bars (plus a skull icon *only* when an attack is lethal). Avoid floating HP numbers or damage preview numbers on the battlefield.
 - **Guard:** A guarded hero's single-target attacks (strike and dread) land on their living protector instead, until the protector's next turn begins. Party-wide attacks are not intercepted. The guarded hero shows an active "Guarded" status; the interception itself is announced with an "Intercept" float on the protector.
 - **No glowing outlines around combatants:** Selection, hover, and foreground prominence are communicated through **2.5D directional lighting, spotlight lift, and atmospheric depth**, never cartoon/neon rim borders.
 - **No incoming status effect previews on combatants:** Status lists reflect *active* effects only—do not preview incoming statuses (such as Mark on enemies or buff indicators on foreground heroes) before an ability is cast.
-- **No target indicator on foreground party combatants:** The active hero in the foreground is already framed by staging, spotlighting and the turn rail and does not need a target/arrow indicator.
-- **Materials:** Opaque, rendered materials lit by one warm key light from the upper left (walnut, aged brass, velvet, parchment). No glass, blur or translucent panels.
+- **No target indicator on foreground party combatants:** The active hero in the foreground is already framed by staging, spotlighting, and the turn ribbon and does not need a target/arrow indicator.
+- **Materials:** Matte obsidian/charcoal ink surfaces with razor-thin antique-gold hairlines and warm candlelit serif typography that harmonize with the inked dark-fantasy illustrations. No glass, blur, heavy 3D bevels, or translucent panels.
 
 ## 3. Staging & Cinematography
-- **Mid-screen background, corner-anchored foreground:** Standing background combatants occupy the middle vertical band of the scene with clear separation. Active/targeted foreground combatants step dramatically closer to the camera, anchored cleanly in the bottom-left (hero) and bottom-right (enemy) regardless of their background slot, avoiding overlap with the bottom-center Reliquary tray.
+- **Mid-screen background, corner-anchored foreground:** Standing background combatants occupy the middle vertical band of the scene with clear separation. Active/targeted foreground combatants step dramatically closer to the camera, anchored cleanly in the bottom-left (hero) and bottom-right (enemy) regardless of their background slot, avoiding overlap with the bottom-center action bar.
 - **Grounded combatants:** Every combatant stands solidly on the ground plane with zero procedural squish/stretch or hovering; foreground close-ups remain locked in the foreground until their ability animations finish, on both hero and enemy turns.
