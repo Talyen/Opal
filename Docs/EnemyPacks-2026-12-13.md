@@ -4,6 +4,18 @@
 
 Review one row at a time. The [pack workflow](EnemyDesign.md) uses illustrative relative sizes. These designs have no assigned gameplay effects.
 
+## Follow-up · 13 December 2026
+
+**Paused at the Nano Banana 3 usage limit.** Flow declined the first new study, the bridal mantis. No new images completed in this follow-up and no fallback was submitted. The last completed image was C3 in the original batch.
+
+Keep the favorited **A3 Veil Weaver** and **B2 Ember Bearer**. The other new designs from this sheet were not selected. Make the next minions smaller and thinner beside each elite. The original Palace Moth remains a reference. The crane is out.
+
+Pending pitches for the next available batch, still open for review.
+
+- A small ivory mantis with folded forelegs and narrow wine-red wings beside the Veil Weaver.
+- A broad fire keeper cradling a brazier and a wiry candle bearer beside the Ember Bearer.
+- A black ram idol with two slight attendants, a bowing devotee in a hare mask and a narrow-legged lamb. Bone masks and crimson cords connect the three.
+
 ## A · The Bridal Court
 
 The palace has been empty for years. Its attendants still prepare a wedding gown every night.

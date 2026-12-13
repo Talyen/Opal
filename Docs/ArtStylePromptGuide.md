@@ -4,6 +4,12 @@
 
 **Illustration art direction — Studio Trigger × Hades.** Opal’s dark-fantasy illustration style uses Studio Trigger’s sharp silhouette geometry and hard cel-shadow wedges with Hades’ dense black comic ink and concentrated jewel-tone color.
 
+## Generation model and limits
+
+Use **only the latest version of Nano Banana** for all Opal asset generation, including exploratory studies, variants and production art. As of 13 December 2026, that is Nano Banana 3. Check the selected model in Flow before submitting a batch. Older study logs describe past runs.
+
+If the latest version hits its usage limit, pause generation immediately. Tell the user and note the date, model, last completed item and pending briefs in the batch log. Leave the remaining slots open until the latest version is available again. Do not switch models or keep retrying.
+
 ## Shared art direction
 
 - **Shape and line.** Use clear angular silhouettes, decisive gestures, and a few broad planes. Put fine linework where it describes construction, wear, or a feature the viewer needs to read.

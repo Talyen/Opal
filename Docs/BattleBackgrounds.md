@@ -34,7 +34,7 @@ Start clear ground halfway down. Use a few small material marks to show distance
 
 ## Generate a pair
 
-In [Opal on Google Flow](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1), use Image, Nano Banana 3, 16:9, ×2, empty attachments. For the first tests we used the following opening line with one brief substituted, then the shared paragraphs. Retain the complete environmental style from the [art guide](ArtStylePromptGuide.md#environmental-design).
+In [Opal on Google Flow](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1), use Image, [the latest Nano Banana](ArtStylePromptGuide.md#generation-model-and-limits), 16:9, ×2, empty attachments. For the first tests we used the following opening line with one brief substituted, then the shared paragraphs. Retain the complete environmental style from the [art guide](ArtStylePromptGuide.md#environmental-design).
 
 ```text
 Original Opal dark-fantasy environment concept. [Brief]

@@ -48,6 +48,7 @@ For input or staging changes, check the 1280×720 layout and a resized viewport.
 
 Read [Art Style Prompt Guide](Docs/ArtStylePromptGuide.md) for illustrations. Use text-only concept and variant prompts and keep the relevant template’s full style paragraph. The illustration direction applies only to artwork. Follow the existing Reliquary design for UI.
 
+- Generate Opal assets only with the latest Nano Banana release (currently Nano Banana 3). If it hits a usage limit, stop generating, report the limit and record pending work. Never switch to another model. See [Generation model and limits](Docs/ArtStylePromptGuide.md#generation-model-and-limits).
 - Keep source art in `RawAssets/` and ship matching runtime files in `web/public/assets/` as WebP. Sprites keep lossless alpha so hit testing matches the art. Both trees are tracked by Git LFS (`.gitattributes`). Preserve filename case and relative `assets/…` paths for Vite’s relative base.
 - From the repository root, use Python 3 with Pillow (`pip install -r Scripts/requirements.txt`). `python3 Scripts/stage_web_assets.py` rebuilds cards, sprites, portraits and backgrounds. It also rewrites `RawAssets/cards_sheet.jpg`, even with a custom output directory. Use a copy of `RawAssets/` with `--raw-dir` and a temporary `--output-dir` for previews.
 - `Scripts/process_assets.py` holds shared processing helpers and the non-card import map. The current cutout pass assumes light backgrounds on JPEGs and replaces alpha. Preserve native transparency when adding RGBA sources.
