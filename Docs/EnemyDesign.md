@@ -27,3 +27,23 @@ Draw one full-body enemy in a sustained battle idle, feet planted. Level three-q
 - At full size, trace each limb to the ground and inspect gaps, edges and stray effects. Record the Flow link, the exact brief, what survived and one change to try. Ask for a favorite per role and the party that belongs together. Keep those answers separate.
 - For a second pass, describe the winning traits again in text and change one relationship, such as the angle of the jaw against the chest. Compare alongside the original. Keep individual corrections in the study log.
 - Before promotion, inspect the downloaded file for real alpha, preview it with heroes on a battle background at gameplay size and check spacing, foot contact and hit areas. A pale preview alone cannot establish transparency. Follow the repository asset workflow for approved sources.
+
+## Cel shading comparison · 13 December 2026
+
+![Hero references on the left, cel studies in the middle, original enemies on the right](EnemyCelPass.jpg)
+
+Compare the middle figure with the hero on its left first. Then check the [original enemy](EnemyStudies-2026-12-13.md) on its right. All nine previews retain their 4:3 framing on the same gray. The three [hero studies](HeroShortlist-2026-12-13-D.md) were used only for review.
+
+Reuse A2, C1 and B3 with the following paragraph between the subject and STYLE FUSION. Check the saved prompt for “ANIME CEL PASS” before logging a result. Text-only rerolls can change the costume, pose and proportions along with the shading.
+
+```text
+ANIME CEL PASS: Draw a finished hand-inked 2D anime production cel. Use bold tapered black contours and economical interior lines. Give each material one flat local color, one large sharply cut shadow shape and a tiny graphic highlight. Group surface texture into a few angular locks or facets. Draw smoke as flat interlocking ribbons. Keep all edges crisp. No brush texture, soft modeling, gradients, airbrush, realistic rendering or ambient occlusion.
+```
+
+| Hero | Flow study | What changed |
+| --- | --- | --- |
+| Odette | [Abbey Singer](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/a89969c2-16b4-4127-856d-a171ed22fe04) | The face and blue pleats sit closer to the hero treatment. The new censer competes with the Wraith’s identity. |
+| Livia | [Orchard Mastiff](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/3074b898-9023-4969-8f8a-5f05800153d0) | The blue porcelain rim reads immediately. The wood still has many fine furrows compared with the broad folds on Livia. |
+| Vita | [Incense Toad](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/58c42577-4f9e-41dd-906a-8a2c0349c984) | The cheek and belly show the clearest change in shading. The flatter smoke lost some of the original emerald brightness. |
+
+For the next trial, reserve the smoke sentence for creatures that emit fumes. Both the singer and mastiff picked up stray smoke. Try grouping the mastiff’s bark into broad overlapping plates. Keep the toad’s new shadow shapes and test brighter emerald against them.
