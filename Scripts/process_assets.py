@@ -3,6 +3,8 @@
 Process raw character/enemy/backdrop images into transparent 0px-footline sprites,
 square portraits, and resized backdrops in web/public/assets/.
 """
+from __future__ import annotations
+
 import argparse
 import shutil
 from collections import deque
@@ -16,12 +18,9 @@ DEFAULT_WEB_ASSETS = PROJECT_ROOT / "web" / "public" / "assets"
 SOURCE_MAP = {
     "bg_nave": "Gothic_cathedral_game_battle_bac__89332799.jpg",
     "bg_shrine": "Ruined_gothic_chapel_altar_lighting_0e91b7cd.jpg",
-    "ult_seraphina": "Paladin_raising_glowing_halberd_6368308a.jpg",
-    "ult_vespera": "Gothic_arcanist_casting_spell_edaa108a.jpg",
-    "ult_rowan": "Lantern_alchemist_holding_brass___bd66e8b9.jpg",
-    "hero_seraphina": "Female_paladin_holding_glowing_h__fe2d0103.jpg",
-    "hero_vespera": "Noblewoman_conjuring_blood-blade_02da1d12.jpg",
-    "hero_rowan": "Lantern_alchemist_character_hold__e7f9937a.jpg",
+    "hero_duelist": "Duelist.png",
+    "hero_crimson": "Crimson.png",
+    "hero_bodyguard": "Bodyguard.png",
     "enemy_acolyte": "Cultist_swinging_brass_censer_fe9c6ed7.jpg",
     "enemy_stalker": "Gothic_hound_beast_prowling_4e912b95.jpg",
     "enemy_wraith": "Censer_Wraith_enemy_sprite_illus__971e9544.jpg",
@@ -29,9 +28,9 @@ SOURCE_MAP = {
 }
 
 SPRITE_KEYS = [
-    "hero_seraphina",
-    "hero_vespera",
-    "hero_rowan",
+    "hero_duelist",
+    "hero_crimson",
+    "hero_bodyguard",
     "enemy_acolyte",
     "enemy_stalker",
     "enemy_wraith",
@@ -41,9 +40,9 @@ SPRITE_KEYS = [
 OPAQUE_KEYS = [
     "bg_nave_stage",
     "bg_shrine",
-    "ult_seraphina",
-    "ult_vespera",
-    "ult_rowan",
+    "ult_duelist",
+    "ult_crimson",
+    "ult_bodyguard",
 ]
 
 
@@ -139,6 +138,30 @@ def remove_white_background(img: Image.Image) -> Image.Image:
     return rgba
 
 
+def find_raw(raw_dir: Path, key: str) -> Path | None:
+    """Raw sources are PNG (native transparency) or JPEG (light background)."""
+    for ext in (".png", ".jpg"):
+        path = raw_dir / f"{key}{ext}"
+        if path.exists():
+            return path
+    return None
+
+
+def make_cutout(src: Path) -> Image.Image:
+    """Keep native alpha for RGBA sources; key out the light background otherwise."""
+    img = Image.open(src)
+    if img.mode in ("RGBA", "LA") or "transparency" in img.info:
+        rgba = img.convert("RGBA")
+        bbox = rgba.split()[3].point(lambda v: 255 if v > 8 else 0).getbbox()
+        if bbox:
+            pad = 12
+            w, h = rgba.size
+            rgba = rgba.crop((max(0, bbox[0] - pad), max(0, bbox[1] - pad), min(w, bbox[2] + pad), min(h, bbox[3] + pad)))
+        rgba.thumbnail((768, 768), Image.Resampling.LANCZOS)
+        return rgba
+    return remove_white_background(img)
+
+
 def trim_sprite_exact_footline(img: Image.Image) -> Image.Image:
     """
     Trims the bottom to exactly 0px below the lowest solid pixel (alpha > 45)
@@ -200,7 +223,7 @@ def main():
         for key, src_name in SOURCE_MAP.items():
             src_path = args.input_dir / src_name
             if src_path.exists():
-                shutil.copy2(src_path, raw_dir / f"{key}.jpg")
+                shutil.copy2(src_path, raw_dir / f"{key}{src_path.suffix.lower()}")
                 print(f"Copied raw: {key}")
 
     for key in OPAQUE_KEYS:
@@ -213,10 +236,10 @@ def main():
         print(f"Processed backdrop: {key} {img.size}")
 
     for key in SPRITE_KEYS:
-        src = raw_dir / f"{key}.jpg"
-        if not src.exists():
+        src = find_raw(raw_dir, key)
+        if src is None:
             continue
-        cutout = remove_white_background(Image.open(src))
+        cutout = make_cutout(src)
         trimmed = trim_sprite_exact_footline(cutout)
         trimmed.save(out_dir / "sprites" / f"{key}.png", "PNG", optimize=True)
         portrait = make_portrait_crop(cutout)

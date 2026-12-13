@@ -26,10 +26,10 @@ Read [Combat Design Principles](Docs/CombatDesignPrinciples.md) before changing 
 
 - Hide enemy intent everywhere, including inspection, unless `intentRevealed === true`. Show only active statuses.
 - Basics generate 1 SP up to 5. Skills spend 1 SP without a cooldown. Ultimates spend no SP, start locked and recharge by turn. Preview SP changes on the gems.
-- Keep persistent controls to the Reliquary tray, Journal knob and turn scroll. Use contextual health and inspection cues, environmental lighting for Torchlight and character effects for Sanity.
+- Follow the HUD information architecture in the guide: the turn rail, the command tray (player turn only) and the Journal button are the only persistent objects. Health bars and predicted numbers appear over combatants; details stay one press-and-hold away. Use environmental lighting for Torchlight and character effects for Sanity.
 - Keep feet planted and silhouettes separate. Use lighting and depth for focus. Avoid glowing outlines, hovering, squashing and stretching. Keep foreground actors clear of the tray in their respective corners through the end of both friendly and enemy actions.
 
-For input or staging changes, check the 1280×720 layout and a resized viewport. Tap to select and confirm, hold for a peek and then the Folio, and verify release does not cast. Try keys 1–3, arrows and Enter. Check that targeting, visible art and hit areas stay aligned through an enemy turn.
+For input or staging changes, check the 1280×720 layout and a resized viewport. Tap to select and confirm (Cast plate, raised card or current target), hold for a peek and then the Folio, and verify release does not cast. Try keys 1–3, arrows and Enter. Check that targeting, visible art and hit areas stay aligned through an enemy turn.
 
 ## Artwork and assets
 

@@ -1,22 +1,22 @@
 import { Combatant } from './types';
 
 export function makeStartingParty(): Combatant[] {
-  const rowan: Combatant = {
-    id: 'hero_rowan',
-    name: 'Rowan',
-    title: 'Lantern Alchemist',
+  const duelist: Combatant = {
+    id: 'hero_duelist',
+    name: 'Duelist',
+    title: 'Errant Blade',
     isHero: true,
-    spritePath: 'assets/sprites/hero_rowan.png',
-    portraitPath: 'assets/sprites/portrait_hero_rowan.png',
-    ultimateArtPath: 'assets/bg/ult_rowan.jpg',
+    spritePath: 'assets/sprites/hero_duelist.png',
+    portraitPath: 'assets/sprites/portrait_hero_duelist.png',
+    ultimateArtPath: 'assets/bg/ult_duelist.jpg',
     slotIndex: 0,
-    baseHeight: 270,
-    maxHP: 145,
-    currentHP: 145,
+    baseHeight: 272,
+    maxHP: 138,
+    currentHP: 138,
     shield: 0,
-    attack: 22,
+    attack: 30,
     speed: 126,
-    sanity: 100,
+    sanity: 96,
     resolveState: 'none',
     ultimateCooldown: 2,
     atkBuffTurns: 0,
@@ -26,75 +26,70 @@ export function makeStartingParty(): Combatant[] {
     bossPhaseTwo: false,
     abilities: [
       {
-        id: 'rowan_basic',
-        name: 'Ember Vial',
+        id: 'duelist_basic',
+        name: 'Feint & Lunge',
         kind: 'basic',
-        subtitle: '+1 SP · Brightens Torch',
-        description: 'Hurl a molten alchemical flask that scorches a foe and brightens the lantern.',
-        cardArt: 'assets/cards/card_rowan_basic.jpg',
+        subtitle: '+1 SP · Keen Critical',
+        description: 'Draw the guard wide with a feint, then lunge through the gap. +15% critical chance.',
+        cardArt: 'assets/cards/card_duelist_basic.jpg',
         targetScope: 'singleEnemy',
         spDelta: 1,
-        vfx: 'emberFlask',
-        accentHex: 0xffa64d,
-        effects: [
-          { type: 'damage', multiplier: 0.95 },
-          { type: 'torchlight', delta: 8 }
-        ]
+        vfx: 'rapierLunge',
+        accentHex: 0xe2d6be,
+        effects: [{ type: 'damage', multiplier: 1.0, extraCrit: 0.15 }]
       },
       {
-        id: 'rowan_skill',
-        name: 'Elixir of Lucidity',
+        id: 'duelist_skill',
+        name: 'Find the Opening',
         kind: 'skill',
-        subtitle: '1 SP · Heal, Calm Mind, +ATK',
-        description: 'Restore an ally’s vitality and steady their nerves while granting +25% Attack for 2 turns.',
-        cardArt: 'assets/cards/card_rowan_skill.jpg',
-        targetScope: 'singleAlly',
+        subtitle: '1 SP · Mark, then Strike',
+        description: 'Read the foe’s stance and Mark them for 2 turns (+20% damage taken), then strike the opening.',
+        cardArt: 'assets/cards/card_duelist_skill.jpg',
+        targetScope: 'singleEnemy',
         spDelta: -1,
-        vfx: 'lucidityHeal',
-        accentHex: 0x3ce6c4,
+        vfx: 'openingThrust',
+        accentHex: 0xd9c7a3,
         effects: [
-          { type: 'heal', amount: 48 },
-          { type: 'sanity', amount: 25, target: 'targets' },
-          { type: 'atkBuff', turns: 2 }
+          { type: 'applyMark', turns: 2 },
+          { type: 'damage', multiplier: 1.3, extraCrit: 0.15 }
         ]
       },
       {
-        id: 'rowan_ult',
-        name: 'Starlight Apotheosis',
+        id: 'duelist_ult',
+        name: 'Coup de Grâce',
         kind: 'ultimate',
-        subtitle: '3-Turn Cooldown · +2 SP · Party +ATK · -1 CD',
-        description: 'Unleash astral lantern-light, surging Skill Points, party Attack, and hastening ally Ultimates.',
-        cardArt: 'assets/cards/card_rowan_ult.jpg',
-        targetScope: 'allAllies',
-        spDelta: 2,
+        subtitle: '3-Turn Cooldown · Execute',
+        description: 'One perfect thrust. Deals 50% more damage to a foe below half vitality.',
+        cardArt: 'assets/cards/card_duelist_ult.jpg',
+        targetScope: 'singleEnemy',
+        spDelta: 0,
         cooldownTurns: 3,
         initialCooldown: 2,
-        vfx: 'starlightBurst',
-        accentHex: 0xffd970,
+        vfx: 'coupDeGrace',
+        accentHex: 0xfff1d6,
         effects: [
-          { type: 'atkBuff', turns: 2 },
-          { type: 'reduceCooldown', turns: 1 }
+          { type: 'damage', multiplier: 2.3, extraCrit: 0.25, executeBelow: 0.5, executeMultiplier: 1.5 }
         ]
       }
     ]
   };
 
-  const vespera: Combatant = {
-    id: 'hero_vespera',
-    name: 'Vespera',
-    title: 'Crimson Occultist',
+  const crimson: Combatant = {
+    id: 'hero_crimson',
+    name: 'Crimson',
+    title: 'Sanguine Countess',
     isHero: true,
-    spritePath: 'assets/sprites/hero_vespera.png',
-    portraitPath: 'assets/sprites/portrait_hero_vespera.png',
-    ultimateArtPath: 'assets/bg/ult_vespera.jpg',
+    spritePath: 'assets/sprites/hero_crimson.png',
+    portraitPath: 'assets/sprites/portrait_hero_crimson.png',
+    ultimateArtPath: 'assets/bg/ult_crimson.jpg',
     slotIndex: 1,
-    baseHeight: 272,
-    maxHP: 135,
-    currentHP: 135,
+    baseHeight: 280,
+    maxHP: 128,
+    currentHP: 128,
     shield: 0,
-    attack: 34,
+    attack: 33,
     speed: 118,
-    sanity: 92,
+    sanity: 90,
     resolveState: 'none',
     ultimateCooldown: 3,
     atkBuffTurns: 0,
@@ -104,83 +99,67 @@ export function makeStartingParty(): Combatant[] {
     bossPhaseTwo: false,
     abilities: [
       {
-        id: 'vespera_basic',
-        name: 'Velvet Needle',
+        id: 'crimson_basic',
+        name: 'Blood Lance',
         kind: 'basic',
-        subtitle: '+1 SP · Marks Target',
-        description: 'Pierce an enemy with crimson crystal, Marking them for 2 turns (+20% damage taken).',
-        cardArt: 'assets/cards/card_vespera_basic.jpg',
+        subtitle: '+1 SP · Drinks Vitality',
+        description: 'Draw a lance of blood from the air and drive it through a foe, drinking back 30% of the wound.',
+        cardArt: 'assets/cards/card_crimson_basic.jpg',
         targetScope: 'singleEnemy',
         spDelta: 1,
-        vfx: 'crimsonNeedle',
-        accentHex: 0xff365d,
-        effects: [
-          { type: 'damage', multiplier: 1.05, extraCrit: 0.1 },
-          { type: 'applyMark', turns: 2 }
-        ]
+        vfx: 'bloodLance',
+        accentHex: 0xff3b5c,
+        effects: [{ type: 'damage', multiplier: 1.0, lifestealRatio: 0.3, lifestealMin: 6 }]
       },
       {
-        id: 'vespera_skill',
-        name: 'Blood-Moon Tempest',
+        id: 'crimson_skill',
+        name: 'Sanguine Tithe',
         kind: 'skill',
-        subtitle: '1 SP · Cleave · Frayed Bonus',
-        description: 'Sweep primary and adjacent foes. Deals +35% bonus damage while Frayed or Afflicted.',
-        cardArt: 'assets/cards/card_vespera_skill.jpg',
+        subtitle: '1 SP · Costs 10% HP · Cleave',
+        description: 'Pay a tithe of her own blood (10% max HP) to loose a crimson torrent on a foe and its neighbours.',
+        cardArt: 'assets/cards/card_crimson_skill.jpg',
         targetScope: 'blastEnemy',
         spDelta: -1,
-        vfx: 'bloodMoonArc',
-        accentHex: 0xff4769,
+        vfx: 'sanguineTithe',
+        accentHex: 0xe0213f,
         effects: [
-          {
-            type: 'damage',
-            multiplier: 1.35,
-            splashMultiplier: 0.72,
-            extraCrit: 0.15,
-            frayedBonus: 1.35
-          }
+          { type: 'hpCost', ratio: 0.1 },
+          { type: 'damage', multiplier: 1.5, splashMultiplier: 0.8, extraCrit: 0.1 }
         ]
       },
       {
-        id: 'vespera_ult',
-        name: 'Eclipse of the Hollow',
+        id: 'crimson_ult',
+        name: 'Crimson Communion',
         kind: 'ultimate',
-        subtitle: '4-Turn Cooldown · Burst & Lifesteal',
-        description: 'Summon a blood eclipse upon one foe for devastating damage and self-heal.',
-        cardArt: 'assets/cards/card_vespera_ult.jpg',
-        targetScope: 'singleEnemy',
+        subtitle: '4-Turn Cooldown · All Foes · Party Lifesteal',
+        description: 'Open every wound in the room. Strikes all foes and shares 25% of the blood spilled with every ally.',
+        cardArt: 'assets/cards/card_crimson_ult.jpg',
+        targetScope: 'allEnemies',
         spDelta: 0,
         cooldownTurns: 4,
         initialCooldown: 3,
-        vfx: 'crimsonEclipse',
-        accentHex: 0xff2e54,
-        effects: [
-          {
-            type: 'damage',
-            multiplier: 2.85,
-            extraCrit: 0.3,
-            lifestealRatio: 1 / 3,
-            lifestealMin: 18
-          }
-        ]
+        vfx: 'crimsonCommunion',
+        accentHex: 0xff1e45,
+        effects: [{ type: 'damage', multiplier: 1.4, extraCrit: 0.1, lifestealRatio: 0.25, lifestealParty: true }]
       }
     ]
   };
 
-  const seraphina: Combatant = {
-    id: 'hero_seraphina',
-    name: 'Seraphina',
-    title: 'Sunlit Warden',
+  const bodyguard: Combatant = {
+    id: 'hero_bodyguard',
+    name: 'Bodyguard',
+    title: 'Sworn Protector',
     isHero: true,
-    spritePath: 'assets/sprites/hero_seraphina.png',
-    portraitPath: 'assets/sprites/portrait_hero_seraphina.png',
-    ultimateArtPath: 'assets/bg/ult_seraphina.jpg',
+    spritePath: 'assets/sprites/hero_bodyguard.png',
+    portraitPath: 'assets/sprites/portrait_hero_bodyguard.png',
+    ultimateArtPath: 'assets/bg/ult_bodyguard.jpg',
     slotIndex: 2,
-    baseHeight: 280,
-    maxHP: 180,
-    currentHP: 180,
+    baseHeight: 278,
+    maxHP: 185,
+    currentHP: 185,
     shield: 0,
-    attack: 26,
-    speed: 105,
+    attack: 24,
+    speed: 104,
     sanity: 100,
     resolveState: 'none',
     ultimateCooldown: 3,
@@ -191,59 +170,62 @@ export function makeStartingParty(): Combatant[] {
     bossPhaseTwo: false,
     abilities: [
       {
-        id: 'seraphina_basic',
-        name: 'Gilded Cleave',
+        id: 'bodyguard_basic',
+        name: 'Pommel Rebuke',
         kind: 'basic',
-        subtitle: '+1 SP · Steadies Self',
-        description: 'Strike one enemy with radiant steel and steady Seraphina’s nerves.',
-        cardArt: 'assets/cards/card_seraphina_basic.jpg',
+        subtitle: '+1 SP · Self Ward',
+        description: 'Crack the hilt across a foe’s jaw and settle back into guard, gaining a 12 Ward.',
+        cardArt: 'assets/cards/card_bodyguard_basic.jpg',
         targetScope: 'singleEnemy',
         spDelta: 1,
-        vfx: 'goldenSlash',
-        accentHex: 0xf0c259,
+        vfx: 'pommelRebuke',
+        accentHex: 0xf2e6c8,
         effects: [
-          { type: 'damage', multiplier: 1.0 },
-          { type: 'sanity', amount: 6, target: 'self' }
+          { type: 'damage', multiplier: 0.9 },
+          { type: 'shield', amount: 12, target: 'self' }
         ]
       },
       {
-        id: 'seraphina_skill',
-        name: 'Aegis of the Vigil',
+        id: 'bodyguard_skill',
+        name: 'Stand Between',
         kind: 'skill',
-        subtitle: '1 SP · Party Ward & Calm',
-        description: 'Raise a stained-glass ward shielding all allies and calming their minds.',
-        cardArt: 'assets/cards/card_seraphina_skill.jpg',
-        targetScope: 'allAllies',
+        subtitle: '1 SP · Guard Ally · Self Ward',
+        description: 'Step in front of an ally. Until the Bodyguard’s next turn, single-target attacks on them strike the Bodyguard instead. Gains a 28 Ward and steadies the ally.',
+        cardArt: 'assets/cards/card_bodyguard_skill.jpg',
+        targetScope: 'singleAlly',
         spDelta: -1,
-        vfx: 'goldenShield',
-        accentHex: 0xf7d87c,
+        vfx: 'swornWard',
+        accentHex: 0x6ed6d0,
         effects: [
-          { type: 'shield', amount: 34 },
-          { type: 'sanity', amount: 15, target: 'targets' }
+          { type: 'guard' },
+          { type: 'shield', amount: 28, target: 'self' },
+          { type: 'sanity', amount: 10, target: 'targets' }
         ]
       },
       {
-        id: 'seraphina_ult',
-        name: 'Cathedral of Dawn',
+        id: 'bodyguard_ult',
+        name: 'Prismatic Mantle',
         kind: 'ultimate',
-        subtitle: '4-Turn Cooldown · All Foes & Torch',
-        description: 'Call down shattering cathedral sunlight upon all foes and reignite the lantern.',
-        cardArt: 'assets/cards/card_seraphina_ult.jpg',
-        targetScope: 'allEnemies',
+        subtitle: '4-Turn Cooldown · Party Ward · Guard All · Torch',
+        description: 'Sweep the iridescent mantle wide. Wards every ally, calms them, brightens the lantern and guards the whole party until the Bodyguard’s next turn.',
+        cardArt: 'assets/cards/card_bodyguard_ult.jpg',
+        targetScope: 'allAllies',
         spDelta: 0,
         cooldownTurns: 4,
         initialCooldown: 3,
-        vfx: 'cathedralBeam',
-        accentHex: 0xffe485,
+        vfx: 'prismaticMantle',
+        accentHex: 0xa7e8ff,
         effects: [
-          { type: 'torchlight', delta: 25 },
-          { type: 'damage', multiplier: 1.75, extraCrit: 0.15 }
+          { type: 'shield', amount: 30 },
+          { type: 'sanity', amount: 12, target: 'targets' },
+          { type: 'guard' },
+          { type: 'torchlight', delta: 20 }
         ]
       }
     ]
   };
 
-  return [rowan, vespera, seraphina];
+  return [duelist, crimson, bodyguard];
 }
 
 export function makeNode1Enemies(): Combatant[] {

@@ -95,9 +95,9 @@ export class BattleStage {
 
     const assetPaths = [
       'assets/bg/bg_nave_stage.jpg',
-      'assets/sprites/hero_rowan.png',
-      'assets/sprites/hero_vespera.png',
-      'assets/sprites/hero_seraphina.png',
+      'assets/sprites/hero_duelist.png',
+      'assets/sprites/hero_crimson.png',
+      'assets/sprites/hero_bodyguard.png',
       'assets/sprites/enemy_stalker.png',
       'assets/sprites/enemy_acolyte.png',
       'assets/sprites/enemy_wraith.png',
@@ -127,10 +127,14 @@ export class BattleStage {
     this.buildBackdropAndLighting();
     this.layoutViewport();
 
-    window.addEventListener('resize', () => {
+    // The canvas is shown at 100% of its host, so its buffer must follow every host size change
+    // (not just window resizes) or the whole scene is stretched out of its native aspect ratio.
+    const fit = () => {
       this.app.resize();
       this.layoutViewport();
-    });
+    };
+    new ResizeObserver(fit).observe(host);
+    window.addEventListener('resize', fit);
 
     this.app.ticker.add((ticker) => {
       if (this.app.screen.width !== this.viewW || this.app.screen.height !== this.viewH) {
@@ -416,9 +420,9 @@ export class BattleStage {
     fgEnemyIds.forEach((id, i) => {
       const u = this.engine.unitById(id);
       if (!u) return;
-      if (fgN === 1) plan.set(id, u.isBoss ? { x: 1000, y: 748, scale: 1.46, z: 44 } : { x: 1010, y: 748, scale: 1.68, z: 44 });
-      else if (fgN === 2) plan.set(id, { x: [905, 1120][i], y: 728, scale: u.isBoss ? 1.26 : 1.4, z: 44 + i });
-      else plan.set(id, { x: [840, 1010, 1180][Math.min(2, i)], y: 712, scale: 1.24, z: 43 + i });
+      if (fgN === 1) plan.set(id, u.isBoss ? { x: 1075, y: 748, scale: 1.46, z: 44 } : { x: 1050, y: 748, scale: 1.68, z: 44 });
+      else if (fgN === 2) plan.set(id, { x: [935, 1140][i], y: 728, scale: u.isBoss ? 1.26 : 1.4, z: 44 + i });
+      else plan.set(id, { x: [945, 1080, 1210][Math.min(2, i)], y: 712, scale: 1.14, z: 43 + i });
     });
     const bgEnemies = this.engine.enemies.filter((e) => !fgEnemyIds.includes(e.id) && e.currentHP > 0).sort(bySlot);
     const hasBoss = bgEnemies.some((e) => e.isBoss);
@@ -468,7 +472,7 @@ export class BattleStage {
 
     const isHero = ev.actorId.startsWith('hero_');
     const dir = isHero ? 1 : -1;
-    const isSupport = ev.vfx === 'goldenShield' || ev.vfx === 'lucidityHeal' || ev.vfx === 'starlightBurst';
+    const isSupport = ev.vfx === 'swornWard' || ev.vfx === 'prismaticMantle';
     const firstTarget = ev.targetIds.length ? this.actors.get(ev.targetIds[0]) : undefined;
 
     actor.lungeX = -32 * dir;
@@ -528,15 +532,15 @@ export class BattleStage {
 
   private spawnStylisedVFX(style: VFXStyle, targetIds: string[], isUlt: boolean) {
     const colorMap: Record<VFXStyle, number> = {
-      goldenSlash: 0xffe485,
-      goldenShield: 0xffde73,
-      cathedralBeam: 0xffe88c,
-      crimsonNeedle: 0xff3b5c,
-      bloodMoonArc: 0xff2e54,
-      crimsonEclipse: 0xff1e45,
-      emberFlask: 0xff9b3d,
-      lucidityHeal: 0x84d9c0,
-      starlightBurst: 0xffe074,
+      rapierLunge: 0xeee4cf,
+      openingThrust: 0xe6d2a6,
+      coupDeGrace: 0xfff1d6,
+      bloodLance: 0xff3b5c,
+      sanguineTithe: 0xe0213f,
+      crimsonCommunion: 0xff1e45,
+      pommelRebuke: 0xf2e6c8,
+      swornWard: 0x6ed6d0,
+      prismaticMantle: 0xa7e8ff,
       dreadMist: 0xa64dff,
       shadowClaw: 0xd94b75,
       seraphJudgement: 0xc266ff
@@ -550,7 +554,7 @@ export class BattleStage {
       // Scale VFX impact height with actor scale so foreground close-ups get chest-level impacts (never clipped off bottom!)
       const cy = Math.min(540, actor.targetY - actor.baseHeight * actor.targetScale * 0.56);
 
-      if (style === 'cathedralBeam' || style === 'seraphJudgement') {
+      if (style === 'seraphJudgement') {
         const p = new Sprite(this.vfxTextures.pillar);
         p.anchor.set(0.5, 0.85);
         p.tint = col;
@@ -569,12 +573,10 @@ export class BattleStage {
           maxLife: 0.42
         });
       } else if (
-        style === 'goldenShield' ||
-        style === 'lucidityHeal' ||
-        style === 'starlightBurst' ||
+        style === 'swornWard' ||
+        style === 'prismaticMantle' ||
         style === 'dreadMist' ||
-        style === 'emberFlask' ||
-        style === 'crimsonEclipse'
+        style === 'crimsonCommunion'
       ) {
         const r = new Sprite(this.vfxTextures.ring);
         r.anchor.set(0.5);

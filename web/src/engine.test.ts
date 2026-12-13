@@ -27,8 +27,8 @@ describe('CombatEngine', () => {
     expect(engine.enemies).toHaveLength(3);
     expect(engine.skillPoints).toBe(3);
     expect(engine.isPlayerTurn).toBe(true);
-    // Rowan is fastest (126 speed)
-    expect(engine.activeHero?.id).toBe('hero_rowan');
+    // Duelist is fastest (126 speed)
+    expect(engine.activeHero?.id).toBe('hero_duelist');
     // Ultimates are never ready on Turn 1
     for (const h of engine.heroes) {
       expect(h.ultimateCooldown).toBeGreaterThanOrEqual(1);
@@ -65,8 +65,15 @@ describe('CombatEngine', () => {
   it('keeps 2-turn Attack buffs active for 2 full actions and skips decrement on self-buff turn', async () => {
     const engine = new CombatEngine();
     engine.startNewRun();
-    const rowan = engine.heroes.find((h) => h.id === 'hero_rowan')!;
-    const vespera = engine.heroes.find((h) => h.id === 'hero_vespera')!;
+    const duelist = engine.heroes.find((h) => h.id === 'hero_duelist')!;
+    const crimson = engine.heroes.find((h) => h.id === 'hero_crimson')!;
+    // No current hero buffs Attack, so give the Duelist test abilities that do.
+    const skill = duelist.abilities.find((a) => a.kind === 'skill')!;
+    skill.targetScope = 'singleAlly';
+    skill.effects = [{ type: 'atkBuff', turns: 2 }];
+    const ult = duelist.abilities.find((a) => a.kind === 'ultimate')!;
+    ult.targetScope = 'allAllies';
+    ult.effects = [{ type: 'atkBuff', turns: 2 }, { type: 'reduceCooldown', turns: 1 }];
 
     // Freeze enemies so only hero turns run cleanly
     engine.enemies.forEach((e) => {
@@ -75,44 +82,163 @@ describe('CombatEngine', () => {
       e.currentHP = 9999;
     });
 
-    // Rowan casts Elixir of Lucidity (+25% ATK for 2 turns) on Vespera
     engine.selectAbility('skill', false);
-    engine.tapUnit(vespera.id);
-    expect(vespera.atkBuffTurns).toBe(0);
+    engine.tapUnit(crimson.id);
+    expect(crimson.atkBuffTurns).toBe(0);
     await castAndFinish(engine);
 
-    expect(vespera.atkBuffTurns).toBe(2);
-    expect(engine.activeHero?.id).toBe('hero_vespera');
-    expect(getEffectiveAttack(vespera)).toBeCloseTo(vespera.attack * 1.25);
+    expect(crimson.atkBuffTurns).toBe(2);
+    expect(engine.activeHero?.id).toBe('hero_crimson');
+    expect(getEffectiveAttack(crimson)).toBeCloseTo(crimson.attack * 1.25);
 
-    // Vespera's 1st action with buff -> decrements 2 -> 1
+    // Crimson's 1st action with buff -> decrements 2 -> 1
     await castAndFinish(engine);
-    expect(vespera.atkBuffTurns).toBe(1);
+    expect(crimson.atkBuffTurns).toBe(1);
 
-    // Advance until Vespera's next turn
+    // Advance until Crimson's next turn
     const activeId = () => engine.activeHero?.id;
-    while (activeId() !== 'hero_vespera') {
+    while (activeId() !== 'hero_crimson') {
       await castAndFinish(engine);
     }
-    // Still buffed on her 2nd action!
-    expect(vespera.atkBuffTurns).toBe(1);
-    expect(getEffectiveAttack(vespera)).toBeCloseTo(vespera.attack * 1.25);
+    // Still buffed on the 2nd action (pin sanity so enemy dread cannot fray her)
+    crimson.sanity = 100;
+    expect(crimson.atkBuffTurns).toBe(1);
+    expect(getEffectiveAttack(crimson)).toBeCloseTo(crimson.attack * 1.25);
     await castAndFinish(engine);
-    expect(vespera.atkBuffTurns).toBe(0);
+    expect(crimson.atkBuffTurns).toBe(0);
 
-    // Self-buff check: Rowan casts Starlight Apotheosis (allAllies atkBuff: 2)
-    while (activeId() !== 'hero_rowan') {
+    // Self-buff check: an allAllies atkBuff also covers the caster
+    while (activeId() !== 'hero_duelist') {
       await castAndFinish(engine);
     }
-    rowan.ultimateCooldown = 0;
+    duelist.ultimateCooldown = 0;
     engine.selectAbility('ultimate', false);
     // Preview excludes caster from reduceCooldown
     const previews = engine.targetPreviews;
-    expect(previews.get(rowan.id)?.reducesCooldown).toBe(false);
-    expect(previews.get(vespera.id)?.reducesCooldown).toBe(true);
+    expect(previews.get(duelist.id)?.reducesCooldown).toBe(false);
+    expect(previews.get(crimson.id)?.reducesCooldown).toBe(true);
 
     await castAndFinish(engine);
-    expect(rowan.atkBuffTurns).toBe(2);
+    expect(duelist.atkBuffTurns).toBe(2);
+  });
+
+  it('redirects single-target attacks on a guarded ally to the Bodyguard until the Bodyguard acts again', async () => {
+    const engine = new CombatEngine();
+    engine.startNewRun();
+    const crimson = engine.heroes.find((h) => h.id === 'hero_crimson')!;
+    const bodyguard = engine.heroes.find((h) => h.id === 'hero_bodyguard')!;
+    const acolyte = engine.enemies.find((e) => e.id === 'enemy_acolyte')!;
+
+    // Duelist acts, then hand the turn to the Bodyguard.
+    engine.turnQueue = [bodyguard.id];
+    await castAndFinish(engine);
+    expect(engine.activeHero?.id).toBe(bodyguard.id);
+
+    engine.selectAbility('skill', false);
+    engine.tapUnit(crimson.id);
+    expect(engine.targetPreviews.get(crimson.id)?.guards).toBe(true);
+    expect(engine.targetPreviews.get(bodyguard.id)?.predictedShield).toBe(28);
+
+    // Random 0.5 aims the Acolyte's dread at the middle hero, Crimson.
+    acolyte.nextIntent = { type: 'dread', damage: 15, sanityDrain: 20 };
+    const crimsonHP = crimson.currentHP;
+    const crimsonSanity = crimson.sanity;
+    const guardSanity = bodyguard.sanity;
+    engine.turnQueue = [acolyte.id, 'hero_duelist'];
+    let interceptedTargets: string[] = [];
+    engine.subscribe(() => {
+      if (engine.latestAnimationEvent?.actorId === acolyte.id) interceptedTargets = engine.latestAnimationEvent.targetIds;
+    });
+    await castAndFinish(engine);
+
+    expect(interceptedTargets).toEqual([bodyguard.id]);
+    expect(crimson.currentHP).toBe(crimsonHP);
+    expect(crimson.sanity).toBe(Math.min(100, crimsonSanity + 10));
+    expect(bodyguard.shield).toBe(28 - 15);
+    expect(bodyguard.sanity).toBe(guardSanity - 20);
+    expect(crimson.guardedBy).toBe(bodyguard.id);
+
+    // The guard ends when the Bodyguard's next turn begins.
+    engine.turnQueue = [bodyguard.id];
+    await castAndFinish(engine);
+    expect(engine.activeHero?.id).toBe(bodyguard.id);
+    expect(crimson.guardedBy).toBeNull();
+  });
+
+  it('counts a Mark applied by the same ability in its damage preview and result', async () => {
+    const engine = new CombatEngine();
+    engine.startNewRun();
+    const duelist = engine.activeHero!;
+    const stalker = engine.enemies[0];
+    engine.selectAbility('skill', false);
+    engine.tapUnit(stalker.id);
+    const expected = Math.round(getEffectiveAttack(duelist) * 1.3 * 1.2);
+    expect(engine.targetPreviews.get(stalker.id)?.predictedDamage).toBe(expected);
+    expect(engine.targetPreviews.get(stalker.id)?.appliesMark).toBe(true);
+
+    const hp = stalker.currentHP;
+    engine.turnQueue = ['hero_crimson'];
+    await castAndFinish(engine);
+    expect(hp - stalker.currentHP).toBe(expected);
+    expect(stalker.markedTurns).toBe(2);
+  });
+
+  it('deals execute damage with Coup de Grace only below half vitality', () => {
+    const engine = new CombatEngine();
+    engine.startNewRun();
+    const duelist = engine.activeHero!;
+    const [healthy, wounded] = engine.enemies;
+    healthy.currentHP = Math.ceil(healthy.maxHP * 0.6);
+    wounded.currentHP = Math.floor(wounded.maxHP * 0.4);
+    duelist.ultimateCooldown = 0;
+    engine.selectAbility('ultimate', false);
+
+    const atk = getEffectiveAttack(duelist);
+    engine.tapUnit(healthy.id);
+    expect(engine.targetPreviews.get(healthy.id)?.predictedDamage).toBe(Math.round(atk * 2.3));
+    engine.tapUnit(wounded.id);
+    expect(engine.targetPreviews.get(wounded.id)?.predictedDamage).toBe(Math.round(atk * (2.3 * 1.5)));
+  });
+
+  it('charges Sanguine Tithe in blood and never below 1 HP', async () => {
+    const engine = new CombatEngine();
+    engine.startNewRun();
+    const crimson = engine.heroes.find((h) => h.id === 'hero_crimson')!;
+    engine.turnQueue = [crimson.id];
+    await castAndFinish(engine);
+    expect(engine.activeHero?.id).toBe(crimson.id);
+
+    engine.selectAbility('skill', false);
+    const cost = Math.round(crimson.maxHP * 0.1);
+    expect(engine.targetPreviews.get(crimson.id)?.selfCost).toBe(cost);
+    // Blast centres on the middle foe and splashes both neighbours.
+    expect(engine.highlightedTargetIds.size).toBe(3);
+
+    crimson.currentHP = 5;
+    expect(engine.targetPreviews.get(crimson.id)?.selfCost).toBe(4);
+    engine.turnQueue = ['hero_bodyguard'];
+    await castAndFinish(engine);
+    expect(crimson.currentHP).toBe(1);
+  });
+
+  it('shares Crimson Communion lifesteal with every living ally', async () => {
+    const engine = new CombatEngine();
+    engine.startNewRun();
+    const crimson = engine.heroes.find((h) => h.id === 'hero_crimson')!;
+    engine.turnQueue = [crimson.id];
+    await castAndFinish(engine);
+
+    for (const h of engine.heroes) h.currentHP = 50;
+    crimson.ultimateCooldown = 0;
+    engine.selectAbility('ultimate', false);
+    const enemyHP = engine.enemies.reduce((s, e) => s + e.currentHP, 0);
+    engine.turnQueue = ['hero_bodyguard'];
+    await castAndFinish(engine);
+
+    const dealt = enemyHP - engine.enemies.reduce((s, e) => s + e.currentHP, 0);
+    const heal = Math.floor(dealt * 0.25);
+    expect(heal).toBeGreaterThan(0);
+    for (const h of engine.heroes) expect(h.currentHP).toBe(50 + heal);
   });
 
   it('populates and clears enemy foreground staging during enemy turns', async () => {
@@ -121,7 +247,7 @@ describe('CombatEngine', () => {
     // Make Stalker act immediately after Rowan
     const stalker = engine.enemies[0];
     stalker.speed = 120;
-    engine.turnQueue = [stalker.id, 'hero_vespera'];
+    engine.turnQueue = [stalker.id, 'hero_crimson'];
 
     const observedActors: Array<string | null> = [];
     const observedTargets: Array<string[]> = [];
@@ -209,7 +335,7 @@ describe('CombatEngine', () => {
     expect(boss.bossPhaseTwo).toBe(true);
     expect(boss.nextIntent.type).toBe('seraphJudgment');
     expect(sawPhaseBanner).toBe(true);
-    // Rowan basic adds +8 torch, phase shift subtracts 20 -> net -12 (or -19 if round ticked)
+    // Phase shift subtracts 20 torchlight
     expect(engine.torchlight).toBeLessThan(torchBefore);
   });
 
@@ -220,13 +346,13 @@ describe('CombatEngine', () => {
     acolyte.nextIntent = { type: 'aoeDread', damage: 5, sanityDrain: 20 };
     engine.turnQueue = [acolyte.id];
 
-    const rowan = engine.heroes[0];
-    rowan.sanity = 10;
+    const duelist = engine.heroes[0];
+    duelist.sanity = 10;
 
     // Math.random() mocked to 0.5 >= 0.3 -> afflicted
     await castAndFinish(engine);
-    expect(rowan.resolveState).toBe('afflicted');
-    expect(getEffectiveSanityTier(rowan)).toBe('afflicted');
+    expect(duelist.resolveState).toBe('afflicted');
+    expect(getEffectiveSanityTier(duelist)).toBe('afflicted');
     expect(engine.stats.resolveChecks).toBe(1);
     expect(engine.stats.afflictions).toBe(1);
   });

@@ -52,8 +52,21 @@ function emptyPreview(targetId: string): TargetPreview {
     restoresSanity: false,
     boostsAttack: false,
     reducesCooldown: false,
-    torchDelta: 0
+    torchDelta: 0,
+    selfCost: 0,
+    guards: false
   };
+}
+
+/** Damage multiplier from an execute clause against a foe at its current HP. */
+function executeMult(enemy: Combatant, eff: { executeBelow?: number; executeMultiplier?: number }): number {
+  if (eff.executeBelow === undefined || eff.executeMultiplier === undefined) return 1.0;
+  return enemy.currentHP / enemy.maxHP < eff.executeBelow ? eff.executeMultiplier : 1.0;
+}
+
+/** HP a caster pays for an hpCost effect; never drops them below 1 HP. */
+function hpCostOf(hero: Combatant, ratio: number): number {
+  return Math.min(Math.max(0, hero.currentHP - 1), Math.round(hero.maxHP * ratio));
 }
 
 export class CombatEngine {
@@ -224,8 +237,15 @@ export class CombatEngine {
       return p;
     };
 
+    // Marks applied by an earlier effect of this ability already count for its later damage.
+    const markedBefore = new Set<string>();
     const estDmg = (enemy: Combatant, mult: number) =>
-      Math.max(5, Math.round(getEffectiveAttack(hero) * mult * relicBonus * (enemy.markedTurns > 0 ? 1.2 : 1.0)));
+      Math.max(
+        5,
+        Math.round(
+          getEffectiveAttack(hero) * mult * relicBonus * (enemy.markedTurns > 0 || markedBefore.has(enemy.id) ? 1.2 : 1.0)
+        )
+      );
 
     for (const eff of ability.effects) {
       switch (eff.type) {
@@ -234,28 +254,49 @@ export class CombatEngine {
           const frayedMult =
             eff.frayedBonus && (tier === 'frayed' || tier === 'afflicted') ? eff.frayedBonus : 1.0;
           let totalPrimaryDmg = 0;
+          let totalDmg = 0;
           for (const tid of targets) {
             const e = this.enemies.find((x) => x.id === tid && x.currentHP > 0);
             if (!e) continue;
             const splash = eff.splashMultiplier !== undefined && tid !== primary ? eff.splashMultiplier : 1.0;
-            const dmg = estDmg(e, eff.multiplier * frayedMult * splash);
+            const dmg = estDmg(e, eff.multiplier * frayedMult * splash * executeMult(e, eff));
             getOrCreate(tid).predictedDamage += dmg;
+            totalDmg += dmg;
             if (tid === primary || targets.length === 1) totalPrimaryDmg += dmg;
           }
-          if (eff.lifestealRatio && totalPrimaryDmg > 0) {
-            const heal = Math.max(eff.lifestealMin ?? 0, Math.floor(totalPrimaryDmg * eff.lifestealRatio));
-            getOrCreate(hero.id).predictedHeal += heal;
+          if (eff.lifestealRatio) {
+            const base = eff.lifestealParty ? totalDmg : totalPrimaryDmg;
+            if (base > 0) {
+              const heal = Math.max(eff.lifestealMin ?? 0, Math.floor(base * eff.lifestealRatio));
+              const healed = eff.lifestealParty ? this.heroes.filter((h) => h.currentHP > 0) : [hero];
+              for (const h of healed) getOrCreate(h.id).predictedHeal += heal;
+            }
           }
           break;
         }
         case 'applyMark':
-          for (const tid of targets) getOrCreate(tid).appliesMark = true;
+          for (const tid of targets) {
+            getOrCreate(tid).appliesMark = true;
+            markedBefore.add(tid);
+          }
           break;
         case 'heal':
           for (const tid of targets) getOrCreate(tid).predictedHeal += eff.amount;
           break;
         case 'shield':
-          for (const tid of targets) getOrCreate(tid).predictedShield += eff.amount;
+          if (eff.target === 'self') {
+            getOrCreate(hero.id).predictedShield += eff.amount;
+          } else {
+            for (const tid of targets) getOrCreate(tid).predictedShield += eff.amount;
+          }
+          break;
+        case 'hpCost':
+          getOrCreate(hero.id).selfCost += hpCostOf(hero, eff.ratio);
+          break;
+        case 'guard':
+          for (const tid of targets) {
+            if (tid !== hero.id) getOrCreate(tid).guards = true;
+          }
           break;
         case 'sanity':
           if (eff.target === 'self') {
@@ -320,6 +361,7 @@ export class CombatEngine {
     this.activeActionActorId = null;
     this.activeActionTargetIds = [];
     this.isBusy = false;
+    for (const h of this.heroes) h.guardedBy = null;
 
     if (node === 1) {
       this.enemies = makeNode1Enemies().slice(0, MAX_ENEMIES);
@@ -590,6 +632,10 @@ export class CombatEngine {
 
     const hero = this.heroes.find((h) => h.id === nextId);
     if (hero) {
+      // Guards last until their protector acts again.
+      for (const ally of this.heroes) {
+        if (ally.guardedBy === hero.id) ally.guardedBy = null;
+      }
       // Tick down Ultimate cooldown on every turn after round 1
       if (this.roundNumber > 1 && hero.ultimateCooldown > 0) {
         hero.ultimateCooldown -= 1;
@@ -737,18 +783,26 @@ export class CombatEngine {
           const frayedMult =
             eff.frayedBonus && (tier === 'frayed' || tier === 'afflicted') ? eff.frayedBonus : 1.0;
           let primaryDealt = 0;
+          let totalDealt = 0;
           for (const tid of targetIds) {
             const e = this.enemies.find((x) => x.id === tid && x.currentHP > 0);
             if (!e) continue;
             const splash = eff.splashMultiplier !== undefined && tid !== primary ? eff.splashMultiplier : 1.0;
-            const [d, c] = calcDmg(e, eff.multiplier * frayedMult * splash, eff.extraCrit ?? 0);
+            const [d, c] = calcDmg(e, eff.multiplier * frayedMult * splash * executeMult(e, eff), eff.extraCrit ?? 0);
             hitEnemy(e, d, c);
+            totalDealt += d;
             if (tid === primary || targetIds.length === 1) primaryDealt += d;
           }
-          if (eff.lifestealRatio && primaryDealt > 0) {
-            const heal = Math.max(eff.lifestealMin ?? 0, Math.floor(primaryDealt * eff.lifestealRatio));
-            hero.currentHP = Math.min(hero.maxHP, hero.currentHP + heal);
-            floats.push({ targetId: hero.id, text: `+${heal}`, colorHex: 0x8fd6b4, isLarge: false });
+          if (eff.lifestealRatio) {
+            const base = eff.lifestealParty ? totalDealt : primaryDealt;
+            if (base > 0) {
+              const heal = Math.max(eff.lifestealMin ?? 0, Math.floor(base * eff.lifestealRatio));
+              const healed = eff.lifestealParty ? this.heroes.filter((h) => h.currentHP > 0) : [hero];
+              for (const h of healed) {
+                h.currentHP = Math.min(h.maxHP, h.currentHP + heal);
+                floats.push({ targetId: h.id, text: `+${heal}`, colorHex: 0x8fd6b4, isLarge: false });
+              }
+            }
           }
           break;
         }
@@ -768,11 +822,29 @@ export class CombatEngine {
           }
           break;
         case 'shield':
-          for (const tid of targetIds) {
-            const ally = this.heroes.find((x) => x.id === tid && x.currentHP > 0);
-            if (ally) {
-              ally.shield += eff.amount;
+          if (eff.target === 'self') {
+            hero.shield += eff.amount;
+          } else {
+            for (const tid of targetIds) {
+              const ally = this.heroes.find((x) => x.id === tid && x.currentHP > 0);
+              if (ally) {
+                ally.shield += eff.amount;
+              }
             }
+          }
+          break;
+        case 'hpCost': {
+          const cost = hpCostOf(hero, eff.ratio);
+          if (cost > 0) {
+            hero.currentHP -= cost;
+            floats.push({ targetId: hero.id, text: `-${cost}`, colorHex: 0xff5a67, isLarge: false });
+          }
+          break;
+        }
+        case 'guard':
+          for (const tid of targetIds) {
+            const ally = this.heroes.find((x) => x.id === tid && x.currentHP > 0 && x.id !== hero.id);
+            if (ally) ally.guardedBy = hero.id;
           }
           break;
         case 'sanity':
@@ -862,16 +934,25 @@ export class CombatEngine {
       }
     };
 
+    // A guarded hero's living protector takes single-target attacks in their place.
+    const intercept = (h: Combatant): Combatant => {
+      const protector = h.guardedBy ? aliveHeroes.find((p) => p.id === h.guardedBy) : undefined;
+      if (!protector || protector.id === h.id) return h;
+      floats.push({ targetId: protector.id, text: 'Intercept', colorHex: 0xa7e8ff, isLarge: false });
+      return protector;
+    };
+
     const intent = enemy.nextIntent;
     if (intent.type === 'strike') {
-      const sera = aliveHeroes.find((h) => h.id === 'hero_seraphina');
-      const target =
-        sera && Math.random() < 0.55 ? sera : aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)];
+      const guard = aliveHeroes.find((h) => h.id === 'hero_bodyguard');
+      const target = intercept(
+        guard && Math.random() < 0.55 ? guard : aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)]
+      );
       targetIds = [target.id];
       vfx = 'shadowClaw';
       hitHero(target, Math.round(intent.damage * darkDmgMult), 0);
     } else if (intent.type === 'dread') {
-      const target = aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)];
+      const target = intercept(aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)]);
       targetIds = [target.id];
       vfx = 'dreadMist';
       hitHero(target, Math.round(intent.damage * darkDmgMult), Math.round(intent.sanityDrain * darkDreadMult));

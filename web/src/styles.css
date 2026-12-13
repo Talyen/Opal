@@ -53,97 +53,98 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .lb.t { top: 0; }
 .lb.b { bottom: 0; }
 
-/* ---------- the tray ---------- */
-.tray { left: 50%; bottom: 16px; width: 380px; height: 96px; margin-left: -190px; transition: transform .55s var(--ease); filter: brightness(var(--lamp)); touch-action: none; }
-.tray.away { transform: translateY(260px); pointer-events: none; }
+/* ---------- the command tray: three 3:4 ability cards, their costs, the SP gems and the Cast plate ---------- */
+.tray { left: 50%; bottom: 16px; width: 356px; height: 96px; margin-left: -178px; transition: transform .55s var(--ease); filter: brightness(var(--lamp)); touch-action: none; }
+.tray.away { transform: translateY(300px); pointer-events: none; }
 .tray > .art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.cast { position: absolute; top: 40px; width: 92px; margin-left: -46px; text-align: center; font-size: 12.5px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: #c8a560; text-shadow: 0 -1px 0 #000, 0 1px 0 rgba(255, 220, 160, .12); opacity: 0; transition: opacity .3s .1s; pointer-events: none; }
-.cast.on { opacity: 1; }
-.win { position: absolute; bottom: 34px; width: 84px; height: 112px; margin-left: -42px; cursor: pointer; touch-action: none; transition: transform .5s var(--spring); }
-.win .glass { position: absolute; inset: 6px 6px 0; overflow: hidden; border-radius: 36px 36px 0 0; background: #000; }
+.win { position: absolute; bottom: 34px; width: 77px; height: 100px; margin-left: -38.5px; cursor: pointer; touch-action: none; transition: transform .45s var(--spring); filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .7)); }
+.win .glass { position: absolute; inset: 4px; overflow: hidden; background: #000; }
 .win .glass img { width: 100%; height: 100%; object-fit: cover; transition: filter .4s ease; pointer-events: none; }
-.win .glass::after { content: ''; position: absolute; inset: 0; background: linear-gradient(140deg, rgba(255, 240, 210, .22) 0%, rgba(255, 240, 210, 0) 34%), radial-gradient(ellipse at 50% 120%, rgba(0, 0, 0, .55), rgba(0, 0, 0, 0) 60%); box-shadow: inset 0 0 10px rgba(0, 0, 0, .9); }
+.win .glass::after { content: ''; position: absolute; inset: 0; background: linear-gradient(140deg, rgba(255, 240, 210, .16) 0%, rgba(255, 240, 210, 0) 30%), linear-gradient(0deg, rgba(0, 0, 0, .55), rgba(0, 0, 0, 0) 38%); box-shadow: inset 0 0 8px rgba(0, 0, 0, .85); }
 .win .bezel { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .win.sel { transform: translateY(-30px); }
 .win.sel .glass img { filter: brightness(1.12) saturate(1.08); }
-.win .lift { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; background: radial-gradient(ellipse at 30% 0%, rgba(255, 214, 150, .35), rgba(255, 214, 150, 0) 60%); border-radius: 40px 40px 0 0; mix-blend-mode: screen; }
+.win .lift { position: absolute; inset: 4px; pointer-events: none; opacity: 0; transition: opacity .4s; background: radial-gradient(ellipse at 30% 0%, rgba(255, 214, 150, .35), rgba(255, 214, 150, 0) 60%); mix-blend-mode: screen; }
 .win.sel .lift { opacity: 1; }
-.win.dark .glass img { filter: grayscale(.85) brightness(.26) sepia(.3); }
-.win.ready::before { content: ''; position: absolute; inset: -14px -14px -2px; z-index: -1; border-radius: 50px 50px 8px 8px; background: radial-gradient(ellipse at 50% 35%, rgba(255, 190, 100, .55), rgba(255, 160, 60, 0) 68%); animation: breathe 2.8s ease-in-out infinite; }
+.win.dark .glass img { filter: grayscale(.85) brightness(.3) sepia(.3); }
+.win .key { position: absolute; left: 8px; top: 7px; font-size: 11px; font-weight: 600; line-height: 1; color: #d9bd84; text-shadow: 0 1px 2px #000, 0 0 4px #000; pointer-events: none; font-variant-numeric: lining-nums; }
+.win.ultimate:not(.dark)::before { content: ''; position: absolute; inset: -14px; z-index: -1; border-radius: 18px; background: radial-gradient(ellipse at 50% 45%, rgba(255, 190, 100, .5), rgba(255, 160, 60, 0) 68%); animation: breathe 2.8s ease-in-out infinite; }
 .win.deny { animation: deny .4s ease; }
 @keyframes deny { 20% { translate: -5px 0; } 45% { translate: 5px 0; } 70% { translate: -2px 0; } }
+/* cost, set into the card's foot */
+.pip { position: absolute; left: 50%; bottom: 6px; width: 22px; height: 22px; margin-left: -11px; pointer-events: none; }
+.pip img { position: absolute; }
+.pip .sock { inset: 0; width: 100%; height: 100%; }
+.pip .g { left: 4px; top: 4px; width: 14px; height: 14px; display: none; }
+.pip i { position: absolute; inset: 0; display: none; place-items: center; font-style: normal; font-weight: 700; font-size: 14px; line-height: 1; padding-bottom: 1px; color: #d9b06a; text-shadow: 0 1px 1px #000; }
+.pip[data-cost="gain"] i { display: grid; }
+.pip[data-cost="spend"] .g.on, .pip[data-cost="short"] .g.off { display: block; }
+.pip[data-cost="none"] { display: none; }
 /* ultimate charging: the art fills with colour from the bottom as it charges; the medallion counts turns to ready */
 .charge { position: absolute; left: 0; right: 0; bottom: 0; height: 0; overflow: hidden; transition: height .9s var(--ease); pointer-events: none; }
-.charge img { position: absolute; left: 0; bottom: 0; width: 72px !important; height: 106px !important; object-fit: cover; filter: saturate(.9) brightness(.82) !important; }
+.charge img { position: absolute; left: 0; bottom: 0; width: 69px !important; height: 92px !important; object-fit: cover; filter: saturate(.9) brightness(.82) !important; }
 .charge::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; z-index: 1; background: linear-gradient(90deg, rgba(255, 190, 110, 0), #ffd08a 30%, #ffe7b8 50%, #ffd08a 70%, rgba(255, 190, 110, 0)); box-shadow: 0 0 8px 2px rgba(255, 160, 60, .7); }
-.medal { position: absolute; left: 50%; top: 40px; width: 36px; height: 36px; margin-left: -18px; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .8)); transition: transform .45s var(--spring), opacity .35s; }
+.medal { position: absolute; left: 50%; bottom: 4px; width: 30px; height: 30px; margin-left: -15px; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .8)); transition: transform .45s var(--spring), opacity .35s; }
 .medal img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.medal b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; font-weight: 600; line-height: 1; padding-bottom: 2px; color: #e8c27a; text-shadow: 0 -1px 0 #000, 0 1px 0 rgba(255, 220, 160, .2); font-variant-numeric: lining-nums; }
+.medal b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 17px; font-weight: 600; line-height: 1; padding-bottom: 2px; color: #e8c27a; text-shadow: 0 -1px 0 #000, 0 1px 0 rgba(255, 220, 160, .2); font-variant-numeric: lining-nums; }
 .medal.tick b { animation: tick .6s var(--spring); }
 @keyframes tick { 0% { transform: translateY(-8px); opacity: 0; } }
-.win:not(.cooling) .medal { transform: scale(.4) translateY(30px); opacity: 0; }
+.win:not(.cooling) .medal { transform: scale(.4) translateY(20px); opacity: 0; }
 .win.charged .glass::before { content: ''; position: absolute; inset: 0; z-index: 2; background: radial-gradient(ellipse at 50% 60%, rgba(255, 230, 170, .95), rgba(255, 170, 70, 0) 70%); animation: charged 1s ease-out forwards; pointer-events: none; }
 @keyframes charged { to { opacity: 0; } }
-.gems { position: absolute; left: 0; right: 0; top: 66px; height: 18px; pointer-events: none; }
-.gem { position: absolute; top: 0; width: 18px; height: 18px; margin-left: -9px; }
+.win:not(.cooling) .charge { opacity: 0; transition: height .9s var(--ease), opacity .6s .9s; }
+.win:not(.cooling) .charge::before { opacity: 0; }
+/* the Cast plate: hangs under the raised card */
+.plate.castp { position: absolute; top: 36px; width: 77px; height: 24px; margin-left: -38.5px; padding: 0; font-size: 11.5px; letter-spacing: .2em; opacity: 0; pointer-events: none; transform: translateY(-6px); transition: opacity .25s, transform .35s var(--spring); }
+.plate.castp.on { opacity: 1; pointer-events: auto; transform: none; }
+.gems { position: absolute; left: 0; right: 0; top: 65px; height: 20px; pointer-events: none; }
+.gem { position: absolute; top: 0; width: 20px; height: 20px; margin-left: -10px; }
 .gem img { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .3s; }
 .gem .on { opacity: 0; }
 .gem.lit .on { opacity: 1; }
 .gem.lit::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 170, 70, .4), rgba(255, 170, 70, 0)); pointer-events: none; }
 .gem.spend .on { animation: spend 1s ease-in-out infinite; }
-.gem.gain .on { animation: gain 1s ease-in-out infinite; }
+.gem.gain::before { content: ''; position: absolute; inset: 1px; border-radius: 50%; box-shadow: 0 0 0 1.5px #ffbf66, 0 0 8px 1px rgba(255, 170, 70, .8); animation: breathe 1s ease-in-out infinite; }
 .gem.flare::before { content: ''; position: absolute; inset: -14px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 220, 150, .9), rgba(255, 140, 40, 0)); animation: flare .7s ease-out forwards; }
 @keyframes spend { 50% { opacity: .1; } }
-@keyframes gain { 0%, 100% { opacity: .15; } 50% { opacity: .95; } }
 @keyframes flare { from { transform: scale(.3); } to { transform: scale(1.4); opacity: 0; } }
-/* ability card: a small scroll that unrolls upward out of the tray above its window */
-.flip { bottom: 168px; width: 226px; margin-left: -113px; pointer-events: none; zoom: 1; }
-.flip .art { height: 92px; margin: -18px -20px 12px; background: center 30% / cover; box-shadow: inset 0 -1px 0 #5c4326, inset 0 10px 10px -6px rgba(60, 35, 10, .5); }
+/* ability peek: a small scroll that unrolls upward out of the tray above its card */
+.flip { bottom: 172px; width: 236px; margin-left: -118px; pointer-events: none; zoom: 1; }
 .flip .k { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--paper-ink-2); }
 .flip p { margin: 6px 0 0; font-size: 15px; line-height: 1.3; }
 .flip .meta { margin-top: 10px; font-size: 13.5px; font-style: italic; color: var(--paper-ink-2); }
 .flip .meta.warn { color: #7a1820; }
 
-/* ---------- party medallions (danger, or while the tray is held) ---------- */
-.party { right: calc(50% + 204px); bottom: 22px; display: flex; gap: 12px; pointer-events: none !important; }
-.med { position: relative; width: 60px; height: 60px; pointer-events: auto; transform: translateY(110px); transition: transform .5s var(--spring); touch-action: none; }
-.med.up { transform: none; }
-.med .pt { position: absolute; inset: 7px; border-radius: 50%; overflow: hidden; }
-.med .pt img { width: 100%; height: 100%; object-fit: cover; }
-.med .ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.med svg.hp { position: absolute; inset: 0; width: 60px; height: 60px; transform: rotate(-90deg); pointer-events: none; }
-.med svg.hp circle { fill: none; stroke-width: 3; stroke-linecap: round; }
-.med.danger svg.hp .v { animation: breathe 1.2s infinite; }
-.med .n { position: absolute; left: 0; right: 0; bottom: -18px; text-align: center; font-size: 14px; font-weight: 600; color: #e8dcc4; text-shadow: 0 1px 2px #000; font-variant-numeric: lining-nums; }
-.med.dead { filter: grayscale(1) brightness(.5); }
-.med .shadow { bottom: -6px; height: 14px; z-index: -1; }
+/* ---------- the brief: what the chosen ability does, in one line ---------- */
+.brief { left: 50%; bottom: 190px; width: 460px; margin-left: -230px; text-align: center; pointer-events: none !important; text-shadow: 0 1px 2px #000, 0 0 12px #000, 0 0 24px rgba(0, 0, 0, .8); transition: opacity .3s, transform .45s var(--ease); }
+.brief b { display: block; font-size: 23px; font-weight: 600; line-height: 1.1; }
+.brief span { display: block; margin-top: 2px; font-size: 15px; font-style: italic; color: #d8cbb0; }
+.brief.away { opacity: 0; transform: translateY(40px); }
+.brief.hush { opacity: 0; }
 
-/* ---------- knob and pull-tab ---------- */
-.knob { top: 14px; right: 16px; width: 44px; height: 44px; cursor: pointer; filter: drop-shadow(1px 3px 3px rgba(0, 0, 0, .8)); transition: transform .3s var(--spring); }
-.knob img { width: 100%; height: 100%; pointer-events: none; }
-.knob:active { transform: rotate(35deg); }
-/* the turn scroll: rolled at the top of the frame; unrolls at each handoff, or on demand */
-.tscroll { left: 50%; top: calc(var(--lb) + 2px); width: 110px; margin-left: -55px; cursor: pointer; touch-action: none; transition: width .45s var(--ease), margin-left .45s var(--ease), top .6s var(--ease); }
-.tscroll.mid { width: 250px; margin-left: -125px; }
-.tscroll.wide { width: 560px; margin-left: -280px; }
-.tscroll .in { padding: 12px 16px 14px; }
-.coins { display: flex; justify-content: center; gap: 10px; }
-.coin { position: relative; width: 34px; height: 34px; }
-.coin img.p { position: absolute; inset: 3px; width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+/* ---------- the turn rail: who acts now (named), who comes next ---------- */
+.rail { left: 50%; top: calc(var(--lb) + 10px); display: flex; align-items: flex-start; gap: 8px; translate: -50% 0; transition: top .6s var(--ease); }
+.coin { position: relative; flex: none; width: 30px; height: 30px; margin-top: 8px; cursor: pointer; touch-action: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .8)); }
+.coin img.p { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); border-radius: 50%; object-fit: cover; }
 .coin img.r { position: absolute; inset: 0; width: 100%; height: 100%; }
 .coin.foe img.p { filter: sepia(.5) hue-rotate(-30deg) saturate(1.6) brightness(.85); }
-.coin.now { transform: scale(1.16); }
-.ledger h3 { text-align: center; }
-.ledger .lrow { display: flex; align-items: flex-start; justify-content: center; gap: 12px; margin-top: 10px; }
-.ledger .lc { width: 54px; text-align: center; font-size: 13px; line-height: 1.1; color: var(--paper-ink-2); }
-.ledger .lc img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; margin: 0 auto 4px; display: block; box-shadow: 0 0 0 2px #a88247, 0 0 0 3px #3a2a14; }
-.ledger .lc.foe img { box-shadow: 0 0 0 2px #8e3b35, 0 0 0 3px #3e1210; }
-.ledger .lc.now { color: var(--paper-ink); font-weight: 700; }
-.ledger .rd { align-self: center; font-style: italic; font-size: 13px; color: var(--paper-ink-2); border-left: 1px solid rgba(90, 60, 30, .35); height: 40px; display: flex; align-items: center; padding-left: 10px; }
+.coin.foe img.r { filter: hue-rotate(-28deg) saturate(1.5) brightness(.8); }
+.coin.now { width: 46px; height: 46px; margin: 0 6px 0 0; }
+.coin.now img.p { filter: none; }
+.coin .nm { position: absolute; left: 50%; top: 100%; margin-top: 3px; translate: -50% 0; white-space: nowrap; font-size: 15px; font-weight: 600; color: var(--ink); text-shadow: 0 1px 2px #000, 0 0 10px #000; pointer-events: none; }
+.coin.foe .nm { color: #f0b8ad; }
+.rail .rd { flex: none; align-self: center; width: 2px; height: 26px; margin-top: 8px; border-radius: 1px; background: linear-gradient(180deg, #5a4120, #c9a463 50%, #5a4120); box-shadow: 0 0 0 1px rgba(0, 0, 0, .6); }
+
+/* ---------- the Journal button ---------- */
+.jbtn { top: 12px; right: 14px; width: 48px; height: 48px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .8)); transition: transform .2s var(--spring); }
+.jbtn .face { position: absolute; inset: 6px; border-radius: 50%; display: grid; place-items: center; color: #d7b778; background: radial-gradient(circle at 40% 30%, #3a2a1c, #0d0907 75%); box-shadow: inset 0 3px 6px #000; }
+.jbtn .ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.jbtn:hover .face { color: #ffd894; }
+.jbtn:active { transform: translateY(1px) scale(.97); }
 
 /* ---------- anchored to combatants (screen px wrapper, zoomed child) ---------- */
 .anchor { position: absolute; width: 0; height: 0; pointer-events: none !important; }
-.wbar { position: absolute; left: -42px; top: 0; width: 84px; height: 10px; border-radius: 5px; zoom: var(--ui);
+.wbar { position: absolute; left: -32px; top: 0; width: 64px; height: 8px; border-radius: 4px; zoom: var(--ui); transition: width .3s var(--ease), left .3s var(--ease);
   background: linear-gradient(180deg, #050405, #1b1619); box-shadow: 0 0 0 1px #000, 0 0 0 2.5px #7d6136, 0 0 0 3.5px #2a1d0d, 0 3px 6px rgba(0, 0, 0, .8); }
 .wbar .t { position: absolute; inset: 2px; border-radius: 3px; overflow: hidden; }
 .wbar i { position: absolute; top: 0; bottom: 0; left: 0; transition: width .5s var(--ease), left .5s var(--ease); }
@@ -152,6 +153,16 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .wbar .w { left: auto; right: 0; background: linear-gradient(180deg, #fff2c2, #c99d4c 60%, #6e4f1c); }
 .wbar .p { background: #f4e7cf; animation: breathe .9s infinite; }
 .wbar::after { content: ''; position: absolute; left: 3px; right: 3px; top: 2px; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, .28); }
+.wbar.tgt { left: -44px; width: 88px; height: 11px; border-radius: 5.5px; }
+.wbar .wn { position: absolute; left: 50%; bottom: 100%; margin-bottom: 5px; translate: -50% 0; display: flex; gap: 8px; white-space: nowrap; font-size: 19px; font-weight: 700; line-height: 1; text-shadow: 0 1px 2px #000, 0 0 8px #000; font-variant-numeric: lining-nums; }
+.wbar .wn span { display: inline-flex; align-items: center; gap: 2px; }
+.wbar .wn .dmg { color: #ffb3a8; }
+.wbar .wn .cost { color: #ff8f86; font-size: 16px; }
+.wbar .wn .heal { color: #b7eea8; }
+.wbar .wn .ward { color: #f2cf7f; font-size: 15px; }
+.wbar .ws { position: absolute; left: 50%; top: 100%; margin-top: 4px; translate: -50% 0; display: flex; gap: 5px; white-space: nowrap; }
+.wbar .ws span { display: inline-flex; align-items: center; gap: 1px; filter: drop-shadow(0 1px 1px #000) drop-shadow(0 0 3px #000); }
+.wbar .ws b { font-size: 11px; font-weight: 700; color: #f0e2c4; line-height: 1; font-variant-numeric: lining-nums; }
 
 /* ---------- the scroll: one parchment language for every panel ---------- */
 .scroll { position: absolute; display: flex; flex-direction: column; zoom: var(--ui); filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .7)) drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); color: var(--paper-ink); }
@@ -200,6 +211,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .journal .ent .kv { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 5px; font-size: 14.5px; color: var(--paper-ink-2); }
 .journal .ent .kv b { color: var(--paper-ink); font-weight: 600; font-variant-numeric: lining-nums; }
 .journal .ent .ab { margin-top: 6px; font-size: 14.5px; line-height: 1.4; }
+.journal .ent .abg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 8px; }
+.journal .ent .abg .k { font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--paper-ink-2); }
+.journal .ent .abg b { display: block; font-size: 15.5px; font-weight: 600; margin-top: 1px; }
+.journal .ent .abg p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.3; color: var(--paper-ink-2); }
 .journal .ent .ab i { color: var(--paper-ink-2); }
 .journal .log { list-style: none; margin: 0; padding: 0; }
 .journal .log li { display: grid; grid-template-columns: 84px 1fr; gap: 14px; padding: 6px 0; font-size: 15.5px; border-top: 1px solid rgba(90, 60, 30, .14); }
@@ -257,9 +272,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .offer .ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .offer.sel { transform: translateY(-22px); }
 .offer.sel .face { color: #ffcf86; background: radial-gradient(circle at 40% 30%, #5a3d1d, #170d06 75%); }
-.verb { position: absolute; bottom: 30px; width: 90px; margin-left: -45px; text-align: center; font-size: 12px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: #c8a560; text-shadow: 0 -1px 0 #000; pointer-events: none; }
-.shrine .scroll.peek { left: 50%; top: auto; bottom: 236px; margin-left: -125px; width: 250px; }
-.shrine .scroll.peek p { margin: 0; font-size: 15.5px; line-height: 1.35; }
+.screen .plate.castp { top: auto; bottom: 10px; width: 84px; margin-left: -42px; }
 .result .key { filter: brightness(.42) saturate(.8); }
 .result .word { position: absolute; left: 0; right: 0; top: 0; bottom: 120px; display: grid; place-items: center; text-align: center; text-shadow: 0 4px 40px #000; pointer-events: none; }
 .result .word b { display: block; font-size: 124px; font-weight: 500; font-style: italic; line-height: 1; }

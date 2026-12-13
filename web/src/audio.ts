@@ -82,9 +82,9 @@ class SoundEngine {
     if (!this.ctx || !this.masterGain || this.muted) return;
     const now = this.ctx.currentTime;
 
-    if (style === 'goldenShield' || style === 'lucidityHeal' || style === 'starlightBurst') {
+    if (style === 'swornWard' || style === 'prismaticMantle') {
       // Shimmering harmonic triad
-      const notes = style === 'starlightBurst' ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25];
+      const notes = style === 'prismaticMantle' ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25];
       notes.forEach((f, idx) => {
         if (!this.ctx || !this.masterGain) return;
         const osc = this.ctx.createOscillator();

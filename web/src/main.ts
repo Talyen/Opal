@@ -4,19 +4,20 @@ import { BattleStage } from './BattleStage';
 import { CombatEngine, getEffectiveSanityTier } from './engine';
 import { iconSvg, IconName } from './icons';
 import {
-  BEZEL, cssUrl, dressPlate, FINIAL, GEM_OFF, GEM_ON, GEM_X, KNOB, MEDAL, PARCHMENT, RING32, RING60, RING64,
+  CARD_FRAME, cssUrl, dressPlate, FINIAL, GEM_OFF, GEM_ON, GEM_X, MEDAL, PARCHMENT, PIP, RING32, RING64,
   ROLL, SLOT_X, TRAY_BATTLE, trayArt
 } from './materials';
-import { furl, makeScroll, rewrite, unfurl } from './scroll';
+import { furl, makeScroll, unfurl } from './scroll';
 import { Ability, AbilityKind, Combatant } from './types';
 
 /* =====================================================================
-   RELIQUARY HUD
-   Rule: something is on screen only if (1) the current decision needs it,
-   (2) it just changed (shown briefly), or (3) something is in danger.
+   BATTLE HUD — one home per question (Docs/CombatDesignPrinciples.md §2)
+   Who acts and who is next   → the turn rail, top centre.
+   What can I do, at what cost → the command tray, bottom centre.
+   What will it do, to whom    → the brief above the tray, and health bars
+                                 with predicted numbers over the targets.
    Everything else is one gesture away: tap acts, press-and-hold peeks,
-   keep holding opens the full sheet. Every panel is a scroll (src/scroll.ts);
-   the knob opens the Journal.
+   keep holding opens the Folio; the Journal button opens the Journal.
    ===================================================================== */
 
 type ShrineChoice = 'brazier' | 'rations' | 'reliquary';
@@ -27,7 +28,7 @@ const HOLD_SHEET = 1100;
 const KINDS: AbilityKind[] = ['basic', 'skill', 'ultimate'];
 const KIND_LABEL: Record<AbilityKind, string> = { basic: 'Basic', skill: 'Skill', ultimate: 'Ultimate' };
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
-const TITLE_KEYS = ['assets/bg/ult_vespera.jpg', 'assets/bg/ult_rowan.jpg', 'assets/bg/ult_seraphina.jpg'];
+const TITLE_KEYS = ['assets/bg/ult_crimson.jpg', 'assets/bg/ult_duelist.jpg', 'assets/bg/ult_bodyguard.jpg'];
 type JTab = 'company' | 'bestiary' | 'chronicle';
 const PLACE: Record<number, string> = { 1: 'The Nave', 2: 'The Shrine', 3: 'The Sanctum' };
 
@@ -71,16 +72,17 @@ async function bootstrap() {
   const overlay = el('div', 'layer pass');
   ui.append(worldL, lbT, lbB, hud, folio, floatL, screens, overlay);
 
-  const party = el('div', 'party obj z');
   const tray = el('div', 'tray obj z', `<div class="shadow"></div><img class="art" alt="" draggable="false" src="${TRAY_BATTLE}"/>`);
   const gems = el('div', 'gems', GEM_X.map((x) => `<span class="gem" style="left:${x}px"><img class="off" src="${GEM_OFF}" alt=""/><img class="on" src="${GEM_ON}" alt=""/></span>`).join(''));
   tray.appendChild(gems);
   const gemEls = [...gems.children] as HTMLElement[];
-  // The turn scroll hangs rolled at the top of the frame.
-  const tscroll = makeScroll('tscroll obj', '');
-  const knob = el('button', 'knob obj z', `<img src="${KNOB}" alt="" draggable="false"/>`);
-  knob.setAttribute('aria-label', 'Journal');
-  hud.append(party, tray, tscroll, knob);
+  // The brief: the chosen ability's name and one-line effect, set above the tray.
+  const brief = el('div', 'brief obj z', '<b></b><span></span>');
+  // The turn rail: who acts now, who comes next.
+  const rail = el('div', 'rail obj z');
+  const jbtn = el('button', 'jbtn obj z', `<div class="face">${iconSvg('book', { size: 20 })}</div><img class="ring" src="${RING64}" alt="" draggable="false"/>`);
+  jbtn.setAttribute('aria-label', 'Journal');
+  hud.append(brief, tray, rail, jbtn);
 
   let suppressUntil = 0;
 
@@ -118,6 +120,8 @@ async function bootstrap() {
     const out: Status[] = [];
     if (u.markedTurns > 0) out.push({ icon: 'crosshair', color: '#8a2230', name: 'Marked', desc: 'Takes 20% more damage.', turns: u.markedTurns });
     if (u.shield > 0) out.push({ icon: 'shield', color: '#7a5a22', name: `Ward ${u.shield}`, desc: 'Absorbs damage before vitality.' });
+    const protector = u.guardedBy ? engine.unitById(u.guardedBy) : undefined;
+    if (protector && protector.currentHP > 0) out.push({ icon: 'shield', color: '#2f6a68', name: 'Guarded', desc: `${protector.name} takes single-target attacks in their place.` });
     if (u.atkBuffTurns > 0) out.push({ icon: 'arrowUp', color: '#7a5a22', name: 'Heightened', desc: '25% more damage dealt.', turns: u.atkBuffTurns });
     if (u.isHero) {
       const tier = getEffectiveSanityTier(u);
@@ -143,15 +147,28 @@ async function bootstrap() {
     a.kind === 'skill' && engine.skillPoints < 1 ? 'Needs 1 SP' : a.kind === 'ultimate' && hero.ultimateCooldown > 0 ? `Ready in ${hero.ultimateCooldown} ${hero.ultimateCooldown === 1 ? 'turn' : 'turns'}` : '';
   const deny = (n: HTMLElement) => { n.classList.remove('deny'); void n.offsetWidth; n.classList.add('deny'); };
 
-  interface Win { kind: AbilityKind; el: HTMLElement; cast: HTMLElement; img: HTMLImageElement; charge: HTMLElement | null; medal: HTMLElement | null; lastCd: number | null; heroId: string | null }
+  interface Win { kind: AbilityKind; el: HTMLElement; plate: HTMLButtonElement; img: HTMLImageElement; pip: HTMLElement; charge: HTMLElement | null; medal: HTMLElement | null; lastCd: number | null; heroId: string | null }
   const ultMax = new Map<string, number>();
   let flipEl: HTMLElement | null = null;
+  const tapCard = (kind: AbilityKind, w: HTMLElement) => {
+    const hero = engine.activeHero;
+    if (!engine.isPlayerTurn || !hero) return;
+    const a = hero.abilities.find((x) => x.kind === kind);
+    if (!a) return;
+    if (!canUse(hero, a)) { deny(w); return; }
+    sound.playCardSelect();
+    if (engine.selectedAbilityKind === kind) void engine.confirmSelectedAbility();
+    else engine.selectAbility(kind, false);
+  };
   const wins: Win[] = KINDS.map((kind, i) => {
-    const cast = el('div', 'cast', 'Cast');
-    cast.style.left = `${SLOT_X[i]}px`;
-    const w = el('div', 'win', `<div class="glass"><img alt="" draggable="false"/></div><img class="bezel" src="${BEZEL}" alt="" draggable="false"/><div class="lift"></div>`);
+    // The Cast plate hangs under the raised card: the one explicit way to commit.
+    const plate = el('button', 'plate castp', 'Cast') as HTMLButtonElement;
+    plate.style.left = `${SLOT_X[i]}px`;
+    plate.addEventListener('click', () => { if (engine.selectedAbilityKind === kind) void engine.confirmSelectedAbility(); });
+    const w = el('div', 'win', `<div class="glass"><img alt="" draggable="false"/></div><img class="bezel" src="${CARD_FRAME}" alt="" draggable="false"/><div class="lift"></div><span class="key">${i + 1}</span><div class="pip"><img class="sock" src="${PIP}" alt=""/><img class="g on" src="${GEM_ON}" alt=""/><img class="g off" src="${GEM_OFF}" alt=""/><i>+</i></div>`);
     w.style.left = `${SLOT_X[i]}px`;
-    tray.append(cast, w);
+    w.classList.add(kind);
+    tray.append(plate, w);
     let charge: HTMLElement | null = null;
     let medal: HTMLElement | null = null;
     if (kind === 'ultimate') {
@@ -161,32 +178,23 @@ async function bootstrap() {
       medal = el('div', 'medal', `<img src="${MEDAL}" alt=""/><b></b>`);
       w.appendChild(medal);
     }
-    const ref: Win = { kind, el: w, cast, img: w.querySelector('.glass img') as HTMLImageElement, charge, medal, lastCd: null, heroId: null };
+    const ref: Win = { kind, el: w, plate, img: w.querySelector('.glass img') as HTMLImageElement, pip: w.querySelector('.pip') as HTMLElement, charge, medal, lastCd: null, heroId: null };
     holdable(w, {
-      tap: () => {
-        const hero = engine.activeHero;
-        if (!engine.isPlayerTurn || !hero) return;
-        const a = hero.abilities.find((x) => x.kind === kind);
-        if (!a) return;
-        if (!canUse(hero, a)) { deny(w); return; }
-        sound.playCardSelect();
-        if (engine.selectedAbilityKind === kind) void engine.confirmSelectedAbility();
-        else engine.selectAbility(kind, false);
-      },
+      tap: () => tapCard(kind, w),
       peek: () => {
         const hero = engine.activeHero;
         const a = hero?.abilities.find((x) => x.kind === kind);
         if (!hero || !a) return;
         flipEl?.remove();
         const why = whyNot(hero, a);
-        flipEl = makeScroll('flip', `<div class="art" style="background-image:url(${a.cardArt})"></div>
-          <div class="k">${KIND_LABEL[a.kind]}</div><h3>${a.name}</h3><p>${a.description}</p>
+        flipEl = makeScroll('flip', `<div class="k">${KIND_LABEL[a.kind]}</div><h3>${a.name}</h3><p>${a.description}</p>
           <div class="meta ${why ? 'warn' : ''}">${why || a.subtitle}</div>`, 'bottom');
         flipEl.style.left = `${SLOT_X[i]}px`;
         tray.appendChild(flipEl);
+        brief.classList.add('hush');
         unfurl(flipEl);
       },
-      release: () => { if (flipEl) furl(flipEl); flipEl = null; }
+      release: () => { if (flipEl) furl(flipEl); flipEl = null; brief.classList.remove('hush'); }
     });
     return ref;
   });
@@ -298,73 +306,26 @@ async function bootstrap() {
     engine.tapUnit(id);
   };
 
-  // ---------- party medallions: danger, or everyone while the tray is held ----------
-  let partyPeek = false;
-  const hpRing = (u: Combatant) => {
-    const C = 2 * Math.PI * 28.5;
-    const f = pct(u) / 100;
-    return `<svg class="hp" viewBox="0 0 60 60"><circle class="v" cx="30" cy="30" r="28.5" stroke="${f < 0.35 ? '#e04a4f' : '#8fc76c'}" stroke-dasharray="${f * C} ${C}"/></svg>`;
-  };
-  function renderParty() {
-    const show = engine.screen === 'battle' && engine.isPlayerTurn && !sheetWrap
-      ? engine.heroes.filter((h) => partyPeek || (h.currentHP > 0 && h.currentHP / h.maxHP < 0.35))
-      : [];
-    const key = show.map((h) => h.id).join() + (partyPeek ? '+' : '');
-    if (party.dataset.key !== key) {
-      party.dataset.key = key;
-      party.innerHTML = show.map((h) => `<div class="med ${h.currentHP / h.maxHP < 0.35 ? 'danger' : ''} ${h.currentHP <= 0 ? 'dead' : ''}" data-id="${h.id}"><div class="shadow"></div><div class="pt"><img src="${h.portraitPath}" alt=""/></div><img class="ring" src="${RING60}" alt=""/>${hpRing(h)}${partyPeek ? `<span class="n">${h.currentHP}</span>` : ''}</div>`).join('');
-      requestAnimationFrame(() => requestAnimationFrame(() => party.querySelectorAll('.med').forEach((m) => m.classList.add('up'))));
-      party.querySelectorAll<HTMLElement>('.med').forEach((m) => {
-        const id = m.dataset.id!;
-        holdable(m, { tap: () => stage.onTapUnit?.(id), peek: () => showPeek(id), release: () => hidePeek(), sheet: () => openSheet(id) });
-      });
-    } else {
-      party.querySelectorAll<HTMLElement>('.med').forEach((m) => {
-        const h = engine.unitById(m.dataset.id!);
-        if (!h) return;
-        m.classList.toggle('danger', h.currentHP > 0 && h.currentHP / h.maxHP < 0.35);
-        m.classList.toggle('dead', h.currentHP <= 0);
-        m.querySelector('svg.hp')!.outerHTML = hpRing(h);
-        const n = m.querySelector('.n');
-        if (n) n.textContent = `${h.currentHP}`;
-      });
-    }
-  }
-  holdable(tray, { ignore: '.win', peek: () => { partyPeek = true; renderParty(); }, release: () => { partyPeek = false; renderParty(); } });
-
-  // ---------- the turn scroll: unrolls briefly at each handoff; tap or hold for the full order ----------
-  let tState: 'closed' | 'coins' | 'ledger' = 'closed';
-  let coinTimer = 0;
-  const coinsHTML = () => `<div class="coins">${engine.turnOrderPreview.slice(0, 5).map((id, i) => {
-    const u = engine.unitById(id)!;
-    return `<span class="coin ${u.isHero ? '' : 'foe'} ${i === 0 ? 'now' : ''}"><img class="p" src="${u.portraitPath}" alt=""/><img class="r" src="${RING32}" alt=""/></span>`;
-  }).join('')}</div>`;
-  function ledgerHTML() {
+  // ---------- the turn rail: the acting unit (named), then the next five; a tick marks the next round ----------
+  function renderRail() {
+    if (engine.screen !== 'battle') return;
     const order = engine.turnOrderPreview;
     const alive = (id: string) => (engine.unitById(id)?.currentHP ?? 0) > 0;
     const thisRound = (engine.activeUnitId && alive(engine.activeUnitId) ? 1 : 0) + engine.turnQueue.filter(alive).length;
-    const cells = order.map((id, i) => {
+    const key = `${order.join()}|${thisRound}`;
+    if (rail.dataset.key === key) return;
+    rail.dataset.key = key;
+    rail.innerHTML = order.map((id, i) => {
       const u = engine.unitById(id)!;
-      const sep = i === thisRound && i > 0 ? `<div class="rd">Round ${ROMAN[engine.roundNumber + 1] ?? engine.roundNumber + 1}</div>` : '';
-      return `${sep}<div class="lc ${u.isHero ? '' : 'foe'} ${i === 0 ? 'now' : ''}"><img src="${u.portraitPath}" alt=""/>${u.name.split(' ').pop()}</div>`;
+      const tick = i === thisRound && i > 0 ? '<i class="rd" aria-hidden="true"></i>' : '';
+      const name = i === 0 ? `<span class="nm">${u.name}</span>` : '';
+      return `${tick}<span class="coin ${u.isHero ? '' : 'foe'} ${i === 0 ? 'now' : ''}" data-id="${id}"><img class="p" src="${u.portraitPath}" alt="${u.name}"/><img class="r" src="${RING32}" alt=""/>${name}</span>`;
     }).join('');
-    return `<div class="ledger"><h3>Round ${ROMAN[engine.roundNumber] ?? engine.roundNumber}</h3><div class="lrow">${cells}</div></div>`;
+    rail.querySelectorAll<HTMLElement>('.coin').forEach((c) => {
+      const id = c.dataset.id!;
+      holdable(c, { tap: () => openSheet(id), peek: () => showPeek(id), release: () => hidePeek(), sheet: () => openSheet(id) });
+    });
   }
-  function setTurnScroll(next: 'closed' | 'coins' | 'ledger') {
-    clearTimeout(coinTimer);
-    tState = next;
-    if (next === 'closed') {
-      furl(tscroll, false, () => { if (tState === 'closed') tscroll.classList.remove('mid', 'wide'); });
-      return;
-    }
-    tscroll.classList.toggle('mid', next === 'coins');
-    tscroll.classList.toggle('wide', next === 'ledger');
-    rewrite(tscroll, next === 'coins' ? coinsHTML() : ledgerHTML());
-    if (next === 'coins') coinTimer = window.setTimeout(() => setTurnScroll('closed'), 1900);
-  }
-  const openLedger = () => { if (engine.screen === 'battle') setTurnScroll('ledger'); };
-  holdable(tscroll, { tap: () => setTurnScroll(tState === 'ledger' ? 'closed' : 'ledger'), peek: openLedger, release: () => setTurnScroll('closed') });
-  const showCoins = () => { if (tState !== 'ledger') setTurnScroll('coins'); };
 
   // ---------- the Journal: company, bestiary, chronicle ----------
   type Entry = { where: string; text: string; bad?: boolean };
@@ -389,7 +350,7 @@ async function bootstrap() {
         return `<div class="ent">${portrait(h)}<div><h4>${h.name}<small>${h.title}</small></h4>
           <div class="kv"><span>Vitality <b>${h.currentHP} / ${h.maxHP}</b></span><span>Composure <b>${cap(getEffectiveSanityTier(h))}</b></span><span>Speed <b>${h.speed}</b></span>
           ${ult ? `<span>${ult.name} <b>${h.ultimateCooldown > 0 ? `in ${h.ultimateCooldown} ${h.ultimateCooldown === 1 ? 'turn' : 'turns'}` : 'ready'}</b></span>` : ''}</div>
-          <div class="ab">${h.abilities.map((a) => `<div><b>${a.name}</b> <i>· ${a.description}</i></div>`).join('')}</div></div></div>`;
+          <div class="abg">${h.abilities.map((a) => `<div><div class="k">${KIND_LABEL[a.kind]}</div><b>${a.name}</b><p>${a.description}</p></div>`).join('')}</div></div></div>`;
       }).join('');
     }
     if (jTab === 'bestiary') {
@@ -428,7 +389,6 @@ async function bootstrap() {
     if (journalWrap) { closeJournal(); return; }
     closeSheet(true);
     hidePeek(true);
-    setTurnScroll('closed');
     journalWrap = el('div', 'sheet-wrap');
     const sc = makeScroll('journal', journalHTML());
     journalWrap.appendChild(sc);
@@ -447,10 +407,7 @@ async function bootstrap() {
     w.style.pointerEvents = 'none';
     furl(w.firstElementChild as HTMLElement, true, () => w.remove());
   }
-  knob.addEventListener('click', () => { sound.unlock(); openJournal(); });
-  window.addEventListener('pointerdown', (ev) => {
-    if (tState === 'ledger' && !(ev.target as HTMLElement).closest('.tscroll')) setTurnScroll('closed');
-  });
+  jbtn.addEventListener('click', () => { sound.unlock(); sound.playCardSelect(); openJournal(); });
 
   // Keep the Chronicle and Bestiary as things happen.
   let lastScreen = '';
@@ -486,39 +443,46 @@ async function bootstrap() {
     lastScreen = scr;
   }
 
-  // ---------- glass tubes: over the target(s) while choosing, briefly over struck units ----------
+  // ---------- health bars: over everyone on the player's turn, briefly over struck units otherwise ----------
+  // Targets also carry the predicted outcome as a number, with the matching segment marked on the bar.
   const flash = new Map<string, number>();
+  const statusIcons = (u: Combatant) => statuses(u).filter((st) => !st.name.startsWith('Ward'))
+    .map((st) => `<span title="${st.name}">${iconSvg(st.icon, { size: 11, color: '#f0e2c4' })}${st.turns ? `<b>${st.turns}</b>` : ''}</span>`).join('');
   function renderWorld() {
-    const player = engine.screen === 'battle' && engine.isPlayerTurn;
+    const player = engine.screen === 'battle' && engine.isPlayerTurn && !sheetWrap && !journalWrap;
     const now = performance.now();
-    const previews = engine.targetPreviews;
-    const scope = engine.selectedAbility?.targetScope;
-    const single = scope === 'singleEnemy' || scope === 'singleAlly';
-    // Single target: always show its health. Group abilities: only where there is a number to preview.
-    const shown = player ? [...engine.highlightedTargetIds].filter((id) => {
-      const p = previews.get(id);
-      return single || !!(p && (p.predictedDamage || p.predictedHeal || p.predictedShield));
-    }) : [];
-    const ids = new Set<string>(shown);
+    const previews = player ? engine.targetPreviews : new Map();
+    const ids = new Set<string>(player ? engine.allUnits.filter((u) => u.currentHP > 0).map((u) => u.id) : []);
     for (const [id, until] of flash) if (until > now) ids.add(id); else flash.delete(id);
     const keep = new Set<string>();
     for (const id of ids) {
       const u = engine.unitById(id);
       if (!u || u.currentHP <= 0) continue;
       keep.add(id);
-      const p = player ? previews.get(id) : undefined;
+      const p = previews.get(id);
       const w = pct(u);
       let fill = w;
       let prev = '';
+      const chips: string[] = [];
       if (p?.predictedDamage) {
         const after = Math.max(0, u.currentHP - Math.max(0, p.predictedDamage - u.shield));
         fill = (after / u.maxHP) * 100;
         prev = `<i class="p" style="left:${fill}%;width:${w - fill}%"></i>`;
+        chips.push(`<span class="dmg">${after === 0 ? iconSvg('skull', { size: 15, color: '#ffb3a8' }) : ''}${p.predictedDamage}</span>`);
+      }
+      if (p?.selfCost) {
+        const after = Math.max(1, u.currentHP - p.selfCost);
+        fill = (after / u.maxHP) * 100;
+        prev = `<i class="p" style="left:${fill}%;width:${w - fill}%"></i>`;
+        chips.push(`<span class="cost">−${p.selfCost}</span>`);
       }
       if (p?.predictedHeal) {
         const aw = Math.min(100, ((u.currentHP + p.predictedHeal) / u.maxHP) * 100);
         prev = `<i class="p" style="left:${w}%;width:${aw - w}%"></i>`;
+        chips.push(`<span class="heal">+${p.predictedHeal}</span>`);
       }
+      if (p?.predictedShield) chips.push(`<span class="ward">${iconSvg('shield', { size: 12, color: '#f2cf7f' })}+${p.predictedShield}</span>`);
+      if (p?.guards) chips.push(`<span class="ward">${iconSvg('shield', { size: 12, color: '#9fe0dc' })}Guard</span>`);
       const ward = u.shield + (p?.predictedShield ?? 0);
       let a = worldL.querySelector<HTMLElement>(`.anchor[data-tube="${id}"]`);
       if (!a) {
@@ -526,7 +490,8 @@ async function bootstrap() {
         a.dataset.tube = id;
         worldL.prepend(a);
       }
-      a.innerHTML = `<div class="wbar ${u.isHero ? 'ally' : ''}"><div class="t"><i class="f" style="width:${fill}%"></i>${prev}${ward ? `<i class="w" style="width:${Math.min(35, (ward / u.maxHP) * 100)}%"></i>` : ''}</div></div>`;
+      const target = player && engine.highlightedTargetIds.has(id);
+      a.innerHTML = `<div class="wbar ${u.isHero ? 'ally' : ''} ${target ? 'tgt' : ''}">${chips.length ? `<div class="wn">${chips.join('')}</div>` : ''}<div class="t"><i class="f" style="width:${fill}%"></i>${prev}${ward ? `<i class="w" style="width:${Math.min(35, (ward / u.maxHP) * 100)}%"></i>` : ''}</div><div class="ws">${statusIcons(u)}</div></div>`;
     }
     worldL.querySelectorAll<HTMLElement>('.anchor[data-tube]').forEach((a) => { if (!keep.has(a.dataset.tube!)) a.remove(); });
     placeTubes();
@@ -558,17 +523,24 @@ async function bootstrap() {
     const watching = !!engine.activeUnitId && !engine.activeUnitId.startsWith('hero_');
     root.style.setProperty('--lb', watching ? '58px' : '0px');
     root.style.setProperty('--lamp', (0.72 + (engine.torchlight / 100) * 0.36).toFixed(2));
-    tray.classList.toggle('away', !player || !!sheetWrap || !!journalWrap);
+    const away = !player || !!sheetWrap || !!journalWrap;
+    tray.classList.toggle('away', away);
+    brief.classList.toggle('away', away);
+    renderRail();
 
     if (hero) {
       for (const w of wins) {
         const a = hero.abilities.find((x) => x.kind === w.kind);
         if (!a) continue;
         if (w.heroId !== hero.id) { w.img.src = a.cardArt; w.heroId = hero.id; w.lastCd = null; }
+        if (!w.plate.style.backgroundImage) dressPlate(w.plate);
         const sel = player && engine.selectedAbilityKind === w.kind;
+        const usable = canUse(hero, a);
         w.el.classList.toggle('sel', sel);
-        w.cast.classList.toggle('on', sel);
-        w.el.classList.toggle('dark', !canUse(hero, a));
+        w.plate.classList.toggle('on', sel);
+        w.el.classList.toggle('dark', !usable);
+        // Cost in the card's foot: basic gains a gem (empty socket, +), skill spends one (lit, or dark when unaffordable).
+        w.pip.dataset.cost = a.kind === 'basic' ? 'gain' : a.kind === 'skill' ? (usable ? 'spend' : 'short') : 'none';
         w.el.classList.toggle('ready', w.kind === 'ultimate' && canUse(hero, a));
         if (w.kind === 'ultimate' && w.charge && w.medal) {
           const cd = hero.ultimateCooldown;
@@ -591,6 +563,11 @@ async function bootstrap() {
     }
 
     const sel = engine.selectedAbility;
+    if (player && hero && sel) {
+      (brief.firstElementChild as HTMLElement).textContent = sel.name;
+      // Costs live on the cards and gems; the brief carries only the effect.
+      (brief.lastElementChild as HTMLElement).textContent = sel.subtitle.split(' · ').filter((t) => !/\bSP\b|Cooldown/.test(t)).join(' · ');
+    }
     const d = player && hero && sel && canUse(hero, sel) ? sel.spDelta : 0;
     const sp = engine.skillPoints;
     gemEls.forEach((g, i) => {
@@ -604,11 +581,10 @@ async function bootstrap() {
 
     if (engine.activeUnitId !== lastActive) {
       lastActive = engine.activeUnitId;
-      if (lastActive?.startsWith('hero_') && engine.isPlayerTurn) showCoins();
       hidePeek(true);
       flipEl?.remove();
       flipEl = null;
-      if (lastActive && !lastActive.startsWith('hero_')) setTurnScroll('closed');
+      brief.classList.remove('hush');
     }
 
     const ev = engine.latestAnimationEvent;
@@ -624,7 +600,6 @@ async function bootstrap() {
       }, 235);
     }
 
-    renderParty();
     renderWorld();
   }
 
@@ -684,10 +659,10 @@ async function bootstrap() {
   const OFFER_X = [70, 150, 230];
   function renderShrine() {
     const fallen = engine.heroes.some((h) => h.currentHP <= 0);
-    const OFFERS: Record<ShrineChoice, { ic: IconName; t: string; s: string; cta: string; hx: string; hy: string }> = {
-      brazier: { ic: 'campfire', t: 'Kindle the Brazier', s: 'The lantern burns bright again.', cta: 'Kindle', hx: '17%', hy: '58%' },
-      rations: { ic: 'bowlFood', t: 'Share Rations', s: fallen ? 'The fallen rise; every wound mends.' : 'Every wound mends a little.', cta: fallen ? 'Revive' : 'Rest', hx: '44%', hy: '55%' },
-      reliquary: { ic: 'crown', t: 'Shatter the Reliquary', s: 'Power, at a cost to the mind.', cta: 'Claim', hx: '75%', hy: '46%' }
+    const OFFERS: Record<ShrineChoice, { ic: IconName; t: string; cta: string; hx: string; hy: string }> = {
+      brazier: { ic: 'campfire', t: 'Kindle the Brazier', cta: 'Kindle', hx: '17%', hy: '58%' },
+      rations: { ic: 'bowlFood', t: 'Share Rations', cta: fallen ? 'Revive' : 'Rest', hx: '44%', hy: '55%' },
+      reliquary: { ic: 'crown', t: 'Shatter the Reliquary', cta: 'Claim', hx: '75%', hy: '46%' }
     };
     const DETAIL: Record<ShrineChoice, string> = {
       brazier: 'Restores most of the torchlight and steadies every hero’s composure.',
@@ -705,10 +680,11 @@ async function bootstrap() {
     const o = OFFERS[shrinePick];
     const ids = Object.keys(OFFERS) as ShrineChoice[];
     screens.innerHTML = `<div class="screen shrine"><div class="key" style="background-image:url(assets/bg/bg_shrine.jpg)"></div><div class="dark" style="--hx:${o.hx};--hy:${o.hy}"></div>
-      <div class="cap z"><div class="t">${o.t}</div><div class="s">${o.s}</div></div>
-      ${trayHTML(300, ids.map((id, i) => `${id === shrinePick ? `<div class="verb" style="left:${OFFER_X[i]}px">${OFFERS[id].cta}</div>` : ''}<div class="offer ${id === shrinePick ? 'sel' : ''}" data-id="${id}" style="left:${OFFER_X[i]}px" role="button" aria-label="${OFFERS[id].t}"><div class="face">${iconSvg(OFFERS[id].ic, { size: 24 })}</div><img class="ring" src="${RING64}" alt=""/></div>`).join(''))}
+      <div class="cap z"><div class="t">${o.t}</div><div class="s">${DETAIL[shrinePick]}</div></div>
+      ${trayHTML(300, ids.map((id, i) => `${id === shrinePick ? `<button class="plate castp on verb" style="left:${OFFER_X[i]}px">${OFFERS[id].cta}</button>` : ''}<div class="offer ${id === shrinePick ? 'sel' : ''}" data-id="${id}" style="left:${OFFER_X[i]}px" role="button" aria-label="${OFFERS[id].t}"><div class="face">${iconSvg(OFFERS[id].ic, { size: 24 })}</div><img class="ring" src="${RING64}" alt=""/></div>`).join(''))}
     </div>`;
-    const scr = screens.querySelector<HTMLElement>('.shrine')!;
+    dressPlates();
+    screens.querySelector('.verb')!.addEventListener('click', () => { sound.playCardSelect(); engine.chooseShrine(shrinePick); });
     screens.querySelectorAll<HTMLElement>('.offer').forEach((b) => {
       const id = b.dataset.id as ShrineChoice;
       holdable(b, {
@@ -716,14 +692,7 @@ async function bootstrap() {
           sound.playCardSelect();
           if (shrinePick === id) engine.chooseShrine(id);
           else { shrinePick = id; renderShrine(); }
-        },
-        peek: () => {
-          scr.querySelector('.peek')?.remove();
-          const p = makeScroll('peek', `<h3>${OFFERS[id].t}</h3><div class="rule"></div><p>${DETAIL[id]}</p>`, 'bottom');
-          scr.appendChild(p);
-          unfurl(p);
-        },
-        release: () => { const p = scr.querySelector<HTMLElement>('.peek'); if (p) furl(p); }
+        }
       });
     });
   }
@@ -731,7 +700,7 @@ async function bootstrap() {
   function renderResult() {
     const win = engine.screen === 'victory';
     const s = engine.stats;
-    screens.innerHTML = `<div class="screen result"><div class="key" style="background-image:url(${win ? 'assets/bg/ult_seraphina.jpg' : 'assets/bg/bg_nave_stage.jpg'})"></div>
+    screens.innerHTML = `<div class="screen result"><div class="key" style="background-image:url(${win ? 'assets/bg/ult_bodyguard.jpg' : 'assets/bg/bg_nave_stage.jpg'})"></div>
       <div class="word z"><div><b>${win ? 'Victory' : 'Defeat'}</b><span>${s.totalRounds} rounds · ${s.totalDamageDealt} damage dealt</span></div></div>
       ${trayHTML(320, '<div class="row"><button class="plate" id="r-go">Descend again</button></div>')}</div>`;
     dressPlates();
@@ -759,7 +728,6 @@ async function bootstrap() {
       flash.clear();
       closeSheet(true);
       closeJournal(true);
-      setTurnScroll('closed');
       hidePeek(true);
       const sig = engine.screen === 'shrine' ? `shrine:${engine.shrineResultText ?? ''}` : engine.screen;
       if (sig !== current) {
@@ -781,11 +749,10 @@ async function bootstrap() {
       if (btn) btn.innerHTML = `${iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: 15, color: '#5e4f3c' })}Sound ${sound.muted ? 'off' : 'on'}`;
       return;
     }
-    if (e.key === 'Escape') { closeSheet(); closeJournal(); if (tState === 'ledger') setTurnScroll('closed'); return; }
+    if (e.key === 'Escape') { closeSheet(); closeJournal(); return; }
     if (engine.screen !== 'battle') return;
     if (e.key === 'j' || e.key === 'J') { openJournal(); return; }
     if (sheetWrap || journalWrap) return;
-    if (e.key === 't' || e.key === 'T') { setTurnScroll(tState === 'ledger' ? 'closed' : 'ledger'); return; }
     if (!engine.isPlayerTurn) return;
     const kind = ({ '1': 'basic', '2': 'skill', '3': 'ultimate' } as Record<string, AbilityKind>)[e.key];
     if (kind) {

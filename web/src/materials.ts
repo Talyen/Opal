@@ -51,16 +51,15 @@ const WALNUT = '#2f1d13';
 const brassF = (id: string, o: Lit = {}) =>
   lit(id, { blur: 1, depth: 2.4, spec: 1.15, exp: 22, freq: '.85', tex: 0.16, relief: 0.2, ...o });
 const recessF = (id: string) => lit(id, { blur: 1.6, depth: -3.5, spec: 0.25, exp: 10, tex: 0.05, relief: 0 });
-const arch = (x: number, y: number, w: number, h: number) => {
-  const r = w / 2;
-  return `M${x},${y + h} L${x},${y + r} A${r},${r} 0 0 1 ${x + w},${y + r} L${x + w},${y + h} Z`;
-};
-
-/** Ability window slots (x centres) and gem sockets inside the 380×96 battle tray. */
-export const TRAY_W = 380;
+/** Card slots (x centres) and Skill Point gem sockets inside the 356×96 command tray. */
+export const TRAY_W = 356;
 export const TRAY_H = 96;
-export const SLOT_X = [88, 190, 292];
-export const GEM_X = [142, 166, 190, 214, 238];
+export const SLOT_X = [88, 178, 268];
+export const GEM_X = [130, 154, 178, 202, 226];
+/** Ability cards are framed at the card art's native 3:4. */
+export const CARD_W = 77;
+export const CARD_H = 100;
+const CARD_BORDER = 4;
 
 export function trayArt(W: number, H: number, opts: { slots?: number[]; holes?: number[] } = {}): string {
   const { slots = [], holes = [] } = opts;
@@ -68,7 +67,7 @@ export function trayArt(W: number, H: number, opts: { slots?: number[]; holes?: 
   // foot band, velvet-lined niches under each window, gems set in their own bezels.
   const top = (y: number, inset: number) => `M${inset},${y + 22} Q${W / 2},${y - 2} ${W - inset},${y + 22}`;
   const body = `${top(6, 8)} L${W - 5},${H - 12} Q${W - 5},${H - 3} ${W - 14},${H - 3} L14,${H - 3} Q5,${H - 3} 5,${H - 12} Z`;
-  const niche = (x: number) => `M${x - 39},64 L${x - 39},24 Q${x - 39},14 ${x - 29},14 L${x + 29},14 Q${x + 39},14 ${x + 39},24 L${x + 39},64 Z`;
+  const niche = (x: number) => `M${x - 41},62 L${x - 41},22 Q${x - 41},16 ${x - 35},16 L${x + 35},16 Q${x + 41},16 ${x + 41},22 L${x + 41},62 Z`;
   return svg(
     W,
     H,
@@ -82,17 +81,27 @@ export function trayArt(W: number, H: number, opts: { slots?: number[]; holes?: 
     <path d='${top(6, 9)}' fill='none' stroke='${BRASS}' stroke-width='5.5' stroke-linecap='round' filter='url(#br)'/>
     <path d='${top(9.5, 12)}' fill='none' stroke='#1a0f08' stroke-width='1' opacity='.8'/>
     <rect x='8' y='${H - 9}' width='${W - 16}' height='5' rx='2.5' fill='${BRASS}' filter='url(#br)'/>
-    ${holes.map((x) => `<circle cx='${x}' cy='${H - 21}' r='10.5' fill='${BRASS}' filter='url(#br2)'/><circle cx='${x}' cy='${H - 21}' r='7.6' fill='#0b0706' filter='url(#rc)'/>`).join('')}
+    ${holes.map((x) => `<circle cx='${x}' cy='${H - 21}' r='11.5' fill='${BRASS}' filter='url(#br2)'/><circle cx='${x}' cy='${H - 21}' r='8.6' fill='#0b0706' filter='url(#rc)'/>`).join('')}
     ${[16, W - 16].map((x) => `<circle cx='${x}' cy='${H - 30}' r='3' fill='${BRASS_LT}' filter='url(#br2)'/>`).join('')}`
   );
 }
 
-export const BEZEL = svg(
-  84,
-  112,
-  `<defs>${brassF('br', { depth: 3 })}</defs>
-  <path fill-rule='evenodd' fill='${BRASS}' filter='url(#br)' d='${arch(0, 0, 84, 112)} ${arch(6, 6, 72, 106)}'/>
-  <circle cx='42' cy='4.5' r='3.4' fill='${BRASS_LT}' filter='url(#br)'/>`
+/** Brass frame around a 3:4 ability card; the art shows through the opening. */
+export const CARD_FRAME = svg(
+  CARD_W,
+  CARD_H,
+  `<defs>${brassF('br', { depth: 2.6 })}</defs>
+  <path fill-rule='evenodd' fill='${BRASS}' filter='url(#br)' d='M0,4 Q0,0 4,0 L${CARD_W - 4},0 Q${CARD_W},0 ${CARD_W},4 L${CARD_W},${CARD_H - 4} Q${CARD_W},${CARD_H} ${CARD_W - 4},${CARD_H} L4,${CARD_H} Q0,${CARD_H} 0,${CARD_H - 4} Z M${CARD_BORDER},${CARD_BORDER} L${CARD_W - CARD_BORDER},${CARD_BORDER} L${CARD_W - CARD_BORDER},${CARD_H - CARD_BORDER} L${CARD_BORDER},${CARD_H - CARD_BORDER} Z'/>
+  ${[[4.5, 4.5], [CARD_W - 4.5, 4.5], [4.5, CARD_H - 4.5], [CARD_W - 4.5, CARD_H - 4.5]].map(([x, y]) => `<circle cx='${x}' cy='${y}' r='2.6' fill='${BRASS_LT}' filter='url(#br)'/>`).join('')}`
+);
+
+/** A small brass socket set into a card's foot that holds its cost gem. */
+export const PIP = svg(
+  22,
+  22,
+  `<defs>${brassF('br', { depth: 2.2, spec: 1.3 })}${recessF('rc')}</defs>
+  <circle cx='11' cy='11' r='10' fill='${BRASS}' filter='url(#br)'/>
+  <circle cx='11' cy='11' r='7.4' fill='#0b0706' filter='url(#rc)'/>`
 );
 
 const ringArt = (d: number) =>
@@ -103,21 +112,9 @@ const ringArt = (d: number) =>
   <path fill-rule='evenodd' fill='${BRASS}' filter='url(#br)' d='M${d / 2},1 a${d / 2 - 1},${d / 2 - 1} 0 1 0 .01 0 Z M${d / 2},${d * 0.115} a${d * 0.385},${d * 0.385} 0 1 0 .01 0 Z'/>`
   );
 export const RING64 = ringArt(64);
-export const RING60 = ringArt(60);
 export const RING32 = ringArt(32);
 
-export const KNOB = svg(
-  44,
-  44,
-  `<defs>${brassF('br', { depth: 2.2, spec: 1.3 })}<radialGradient id='dome' cx='.38' cy='.32' r='.75'><stop offset='0' stop-color='#cfa766'/><stop offset='.55' stop-color='#8c6a37'/><stop offset='1' stop-color='#4a3417'/></radialGradient></defs>
-  <circle cx='22' cy='22' r='19' fill='none' stroke='${BRASS}' stroke-width='5' stroke-dasharray='1.6 1.6' filter='url(#br)'/>
-  <circle cx='22' cy='22' r='16.5' fill='${BRASS}' filter='url(#br)'/>
-  <circle cx='22' cy='22' r='12' fill='url(#dome)'/>
-  <circle cx='22' cy='22' r='12' fill='none' stroke='#3a2810' stroke-width='.8'/>
-  <path d='M22,13 l1.6,6 l-1.6,1.3 l-1.6,-1.3 Z' fill='#2c1e0c'/>`
-);
-
-const gemArt = (on: boolean) =>
+const gemArt = (on: boolean) => // 18×18 viewBox, drawn at any size
   svg(
     18,
     18,

@@ -10,8 +10,9 @@ from PIL import Image
 from process_assets import (
     OPAQUE_KEYS,
     SPRITE_KEYS,
+    find_raw,
+    make_cutout,
     make_portrait_crop,
-    remove_white_background,
     trim_sprite_exact_footline,
 )
 
@@ -19,16 +20,18 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_RAW = PROJECT_ROOT / "RawAssets"
 DEFAULT_WEB_ASSETS = PROJECT_ROOT / "web" / "public" / "assets"
 
+# Ability cards: key -> downloaded source filename (None while the card is a placeholder
+# from Scripts/make_placeholder_art.py).
 CARDS = {
-    "card_seraphina_basic": "Glowing_halberd_slashing_dark_mist_4445eac8.jpg",
-    "card_seraphina_skill": "Cathedral_shield_glowing_in_shadow_b45431a5.jpg",
-    "card_seraphina_ult": "Golden_sunlight_shattering_gothi__cafa5eba.jpg",
-    "card_vespera_basic": "Crystal_dagger_piercing_velvet_rose_c16925f2.jpg",
-    "card_vespera_skill": "Crimson_energy_slicing_rose_thorns_7798db67.jpg",
-    "card_vespera_ult": "Blood-red_solar_eclipse_over_spires_e5598c9b.jpg",
-    "card_rowan_basic": "Molten_firelight_overflowing_gla__49b418d9.jpg",
-    "card_rowan_skill": "Apothecary_crystal_phial_glowing_b5efea8a.jpg",
-    "card_rowan_ult": "Brass_lantern_unleashing_golden___35cf2e19.jpg",
+    "card_duelist_basic": None,
+    "card_duelist_skill": None,
+    "card_duelist_ult": None,
+    "card_crimson_basic": None,
+    "card_crimson_skill": None,
+    "card_crimson_ult": None,
+    "card_bodyguard_basic": None,
+    "card_bodyguard_skill": None,
+    "card_bodyguard_ult": None,
 }
 
 
@@ -49,7 +52,7 @@ def main():
     card_sheet = Image.new("RGB", (1080, 1440), (14, 11, 20))
     for idx, (key, fname) in enumerate(CARDS.items()):
         raw_card = raw_dir / f"{key}.jpg"
-        if args.input_dir and (args.input_dir / fname).exists():
+        if args.input_dir and fname and (args.input_dir / fname).exists():
             shutil.copy2(args.input_dir / fname, raw_card)
         if not raw_card.exists():
             print(f"Skipping missing card: {raw_card}")
@@ -63,11 +66,11 @@ def main():
 
     # 2. Stage 7 exact-footline transparent sprites + portraits
     for key in SPRITE_KEYS:
-        src = raw_dir / f"{key}.jpg"
-        if not src.exists():
-            print(f"Skipping missing sprite: {src}")
+        src = find_raw(raw_dir, key)
+        if src is None:
+            print(f"Skipping missing sprite: {raw_dir / key}")
             continue
-        cutout = remove_white_background(Image.open(src))
+        cutout = make_cutout(src)
         trimmed = trim_sprite_exact_footline(cutout)
         trimmed.save(web_assets / "sprites" / f"{key}.png", "PNG", optimize=True)
         portrait = make_portrait_crop(cutout)

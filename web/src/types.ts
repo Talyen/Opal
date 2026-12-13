@@ -12,15 +12,15 @@ export type TargetScope =
   | 'allAllies';
 
 export type VFXStyle =
-  | 'goldenSlash'
-  | 'goldenShield'
-  | 'cathedralBeam'
-  | 'crimsonNeedle'
-  | 'bloodMoonArc'
-  | 'crimsonEclipse'
-  | 'emberFlask'
-  | 'lucidityHeal'
-  | 'starlightBurst'
+  | 'rapierLunge'
+  | 'openingThrust'
+  | 'coupDeGrace'
+  | 'bloodLance'
+  | 'sanguineTithe'
+  | 'crimsonCommunion'
+  | 'pommelRebuke'
+  | 'swornWard'
+  | 'prismaticMantle'
   | 'dreadMist'
   | 'shadowClaw'
   | 'seraphJudgement';
@@ -34,10 +34,19 @@ export type AbilityEffect =
       frayedBonus?: number;
       lifestealRatio?: number;
       lifestealMin?: number;
+      /** Lifesteal heals every living ally from all damage dealt, not just the caster from the primary hit. */
+      lifestealParty?: boolean;
+      /** Damage is multiplied by executeMultiplier against foes below this fraction of max HP. */
+      executeBelow?: number;
+      executeMultiplier?: number;
     }
   | { type: 'applyMark'; turns: number }
   | { type: 'heal'; amount: number }
-  | { type: 'shield'; amount: number }
+  | { type: 'shield'; amount: number; target?: 'targets' | 'self' }
+  /** Caster pays this fraction of max HP (never below 1 HP). */
+  | { type: 'hpCost'; ratio: number }
+  /** Single-target enemy attacks on the targeted allies strike the caster instead, until the caster's next turn. */
+  | { type: 'guard' }
   | { type: 'sanity'; amount: number; target: 'targets' | 'self' }
   | { type: 'atkBuff'; turns: number }
   | { type: 'reduceCooldown'; turns: number }
@@ -88,6 +97,8 @@ export interface Combatant {
   atkBuffTurns: number;
 
   markedTurns: number;
+  /** Id of the ally intercepting single-target attacks on this hero, if any. */
+  guardedBy?: string | null;
   nextIntent: EnemyIntent;
   intentRevealed?: boolean;
   isBoss: boolean;
@@ -112,6 +123,8 @@ export interface TargetPreview {
   boostsAttack: boolean;
   reducesCooldown: boolean;
   torchDelta: number;
+  selfCost: number;
+  guards: boolean;
 }
 
 export interface FloatingTextSpec {
