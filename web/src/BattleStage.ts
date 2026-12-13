@@ -418,30 +418,30 @@ export class BattleStage {
       plan.set(h.id, { x: (heroXs[n] ?? heroXs[1])[i] ?? 290, y: mid ? 516 : 530, scale: 0.9, z: mid ? 11 : 13 + i });
     });
 
-    // Enemies: foreground (targeted) always use full foreground scale (never shrink on area abilities)
+    // Enemies: mirror the hero side symmetrically — foreground target(s) centered on the enemy side (x = 1024),
+    // background enemies flanking cleanly on left & right (810, 1160).
     const fgN = fgEnemyIds.length;
     fgEnemyIds.forEach((id, i) => {
       const u = this.engine.unitById(id);
       if (!u) return;
       const fgScale = u.isBoss ? 1.38 : 1.58;
-      if (fgN === 1) plan.set(id, { x: u.isBoss ? 1055 : 1045, y: 716, scale: fgScale, z: 44 });
-      else if (fgN === 2) plan.set(id, { x: [905, 1110][i], y: 716, scale: fgScale, z: 44 + i });
-      else plan.set(id, { x: [855, 1020, 1185][Math.min(2, i)], y: 716, scale: fgScale, z: 43 + i });
+      if (fgN === 1) plan.set(id, { x: 1024, y: 716, scale: fgScale, z: 44 });
+      else if (fgN === 2) plan.set(id, { x: [924, 1124][i], y: 716, scale: fgScale, z: 44 + i });
+      else plan.set(id, { x: [858, 1024, 1190][Math.min(2, i)], y: 716, scale: fgScale, z: 43 + i });
     });
     const bgEnemies = this.engine.enemies.filter((e) => !fgEnemyIds.includes(e.id) && e.currentHP > 0).sort(bySlot);
     const hasBoss = bgEnemies.some((e) => e.isBoss);
     const n = bgEnemies.length;
     const enemyXs: number[] =
       fgN === 0
-        ? n === 3 ? [790, 960, 1130] : n === 2 ? (hasBoss ? [880, 1110] : [850, 1090]) : [hasBoss ? 960 : 1000]
+        ? n === 3 ? [800, 970, 1140] : n === 2 ? [850, 1090] : [hasBoss ? 980 : 1024]
         : fgN === 1
-          ? n === 2 ? [660, 838] : [690]
-          : [690];
+          ? n === 2 ? [810, 1160] : [810]
+          : [760];
     bgEnemies.forEach((e, i) => {
       const mid = n === 3 && i === 1;
-      const behindFg = fgN === 1 && n === 2 && i === 1;
-      const y = e.isBoss ? 548 : mid || behindFg ? 512 : 530;
-      plan.set(e.id, { x: enemyXs[i] ?? 1000, y, scale: e.isBoss ? 0.98 : 0.9, z: e.isBoss ? 22 : mid ? 15 : 17 + i });
+      const y = e.isBoss ? 548 : mid ? 516 : 530;
+      plan.set(e.id, { x: enemyXs[i] ?? 1024, y, scale: e.isBoss ? 0.98 : 0.9, z: e.isBoss ? 22 : mid ? 15 : 17 + i });
     });
     return plan;
   }

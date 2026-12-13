@@ -20,9 +20,13 @@ type ShrineChoice = 'brazier' | 'rations' | 'reliquary';
 type Status = { icon: IconName; color: string; name: string; desc: string; turns?: number };
 
 const HOLD_PEEK = 320;
-const HOLD_SHEET = 1000;
 const KINDS: AbilityKind[] = ['basic', 'skill', 'ultimate'];
 const TITLE_KEYS = ['assets/bg/ult_crimson.jpg', 'assets/bg/ult_duelist.jpg', 'assets/bg/ult_bodyguard.jpg'];
+
+/** Standardized icon sizes (at 1280x720 design px, scaled with --ui; 24px strict floor). */
+const ICON_SM = 24;
+const ICON_MD = 28;
+const ICON_LG = 34;
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = '') => {
   const n = document.createElement(tag);
@@ -94,18 +98,18 @@ async function bootstrap() {
   const torchWrap = el(
     'div',
     'torch-wrap obj z',
-    `<span class="flame-ic">${iconSvg('flame', { size: 18, color: '#f2c874' })}</span>
+    `<span class="flame-ic">${iconSvg('flame', { size: ICON_SM, color: '#f2c874' })}</span>
      <div class="torch-track"><div class="torch-fill"></div></div>
      <div class="torch-tip" role="tooltip"></div>`
   );
   const torchFill = torchWrap.querySelector<HTMLElement>('.torch-fill')!;
   const torchTip = torchWrap.querySelector<HTMLElement>('.torch-tip')!;
 
-  // ---------- Top-Right: Menu & Sound Icon Buttons (52x52px) ----------
+  // ---------- Top-Right: Menu & Sound Icon Buttons (56x56px, 28px icons) ----------
   const util = el('div', 'util obj z');
-  const menuBtn = el('button', 'ubtn', iconSvg('gear', { size: 24 }));
+  const menuBtn = el('button', 'ubtn', iconSvg('gear', { size: ICON_MD }));
   menuBtn.setAttribute('aria-label', 'Battle Menu');
-  const muteBtn = el('button', 'ubtn', iconSvg('volume2', { size: 24 }));
+  const muteBtn = el('button', 'ubtn', iconSvg('volume2', { size: ICON_MD }));
   muteBtn.setAttribute('aria-label', 'Toggle sound');
   util.append(menuBtn, muteBtn);
 
@@ -121,7 +125,7 @@ async function bootstrap() {
   let suppressUntil = 0;
   let hoveredCardKind: AbilityKind | null = null;
 
-  // ---------- touch hold helper (desktop uses hover + click + right-click) ----------
+  // ---------- touch hold helper (no intermediate peek tooltip; hold goes straight to action) ----------
   interface Hold {
     tap?: () => void;
     peek?: () => void;
@@ -130,7 +134,6 @@ async function bootstrap() {
   }
   function holdable(target: HTMLElement, h: Hold) {
     let t1 = 0;
-    let t2 = 0;
     let state: 'idle' | 'down' | 'peek' | 'sheet' = 'idle';
     target.addEventListener('contextmenu', (ev) => {
       if (h.sheet) {
@@ -151,11 +154,10 @@ async function bootstrap() {
       state = 'down';
       try { target.setPointerCapture(ev.pointerId); } catch { /* not capturable */ }
       if (h.peek) t1 = window.setTimeout(() => { state = 'peek'; h.peek?.(); }, HOLD_PEEK);
-      if (h.sheet) t2 = window.setTimeout(() => { state = 'sheet'; h.release?.(); h.sheet?.(); }, HOLD_SHEET);
+      else if (h.sheet) t1 = window.setTimeout(() => { state = 'sheet'; h.sheet?.(); }, HOLD_PEEK);
     });
     const up = (ok: boolean) => {
       clearTimeout(t1);
-      clearTimeout(t2);
       if (state === 'down' && ok) h.tap?.();
       if (state === 'peek') h.release?.();
       if (state === 'peek' || state === 'sheet') suppressUntil = performance.now() + 380;
@@ -196,7 +198,7 @@ async function bootstrap() {
           : i.type === 'aoeDread'
             ? `Strikes every hero (~${dmg}) and erodes composure`
             : `Passes judgment on every hero (~${dmg})`;
-    return `<div class="st-row">${iconSvg('eye', { size: 14, color: '#c9a35e' })}<div><b>${what}.</b></div></div>`;
+    return `<div class="st-row">${iconSvg('eye', { size: ICON_SM, color: '#c9a35e' })}<div><b>${what}.</b></div></div>`;
   };
 
   const torchCopy = (t: number) =>
@@ -233,7 +235,7 @@ async function bootstrap() {
     const cd = cooldownOf(hero, a.kind);
     const cdHtml =
       cd > 0
-        ? `<span class="cd-pill">${iconSvg('hourglass', { size: 18, color: '#f2d59a' })}${cd}</span>`
+        ? `<span class="cd-pill">${iconSvg('hourglass', { size: ICON_SM, color: '#f2d59a' })}${cd}</span>`
         : '';
     // Center tooltip directly above the hovered medallion, instantly (zero delay / zero glide)
     const slot = cardRef.el.parentElement!;
@@ -303,49 +305,9 @@ async function bootstrap() {
     return ref;
   });
 
-  // ---------- compact unit peek (touch-hold only) ----------
-  let unitTipWrap: HTMLElement | null = null;
-  function showUnitTip(id: string) {
-    if (profileWrap || menuWrap) return;
-    const u = engine.unitById(id);
-    const a = stage.unitAnchor(id);
-    if (!u || !a || u.currentHP <= 0) return;
-    hideUnitTip();
-    const s = uiScale();
-    const W = window.innerWidth;
-    const H = window.innerHeight;
-    const cardW = 218 * s;
-    const x = u.isHero
-      ? Math.min(a.x + 84 * s, W - cardW - 16 * s)
-      : Math.max(a.x - cardW - 84 * s, 16 * s);
-    const y = Math.max(76 * s, Math.min(H * 0.44, (a.fg ? H * 0.3 : a.headY) - 10 * s));
-
-    const st = statuses(u);
-    unitTipWrap = el('div', 'anchor');
-    unitTipWrap.style.left = `${x}px`;
-    unitTipWrap.style.top = `${y}px`;
-    unitTipWrap.innerHTML = `<div class="unit-tip panel" role="tooltip">
-      <h3>${u.name}</h3>
-      <div class="sub">${u.title}</div>
-      <div class="rule"></div>
-      <div class="kv-row"><span>Vitality</span><b>${u.currentHP} / ${u.maxHP}</b></div>
-      ${u.shield > 0 ? `<div class="kv-row"><span>Ward</span><b>${u.shield}</b></div>` : ''}
-      ${st.length ? '<div class="rule"></div>' + st.map((x) => `<div class="st-row">${iconSvg(x.icon, { size: 18, color: x.color })}<div><b>${x.name}</b>${x.turns ? ` <em>(${x.turns}t)</em>` : ''}</div></div>`).join('') : ''}
-      ${!u.isHero ? `<div class="rule"></div>${intentLine(u)}` : ''}
-    </div>`;
-    worldL.appendChild(unitTipWrap);
-  }
-  function hideUnitTip() {
-    if (unitTipWrap) {
-      unitTipWrap.remove();
-      unitTipWrap = null;
-    }
-  }
-
-  // ---------- Centered Combatant Profile Modal (replaces side pane & Company/Bestiary) ----------
+  // ---------- Centered Combatant Profile Modal ----------
   let profileWrap: HTMLElement | null = null;
   function openProfile(id: string) {
-    hideUnitTip();
     closeMenu();
     const u = engine.unitById(id);
     if (!u) return;
@@ -364,9 +326,9 @@ async function bootstrap() {
             const cd = cooldownOf(u, a.kind);
             const cdTag =
               cd > 0
-                ? `<span class="cd-tag">${iconSvg('hourglass', { size: 16, color: '#f2d59a' })}${cd}</span>`
+                ? `<span class="cd-tag">${iconSvg('hourglass', { size: ICON_SM, color: '#f2d59a' })}${cd}</span>`
                 : a.cooldownTurns
-                  ? `<span class="cd-tag">${iconSvg('hourglass', { size: 16, color: '#8f8270' })}${a.cooldownTurns}t</span>`
+                  ? `<span class="cd-tag">${iconSvg('hourglass', { size: ICON_SM, color: '#8f8270' })}${a.cooldownTurns}</span>`
                   : '';
             const orb = a.cardArt ? `<img class="ab-orb" src="${a.cardArt}" alt=""/>` : '';
             return `<div class="profile-ab ${a.cardArt ? '' : 'no-art'}">
@@ -396,13 +358,13 @@ async function bootstrap() {
         </div>
       </div>
       <div class="profile-right">
-        <button type="button" class="close-btn" aria-label="Close">${iconSvg('x', { size: 22 })}</button>
+        <button type="button" class="close-btn" aria-label="Close">${iconSvg('x', { size: ICON_SM })}</button>
         ${
           st.length
             ? `<div class="sec-title">Statuses</div>${st
                 .map(
                   (s) =>
-                    `<div class="st-row">${iconSvg(s.icon, { size: 18, color: s.color })}<div><b>${s.name}${s.turns ? ` (${s.turns}t)` : ''}</b><br/><em>${s.desc}</em></div></div>`
+                    `<div class="st-row">${iconSvg(s.icon, { size: ICON_SM, color: s.color })}<div><b>${s.name}${s.turns ? ` (${s.turns}t)` : ''}</b><br/><em>${s.desc}</em></div></div>`
                 )
                 .join('')}`
             : ''
@@ -424,35 +386,43 @@ async function bootstrap() {
     if (engine.screen === 'battle') renderBattle();
   }
 
-  // ---------- Pixi stage combatant hooks ----------
-  let unitSheetTimer = 0;
+  // ---------- Pixi stage combatant hooks (tap heroes to inspect; hold or right-click enemies to inspect directly) ----------
   stage.onRightClickUnit = (id) => {
     sound.unlock();
     sound.playCardSelect();
     openProfile(id);
   };
   stage.onHoldUnit = (id) => {
-    showUnitTip(id);
-    unitSheetTimer = window.setTimeout(() => openProfile(id), HOLD_SHEET - HOLD_PEEK);
+    sound.unlock();
+    sound.playCardSelect();
+    openProfile(id);
   };
   stage.onHoldEndUnit = () => {
-    clearTimeout(unitSheetTimer);
-    hideUnitTip();
     suppressUntil = performance.now() + 300;
   };
   stage.onTapUnit = (id) => {
     if (performance.now() < suppressUntil) return;
     const u = engine.unitById(id);
+    if (!u || u.currentHP <= 0) return;
     const a = engine.selectedAbility;
-    if (!u || u.currentHP <= 0 || !engine.isPlayerTurn || !a) return;
+    if (!engine.isPlayerTurn || !a) {
+      if (u.isHero) { sound.playCardSelect(); openProfile(id); }
+      return;
+    }
     const scope = a.targetScope;
+    const enemyScope = scope === 'singleEnemy' || scope === 'allEnemies';
+    // Tapping a hero when not targeting allies immediately opens their Profile modal!
+    if (u.isHero && enemyScope) {
+      sound.playCardSelect();
+      openProfile(id);
+      return;
+    }
     const hl = engine.highlightedTargetIds;
     const all = scope === 'allEnemies' || scope === 'allAllies';
     if (hl.has(id) && (all || engine.selectedTargetId === id)) {
       void engine.confirmSelectedAbility();
       return;
     }
-    const enemyScope = scope === 'singleEnemy' || scope === 'allEnemies';
     if (!u.isHero && !enemyScope) {
       sound.playCardSelect();
       engine.selectAbility('basic', false);
@@ -463,7 +433,7 @@ async function bootstrap() {
     engine.tapUnit(id);
   };
 
-  // ---------- Floating Turn Ribbon ----------
+  // ---------- Floating Turn Ribbon (zero labels underneath) ----------
   function renderRail() {
     if (engine.screen !== 'battle') return;
     const order = engine.turnOrderPreview;
@@ -477,8 +447,7 @@ async function bootstrap() {
       .map((id, i) => {
         const u = engine.unitById(id)!;
         const tick = i === thisRound && i > 0 ? '<i class="rd" aria-hidden="true"></i>' : '';
-        const name = i === 0 ? `<span class="nm">${u.name}</span>` : '';
-        return `${tick}<button type="button" class="coin ${u.isHero ? '' : 'foe'} ${i === 0 ? 'now' : ''}" data-id="${id}" aria-label="${u.name}"><img class="p" src="${u.portraitPath}" alt=""/>${name}</button>`;
+        return `${tick}<button type="button" class="coin ${u.isHero ? '' : 'foe'} ${i === 0 ? 'now' : ''}" data-id="${id}" aria-label="${u.name}"><img class="p" src="${u.portraitPath}" alt=""/></button>`;
       })
       .join('');
 
@@ -492,8 +461,6 @@ async function bootstrap() {
       });
       holdable(c, {
         tap: () => { sound.playCardSelect(); openProfile(id); },
-        peek: () => showUnitTip(id),
-        release: () => hideUnitTip(),
         sheet: () => openProfile(id)
       });
     });
@@ -501,7 +468,7 @@ async function bootstrap() {
 
   // ---------- Utility icon wiring ----------
   function syncMuteUI() {
-    muteBtn.innerHTML = iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: 24 });
+    muteBtn.innerHTML = iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: ICON_MD });
     muteBtn.setAttribute('aria-label', sound.muted ? 'Unmute sound' : 'Mute sound');
   }
   syncMuteUI();
@@ -519,7 +486,6 @@ async function bootstrap() {
       return;
     }
     closeProfile();
-    hideUnitTip();
     const r = engine.activeRelic;
     menuWrap = el('div', 'backdrop');
     menuWrap.setAttribute('role', 'dialog');
@@ -529,7 +495,7 @@ async function bootstrap() {
     menuWrap.innerHTML = `<section class="menu-modal panel z">
       <div class="menu-hd">
         <h3>Menu</h3>
-        <button type="button" class="close-btn" aria-label="Close Menu">${iconSvg('x', { size: 22 })}</button>
+        <button type="button" class="close-btn" aria-label="Close Menu">${iconSvg('x', { size: ICON_SM })}</button>
       </div>
       ${r ? `<div class="menu-relic"><b>${r.name}</b><p>${r.description}</p></div>` : ''}
       <div class="menu-actions">
@@ -588,12 +554,12 @@ async function bootstrap() {
     }`;
   }
 
-  // ---------- on-stage health bars & predicted numbers ----------
+  // ---------- on-stage health bars & status icons (statuses sit ABOVE bars, >= 24px icons) ----------
   const flash = new Map<string, number>();
   const statusIcons = (u: Combatant) =>
     statuses(u)
       .filter((st) => !st.name.startsWith('Ward'))
-      .map((st) => `<span title="${st.name}">${iconSvg(st.icon, { size: 18, color: st.color })}${st.turns ? `<b>${st.turns}</b>` : ''}</span>`)
+      .map((st) => `<span title="${st.name}">${iconSvg(st.icon, { size: ICON_SM, color: st.color })}${st.turns ? `<b>${st.turns}</b>` : ''}</span>`)
       .join('');
 
   function renderWorld() {
@@ -627,7 +593,7 @@ async function bootstrap() {
         const after = Math.max(0, u.currentHP - Math.max(0, p.predictedDamage - u.shield));
         fill = (after / u.maxHP) * 100;
         prev = `<i class="p" style="left:${fill}%;width:${w - fill}%"></i>`;
-        if (after === 0) chips.push(`<span class="dmg">${iconSvg('skull', { size: 14, color: '#ffb3a8' })}</span>`);
+        if (after === 0) chips.push(`<span class="dmg">${iconSvg('skull', { size: ICON_SM, color: '#ffb3a8' })}</span>`);
       }
       if (p?.selfCost) {
         const after = Math.max(1, u.currentHP - p.selfCost);
@@ -638,7 +604,7 @@ async function bootstrap() {
         const aw = Math.min(100, ((u.currentHP + p.predictedHeal) / u.maxHP) * 100);
         prev = `<i class="p heal-p" style="left:${w}%;width:${aw - w}%"></i>`;
       }
-      if (p?.guards) chips.push(`<span class="ward">${iconSvg('shield', { size: 12, color: '#6ec4be' })}</span>`);
+      if (p?.guards) chips.push(`<span class="ward">${iconSvg('shield', { size: ICON_SM, color: '#6ec4be' })}</span>`);
 
       const ward = u.shield + (p?.predictedShield ?? 0);
       let a = worldL.querySelector<HTMLElement>(`.anchor[data-tube="${id}"]`);
@@ -649,11 +615,11 @@ async function bootstrap() {
       }
 
       const target = player && engine.highlightedTargetIds.has(id);
+      const topRow = `${stHtml}${chips.join('')}`;
 
       a.innerHTML = `<div class="wbar ${u.isHero ? 'ally' : ''} ${target ? 'tgt' : ''}">
-        ${chips.length ? `<div class="wn">${chips.join('')}</div>` : ''}
+        ${topRow ? `<div class="wbar-top">${topRow}</div>` : ''}
         ${showBar ? `<div class="track"><i class="f" style="width:${fill}%"></i>${prev}${ward ? `<i class="w ${p?.predictedShield ? 'p-ward' : ''}" style="width:${Math.min(38, (ward / u.maxHP) * 100)}%"></i>` : ''}</div>` : ''}
-        ${stHtml ? `<div class="ws">${stHtml}</div>` : ''}
       </div>`;
     }
 
@@ -728,7 +694,6 @@ async function bootstrap() {
 
     if (engine.activeUnitId !== lastActive) {
       lastActive = engine.activeUnitId;
-      hideUnitTip();
       showCardTip(null);
     }
 
@@ -801,7 +766,7 @@ async function bootstrap() {
     screens.innerHTML = `<div class="screen title">
       <div class="key"></div>
       <div class="veil"></div>
-      <div class="util obj z"><button type="button" class="ubtn" id="t-sound" aria-label="Toggle sound">${iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: 24 })}</button></div>
+      <div class="util obj z"><button type="button" class="ubtn" id="t-sound" aria-label="Toggle sound">${iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: ICON_MD })}</button></div>
       <div class="title-lockup z">
         <h1>Veil<br/><em>of Embers</em></h1>
         <div class="actions"><button type="button" class="btn" id="t-go">Begin</button></div>
@@ -825,7 +790,7 @@ async function bootstrap() {
       sound.unlock();
       sound.toggleMute();
       syncMuteUI();
-      tSound.innerHTML = iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: 24 });
+      tSound.innerHTML = iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: ICON_MD });
     });
   }
 
@@ -843,7 +808,7 @@ async function bootstrap() {
           </div>`;
         })
         .join('')}
-      <div class="shrine-flame" title="Torchlight">${iconSvg('flame', { size: 26, color: torchColor })}</div>
+      <div class="shrine-flame" title="Torchlight">${iconSvg('flame', { size: ICON_MD, color: torchColor })}</div>
     </div>`;
   }
 
@@ -905,7 +870,7 @@ async function bootstrap() {
           ${ids
             .map(
               (id) => `<button type="button" class="offer ${id === shrinePick ? 'sel' : ''}" data-id="${id}" aria-label="${OFFERS[id].t}">
-                ${iconSvg(OFFERS[id].ic, { size: 28 })}
+                ${iconSvg(OFFERS[id].ic, { size: ICON_LG })}
               </button>`
             )
             .join('')}
@@ -984,7 +949,6 @@ async function bootstrap() {
       flash.clear();
       closeProfile();
       closeMenu();
-      hideUnitTip();
       const sig = engine.screen === 'shrine' ? `shrine:${engine.shrineResultText ?? ''}` : engine.screen;
       if (sig !== current) {
         if (engine.screen === 'title') renderTitle();
@@ -1010,7 +974,6 @@ async function bootstrap() {
     if (e.key === 'Escape') {
       if (profileWrap) { closeProfile(); return; }
       if (menuWrap) { closeMenu(); return; }
-      hideUnitTip();
       showCardTip(null);
       if (engine.screen === 'battle') openMenu();
       return;
