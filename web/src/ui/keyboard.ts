@@ -1,0 +1,44 @@
+// Keyboard controls: 1-3 select (again to confirm), arrows / A D / Tab cycle targets,
+// Enter or Space confirm, Esc closes a modal or opens the Battle Menu, M toggles sound.
+import { sound } from '../audio';
+import type { CombatEngine } from '../engine';
+import type { AbilityKind } from '../types';
+import type { BattleHud } from './battleHud';
+import type { Modals } from './modals';
+
+const KEY_KINDS: Record<string, AbilityKind> = { '1': 'basic', '2': 'skill', '3': 'ultimate' };
+
+export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modals) {
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'm' || e.key === 'M') {
+      sound.unlock();
+      sound.toggleMute();
+      hud.syncMute();
+      return;
+    }
+    if (e.key === 'Escape') {
+      if (modals.profileOpen) { modals.closeProfile(); return; }
+      if (modals.menuOpen) { modals.closeMenu(); return; }
+      hud.hideTip();
+      if (engine.screen === 'battle') modals.openMenu();
+      return;
+    }
+    if (engine.screen !== 'battle') return;
+    if (modals.anyOpen) return;
+    if (!engine.isPlayerTurn) return;
+
+    const kind = KEY_KINDS[e.key];
+    if (kind) {
+      hud.pressKey(kind);
+    } else if (e.key === 'd' || e.key === 'D' || e.key === 'Tab' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      engine.cycleTarget(1);
+    } else if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      engine.cycleTarget(-1);
+    } else if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      void engine.confirmSelectedAbility();
+    }
+  });
+}

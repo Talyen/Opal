@@ -1,0 +1,182 @@
+// Bottom-center circular cooldown action bar (no SP): one medallion per ability kind.
+import { sound } from '../audio';
+import { iconSvg } from '../icons';
+import type { AbilityKind, Combatant } from '../types';
+import { canUse, cooldownOf } from './combatantInfo';
+import type { UiContext } from './context';
+import { el, formatLines, holdable, ICON_SM } from './dom';
+
+const KINDS: AbilityKind[] = ['basic', 'skill', 'ultimate'];
+
+interface CardRef {
+  kind: AbilityKind;
+  el: HTMLElement;
+  img: HTMLImageElement;
+  charge: HTMLElement | null;
+  lastCd: number | null;
+  heroId: string | null;
+}
+
+export type ActionBar = ReturnType<typeof createActionBar>;
+
+export function createActionBar({ engine, gate }: UiContext) {
+  const actionBar = el('div', 'action-bar obj z');
+  const cardTip = el('div', 'card-tip panel');
+  cardTip.setAttribute('role', 'tooltip');
+  const cardRow = el('div', 'card-row');
+  actionBar.append(cardTip, cardRow);
+
+  let hoveredCardKind: AbilityKind | null = null;
+  let lastActive: string | null = null;
+  const cdMax = new Map<string, number>();
+
+  const deny = (cardEl: HTMLElement) => {
+    cardEl.classList.remove('deny');
+    void cardEl.offsetWidth;
+    cardEl.classList.add('deny');
+  };
+
+  function showCardTip(kind: AbilityKind | null) {
+    hoveredCardKind = kind;
+    if (!kind || !engine.isPlayerTurn || !engine.activeHero) {
+      cardTip.classList.remove('on');
+      return;
+    }
+    const hero = engine.activeHero;
+    const a = hero.abilities.find((x) => x.kind === kind);
+    const cardRef = cards.find((x) => x.kind === kind);
+    if (!a || !cardRef) {
+      cardTip.classList.remove('on');
+      return;
+    }
+    const cd = cooldownOf(hero, a.kind);
+    const cdHtml =
+      cd > 0
+        ? `<span class="cd-pill">${iconSvg('hourglass', { size: ICON_SM, color: '#f2d59a' })}${cd}</span>`
+        : '';
+    // Center tooltip directly above the hovered medallion, instantly (zero delay / zero glide)
+    const slot = cardRef.el.parentElement!;
+    const centerX = slot.offsetLeft + slot.offsetWidth / 2;
+    cardTip.style.left = `${centerX}px`;
+    cardTip.innerHTML = `<div class="tip-hd"><h4>${a.name}</h4>${cdHtml}</div><div class="tip-body">${formatLines(a.description)}</div>`;
+    cardTip.classList.add('on');
+  }
+
+  const tapCard = (kind: AbilityKind, cardEl: HTMLElement) => {
+    const hero = engine.activeHero;
+    if (!engine.isPlayerTurn || !hero) return;
+    const a = hero.abilities.find((x) => x.kind === kind);
+    if (!a) return;
+    if (!canUse(hero, a)) {
+      deny(cardEl);
+      return;
+    }
+    sound.playCardSelect();
+    if (engine.selectedAbilityKind === kind) void engine.confirmSelectedAbility();
+    else engine.selectAbility(kind, false);
+  };
+
+  const cards: CardRef[] = KINDS.map((kind) => {
+    const slot = el('div', 'card-slot');
+    // Circular medallion containing ONLY clean artwork (plus visual charge fill for skill & ultimate).
+    const hasCharge = kind === 'skill' || kind === 'ultimate';
+    const c = el(
+      'button',
+      `card ${kind}`,
+      `<div class="clip"><img class="art" alt="" draggable="false"/>${hasCharge ? '<div class="charge"><img alt="" draggable="false"/></div>' : ''}</div>`
+    );
+    c.type = 'button';
+
+    slot.append(c);
+    cardRow.appendChild(slot);
+
+    const ref: CardRef = {
+      kind,
+      el: c,
+      img: c.querySelector('.art') as HTMLImageElement,
+      charge: c.querySelector('.charge') as HTMLElement | null,
+      lastCd: null,
+      heroId: null
+    };
+
+    c.addEventListener('pointerenter', () => showCardTip(kind));
+    c.addEventListener('pointerleave', () => { if (hoveredCardKind === kind) showCardTip(null); });
+    c.addEventListener('focus', () => showCardTip(kind));
+    c.addEventListener('blur', () => { if (hoveredCardKind === kind) showCardTip(null); });
+
+    holdable(
+      c,
+      {
+        tap: () => tapCard(kind, c),
+        peek: () => showCardTip(kind),
+        release: () => showCardTip(null)
+      },
+      gate
+    );
+    return ref;
+  });
+
+  function render(hero: Combatant | null, player: boolean, away: boolean) {
+    actionBar.classList.toggle('away', away);
+    if (hero) {
+      for (const c of cards) {
+        const a = hero.abilities.find((x) => x.kind === c.kind);
+        if (!a) continue;
+        if (c.heroId !== hero.id) {
+          c.img.src = a.cardArt;
+          c.heroId = hero.id;
+          c.lastCd = null;
+        }
+        const sel = player && engine.selectedAbilityKind === c.kind;
+        const usable = canUse(hero, a);
+        c.el.classList.toggle('sel', sel);
+        c.el.classList.toggle('dark', !usable);
+        c.el.setAttribute('aria-label', a.name);
+
+        if ((c.kind === 'skill' || c.kind === 'ultimate') && c.charge) {
+          const cd = cooldownOf(hero, c.kind);
+          const cdKey = `${hero.id}:${c.kind}`;
+          const max = Math.max(cdMax.get(cdKey) ?? 0, cd, a.cooldownTurns ?? (c.kind === 'skill' ? 2 : 4));
+          cdMax.set(cdKey, max);
+          const sameHero = c.lastCd !== null;
+          (c.charge.firstElementChild as HTMLImageElement).src = a.cardArt;
+          c.charge.style.height = `${cd > 0 ? (1 - cd / max) * 100 : 100}%`;
+          c.el.classList.toggle('cooling', cd > 0);
+          if (sameHero && c.lastCd! > 0 && cd === 0) {
+            c.el.classList.remove('charged');
+            void c.el.offsetWidth;
+            c.el.classList.add('charged');
+          }
+          c.lastCd = cd;
+        }
+      }
+    }
+
+    if (engine.activeUnitId !== lastActive) {
+      lastActive = engine.activeUnitId;
+      showCardTip(null);
+    }
+  }
+
+  /** Keys 1-3: deny a cooling ability, otherwise select it (pressing again confirms). */
+  function pressKey(kind: AbilityKind) {
+    const hero = engine.activeHero;
+    const a = hero?.abilities.find((x) => x.kind === kind);
+    const c = cards.find((x) => x.kind === kind)!;
+    if (hero && a && !canUse(hero, a)) {
+      deny(c.el);
+      return;
+    }
+    sound.playCardSelect();
+    engine.selectAbility(kind, true);
+  }
+
+  return {
+    el: actionBar,
+    render,
+    pressKey,
+    hideTip: () => showCardTip(null),
+    /** Forget the last active hero so the tooltip resets when battle starts again. */
+    reset: () => { lastActive = null; }
+  };
+}

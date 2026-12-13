@@ -1,0 +1,171 @@
+// Battle HUD: turn ribbon with the Torchlight bar, top-right Battle Menu and Sound buttons,
+// the action bar, on-stage bars, and the stage's tap / hold / right-click hooks.
+import { sound } from '../audio';
+import { iconSvg } from '../icons';
+import { createActionBar } from './actionBar';
+import { torchCopy } from './combatantInfo';
+import type { UiContext } from './context';
+import { el, holdable, ICON_MD, ICON_SM } from './dom';
+import type { Modals } from './modals';
+import { createWorldBars } from './worldBars';
+
+export type BattleHud = ReturnType<typeof createBattleHud>;
+
+export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; world: HTMLElement }, getModals: () => Modals) {
+  const { engine, stage, root, gate } = ctx;
+  const modals = () => getModals();
+
+  // ---------- Top-center: turn ribbon + Torchlight bar ----------
+  const rail = el('div', 'rail obj z');
+  rail.setAttribute('aria-label', 'Turn Order');
+
+  const torchWrap = el(
+    'div',
+    'torch-wrap obj z',
+    `<span class="flame-ic">${iconSvg('flame', { size: ICON_SM, color: '#f2c874' })}</span>
+     <div class="torch-track"><div class="torch-fill"></div></div>
+     <div class="torch-tip" role="tooltip"></div>`
+  );
+  const torchFill = torchWrap.querySelector<HTMLElement>('.torch-fill')!;
+  const torchTip = torchWrap.querySelector<HTMLElement>('.torch-tip')!;
+
+  // ---------- Top-right: Menu & Sound icon buttons (56x56px, 28px icons) ----------
+  const util = el('div', 'util obj z');
+  const menuBtn = el('button', 'ubtn', iconSvg('gear', { size: ICON_MD }));
+  menuBtn.setAttribute('aria-label', 'Battle Menu');
+  const muteBtn = el('button', 'ubtn', iconSvg('volume2', { size: ICON_MD }));
+  muteBtn.setAttribute('aria-label', 'Toggle sound');
+  util.append(menuBtn, muteBtn);
+
+  const actionBar = createActionBar(ctx);
+  const worldBars = createWorldBars(ctx, layers.world, () => modals().anyOpen);
+  layers.hud.append(rail, torchWrap, util, actionBar.el);
+
+  function syncMute() {
+    muteBtn.innerHTML = iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: ICON_MD });
+    muteBtn.setAttribute('aria-label', sound.muted ? 'Unmute sound' : 'Mute sound');
+  }
+  syncMute();
+  muteBtn.addEventListener('click', () => {
+    sound.unlock();
+    sound.toggleMute();
+    syncMute();
+  });
+  menuBtn.addEventListener('click', () => {
+    sound.unlock();
+    sound.playCardSelect();
+    modals().openMenu();
+  });
+
+  // ---------- Stage hooks: tap heroes to inspect; hold or right-click enemies to inspect ----------
+  const inspect = (id: string) => {
+    sound.unlock();
+    sound.playCardSelect();
+    modals().openProfile(id);
+  };
+  stage.onRightClickUnit = inspect;
+  stage.onHoldUnit = inspect;
+  stage.onHoldEndUnit = () => {
+    gate.suppressUntil = performance.now() + 300;
+  };
+  stage.onTapUnit = (id) => {
+    if (performance.now() < gate.suppressUntil) return;
+    const u = engine.unitById(id);
+    if (!u || u.currentHP <= 0) return;
+    const a = engine.selectedAbility;
+    if (!engine.isPlayerTurn || !a) {
+      if (u.isHero) { sound.playCardSelect(); modals().openProfile(id); }
+      return;
+    }
+    const scope = a.targetScope;
+    const enemyScope = scope === 'singleEnemy' || scope === 'allEnemies';
+    // Tapping a hero when not targeting allies immediately opens their Profile modal.
+    if (u.isHero && enemyScope) {
+      sound.playCardSelect();
+      modals().openProfile(id);
+      return;
+    }
+    const hl = engine.highlightedTargetIds;
+    const all = scope === 'allEnemies' || scope === 'allAllies';
+    if (hl.has(id) && (all || engine.selectedTargetId === id)) {
+      void engine.confirmSelectedAbility();
+      return;
+    }
+    if (!u.isHero && !enemyScope) {
+      sound.playCardSelect();
+      engine.selectAbility('basic', false);
+      if (engine.selectedTargetId !== id && engine.selectedAbility?.targetScope !== 'allEnemies') engine.tapUnit(id);
+      return;
+    }
+    if (u.isHero !== !enemyScope || all) return;
+    engine.tapUnit(id);
+  };
+
+  // ---------- Turn ribbon (no labels underneath) ----------
+  function renderRail() {
+    if (engine.screen !== 'battle') return;
+    const order = engine.turnOrderPreview;
+    const alive = (id: string) => (engine.unitById(id)?.currentHP ?? 0) > 0;
+    const thisRound = (engine.activeUnitId && alive(engine.activeUnitId) ? 1 : 0) + engine.turnQueue.filter(alive).length;
+    const key = `${order.join()}|${thisRound}`;
+    if (rail.dataset.key === key) return;
+    rail.dataset.key = key;
+
+    rail.innerHTML = order
+      .map((id, i) => {
+        const u = engine.unitById(id)!;
+        const tick = i === thisRound && i > 0 ? '<i class="rd" aria-hidden="true"></i>' : '';
+        return `${tick}<button type="button" class="coin ${u.isHero ? '' : 'foe'} ${i === 0 ? 'now' : ''}" data-id="${id}" aria-label="${u.name}"><img class="p" src="${u.portraitPath}" alt=""/></button>`;
+      })
+      .join('');
+
+    for (const c of rail.querySelectorAll<HTMLElement>('.coin')) {
+      const id = c.dataset.id!;
+      c.addEventListener('pointerenter', () => stage.setHoveredUnit(id));
+      c.addEventListener('pointerleave', () => stage.setHoveredUnit(null));
+      holdable(
+        c,
+        {
+          tap: () => { sound.playCardSelect(); modals().openProfile(id); },
+          sheet: () => modals().openProfile(id)
+        },
+        gate
+      );
+    }
+  }
+
+  function syncTorchBar() {
+    const t = engine.torchlight;
+    const tc = torchCopy(t);
+    const r = engine.activeRelic;
+    torchFill.style.width = `${t}%`;
+    torchWrap.classList.toggle('low', t >= 40 && t < 50);
+    torchWrap.classList.toggle('fail', t < 40);
+    torchTip.innerHTML = `<h4>Torchlight: ${tc.name}</h4><p>${tc.desc}</p>${
+      r ? `<div class="relic-note">${r.name}</div>` : ''
+    }`;
+  }
+
+  function render() {
+    const player = engine.isPlayerTurn;
+    const watching = !!engine.activeUnitId && !engine.activeUnitId.startsWith('hero_');
+    root.style.setProperty('--lb', watching ? '48px' : '0px');
+    root.style.setProperty('--lamp', (0.76 + (engine.torchlight / 100) * 0.32).toFixed(2));
+    renderRail();
+    syncTorchBar();
+    actionBar.render(engine.activeHero, player, !player || modals().anyOpen);
+    worldBars.trackAnimationEvent();
+    worldBars.render();
+  }
+
+  return {
+    render,
+    syncMute,
+    pressKey: actionBar.pressKey,
+    hideTip: actionBar.hideTip,
+    /** Called when the battle screen is entered again. */
+    reset: actionBar.reset,
+    /** Called when leaving battle. */
+    clear: worldBars.clearFlash
+  };
+}
