@@ -6,7 +6,6 @@ export type AbilityKind = 'basic' | 'skill' | 'ultimate';
 
 export type TargetScope =
   | 'singleEnemy'
-  | 'blastEnemy'
   | 'allEnemies'
   | 'singleAlly'
   | 'allAllies';
@@ -29,7 +28,6 @@ export type AbilityEffect =
   | {
       type: 'damage';
       multiplier: number;
-      splashMultiplier?: number;
       extraCrit?: number;
       frayedBonus?: number;
       lifestealRatio?: number;

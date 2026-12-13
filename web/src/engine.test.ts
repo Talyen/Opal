@@ -240,7 +240,7 @@ describe('CombatEngine', () => {
     engine.selectAbility('skill', false);
     const cost = Math.round(crimson.maxHP * 0.1);
     expect(engine.targetPreviews.get(crimson.id)?.selfCost).toBe(cost);
-    // Blast centres on the middle foe and splashes both neighbours.
+    // Tithe hits all living foes.
     expect(engine.highlightedTargetIds.size).toBe(3);
 
     crimson.currentHP = 5;

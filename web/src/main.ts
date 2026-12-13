@@ -22,7 +22,6 @@ type JTab = 'company' | 'bestiary' | 'chronicle';
 
 const HOLD_PEEK = 320;
 const HOLD_SHEET = 1000;
-const CARD_TIP_DELAY = 260;
 const KINDS: AbilityKind[] = ['basic', 'skill', 'ultimate'];
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 const TITLE_KEYS = ['assets/bg/ult_crimson.jpg', 'assets/bg/ult_duelist.jpg', 'assets/bg/ult_bodyguard.jpg'];
@@ -39,14 +38,14 @@ const pct = (u: Combatant) => Math.max(0, Math.min(100, (u.currentHP / Math.max(
 
 /** Bold and color-code combat keywords consistently across tooltips, drawer, and journal. */
 const KEYWORD_RULES: Array<[RegExp, string]> = [
-  [/\b(Party Lifesteal(?:\s+\d+%)?|Lifesteal(?:\s+\d+%)?)\b/g, 'kw-heal'],
-  [/\b(Guard All|Guard Ally|Guard)\b/g, 'kw-guard'],
-  [/(\+\d+\s+Ward|\bWard\b)/g, 'kw-ward'],
-  [/(\+\d+\s+Composure|\bComposure\b)/g, 'kw-comp'],
-  [/(\+\d+\s+Torch|\bTorch\b)/g, 'kw-torch'],
-  [/(\+\d+\s+SP)/g, 'kw-sp'],
-  [/(\bMarked\b|\+20% dmg taken|Cost 10% max HP)/g, 'kw-mark'],
-  [/(\bHeavy Strike\b|\bStrike\b|\bCleave\b|\bExecute\b|\bAll Foes\b|\bAll Allies\b|\+\d+%\s+Crit)/g, 'kw-dmg']
+  [/\b(Party Lifesteal|Lifesteal)\b/g, 'kw-heal'],
+  [/\b(Guard)\b/g, 'kw-guard'],
+  [/\b(Ward)\b/g, 'kw-ward'],
+  [/\b(Composure)\b/g, 'kw-comp'],
+  [/\b(Torchlight)\b/g, 'kw-torch'],
+  [/(\bMarked\b|10% of max health)/g, 'kw-mark'],
+  [/\b(Allies|Ally)\b/g, 'kw-ally'],
+  [/\b(Strike|Execute|Crit|Foes|Foe)\b/g, 'kw-dmg']
 ];
 function formatKeywords(text: string): string {
   let out = text;
@@ -54,6 +53,13 @@ function formatKeywords(text: string): string {
     out = out.replace(re, `<strong class="kw ${cls}">$1</strong>`);
   }
   return out;
+}
+function formatLines(desc: string): string {
+  return desc
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => `<div class="tip-line">${formatKeywords(line)}</div>`)
+    .join('');
 }
 
 async function bootstrap() {
@@ -107,7 +113,6 @@ async function bootstrap() {
 
   let suppressUntil = 0;
   let hoveredCardKind: AbilityKind | null = null;
-  let cardTipTimer = 0;
 
   // ---------- touch hold helper (desktop uses hover + click + right-click) ----------
   interface Hold {
@@ -205,32 +210,30 @@ async function bootstrap() {
     cardEl.classList.add('deny');
   };
 
-  function showCardTip(kind: AbilityKind | null, immediate = false) {
-    clearTimeout(cardTipTimer);
+  function showCardTip(kind: AbilityKind | null) {
     hoveredCardKind = kind;
     if (!kind || !engine.isPlayerTurn || !engine.activeHero) {
       cardTip.classList.remove('on');
       return;
     }
-    const reveal = () => {
-      const hero = engine.activeHero;
-      const a = hero?.abilities.find((x) => x.kind === kind);
-      const cardRef = cards.find((x) => x.kind === kind);
-      if (!hero || !a || !cardRef || !engine.isPlayerTurn || hoveredCardKind !== kind) return;
-      const cd = cooldownOf(hero, a.kind);
-      const cdHtml =
-        cd > 0
-          ? `<span class="cd-pill">${iconSvg('hourglass', { size: 18, color: '#f2d59a' })}${cd}</span>`
-          : '';
-      // Center tooltip directly above the hovered medallion
-      const slot = cardRef.el.parentElement!;
-      const centerX = slot.offsetLeft + slot.offsetWidth / 2;
-      cardTip.style.left = `${centerX}px`;
-      cardTip.innerHTML = `<div class="tip-hd"><h4>${a.name}</h4>${cdHtml}</div><p>${formatKeywords(a.description)}</p>`;
-      cardTip.classList.add('on');
-    };
-    if (immediate) reveal();
-    else cardTipTimer = window.setTimeout(reveal, CARD_TIP_DELAY);
+    const hero = engine.activeHero;
+    const a = hero.abilities.find((x) => x.kind === kind);
+    const cardRef = cards.find((x) => x.kind === kind);
+    if (!a || !cardRef) {
+      cardTip.classList.remove('on');
+      return;
+    }
+    const cd = cooldownOf(hero, a.kind);
+    const cdHtml =
+      cd > 0
+        ? `<span class="cd-pill">${iconSvg('hourglass', { size: 18, color: '#f2d59a' })}${cd}</span>`
+        : '';
+    // Center tooltip directly above the hovered medallion, instantly (zero delay / zero glide)
+    const slot = cardRef.el.parentElement!;
+    const centerX = slot.offsetLeft + slot.offsetWidth / 2;
+    cardTip.style.left = `${centerX}px`;
+    cardTip.innerHTML = `<div class="tip-hd"><h4>${a.name}</h4>${cdHtml}</div><div class="tip-body">${formatLines(a.description)}</div>`;
+    cardTip.classList.add('on');
   }
 
   interface CardRef {
@@ -280,14 +283,14 @@ async function bootstrap() {
       heroId: null
     };
 
-    c.addEventListener('pointerenter', () => showCardTip(kind, false));
+    c.addEventListener('pointerenter', () => showCardTip(kind));
     c.addEventListener('pointerleave', () => { if (hoveredCardKind === kind) showCardTip(null); });
-    c.addEventListener('focus', () => showCardTip(kind, false));
+    c.addEventListener('focus', () => showCardTip(kind));
     c.addEventListener('blur', () => { if (hoveredCardKind === kind) showCardTip(null); });
 
     holdable(c, {
       tap: () => tapCard(kind, c),
-      peek: () => showCardTip(kind, true),
+      peek: () => showCardTip(kind),
       release: () => showCardTip(null)
     });
     return ref;
@@ -320,7 +323,7 @@ async function bootstrap() {
       <div class="rule"></div>
       <div class="kv-row"><span>Vitality</span><b>${u.currentHP} / ${u.maxHP}</b></div>
       ${u.shield > 0 ? `<div class="kv-row"><span>Ward</span><b>${u.shield}</b></div>` : ''}
-      ${st.length ? '<div class="rule"></div>' + st.map((x) => `<div class="st-row">${iconSvg(x.icon, { size: 13, color: x.color })}<div><b>${x.name}</b>${x.turns ? ` <em>· ${x.turns}</em>` : ''}</div></div>`).join('') : ''}
+      ${st.length ? '<div class="rule"></div>' + st.map((x) => `<div class="st-row">${iconSvg(x.icon, { size: 18, color: x.color })}<div><b>${x.name}</b>${x.turns ? ` <em>(${x.turns}t)</em>` : ''}</div></div>`).join('') : ''}
       ${!u.isHero ? `<div class="rule"></div>${intentLine(u)}` : ''}
     </div>`;
     worldL.appendChild(unitTipWrap);
@@ -350,7 +353,7 @@ async function bootstrap() {
 
     const abilitiesHtml = u.isHero
       ? `<div class="sec-title">Abilities</div>${u.abilities
-          .map((a) => `<div class="ab-item"><b>${a.name}</b><p>${formatKeywords(a.description)}</p></div>`)
+          .map((a) => `<div class="ab-item"><b>${a.name}</b><div class="ab-lines">${formatLines(a.description)}</div></div>`)
           .join('')}`
       : `<div class="sec-title">Intent</div>${intentLine(u)}`;
 
@@ -373,7 +376,7 @@ async function bootstrap() {
             ? `<div class="sec-title">Statuses</div>${st
                 .map(
                   (s) =>
-                    `<div class="st-row">${iconSvg(s.icon, { size: 14, color: s.color })}<div><b>${s.name}${s.turns ? ` · ${s.turns}` : ''}</b><br/><em>${s.desc}</em></div></div>`
+                    `<div class="st-row">${iconSvg(s.icon, { size: 18, color: s.color })}<div><b>${s.name}${s.turns ? ` (${s.turns}t)` : ''}</b><br/><em>${s.desc}</em></div></div>`
                 )
                 .join('')}`
             : ''
@@ -422,7 +425,7 @@ async function bootstrap() {
       void engine.confirmSelectedAbility();
       return;
     }
-    const enemyScope = scope === 'singleEnemy' || scope === 'blastEnemy' || scope === 'allEnemies';
+    const enemyScope = scope === 'singleEnemy' || scope === 'allEnemies';
     if (!u.isHero && !enemyScope) {
       sound.playCardSelect();
       engine.selectAbility('basic', false);
@@ -489,7 +492,7 @@ async function bootstrap() {
   const note = (text: string, bad = false) => {
     const where =
       engine.screen === 'battle'
-        ? `${PLACE[engine.currentNodeIndex] ?? ''} · ${ROMAN[engine.roundNumber] ?? engine.roundNumber}`
+        ? `${PLACE[engine.currentNodeIndex] ?? ''}, Round ${ROMAN[engine.roundNumber] ?? engine.roundNumber}`
         : PLACE[engine.currentNodeIndex] ?? '';
     chronicle.unshift({ where, text, bad });
   };
@@ -506,7 +509,7 @@ async function bootstrap() {
           return `<div class="ent">${portrait(h)}<div><h4>${h.name}<small>${h.title}</small></h4>
             <div class="kv"><span>Vitality <b>${h.currentHP} / ${h.maxHP}</b></span><span>Composure <b>${cap(getEffectiveSanityTier(h))}</b></span><span>Speed <b>${h.speed}</b></span>
             ${ult ? `<span>${ult.name} <b>${h.ultimateCooldown > 0 ? `in ${h.ultimateCooldown}` : 'ready'}</b></span>` : ''}</div>
-            <div class="abg">${h.abilities.map((a) => `<div><b>${a.name}</b><p>${formatKeywords(a.description)}</p></div>`).join('')}</div></div></div>`;
+            <div class="abg">${h.abilities.map((a) => `<div><b>${a.name}</b><div class="ab-lines">${formatLines(a.description)}</div></div>`).join('')}</div></div></div>`;
         })
         .join('');
     }
@@ -551,7 +554,7 @@ async function bootstrap() {
       <div class="page">${journalPage()}</div>
       <div class="foot">
         ${iconSvg('flame', { size: 22, color: '#e6b868' })}
-        <span><b style="color:var(--text)">Torchlight · ${tc.name}.</b> ${tc.desc}${r ? ` &nbsp;·&nbsp; <b style="color:var(--gold-bright)">${r.name}</b>` : ''}</span>
+        <span><b style="color:var(--text)">Torchlight: ${tc.name}.</b> ${tc.desc}${r ? ` <b style="color:var(--gold-bright);margin-left:12px">${r.name}</b>` : ''}</span>
       </div>
     </section>`;
 
@@ -987,7 +990,7 @@ async function bootstrap() {
       <div class="key" style="background-image:url(${win ? 'assets/bg/ult_bodyguard.jpg' : 'assets/bg/bg_nave_stage.jpg'})"></div>
       <div class="result-center z">
         <b>${win ? 'Victory' : 'Defeat'}</b>
-        <div class="stats">${s.totalRounds} rounds · ${s.totalDamageDealt} damage dealt</div>
+        <div class="stats">${s.totalRounds} rounds, ${s.totalDamageDealt} damage dealt</div>
         <button type="button" class="btn" id="r-go">Descend Again</button>
       </div>
     </div>`;

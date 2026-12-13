@@ -180,16 +180,6 @@ export class CombatEngine {
         const first = this.enemies.find((e) => e.currentHP > 0);
         return first ? new Set([first.id]) : new Set();
       }
-      case 'blastEnemy': {
-        const alive = this.enemies.filter((e) => e.currentHP > 0);
-        if (!alive.length) return new Set();
-        const found = alive.findIndex((e) => e.id === this.selectedTargetId);
-        const idx = found >= 0 ? found : middleIndex(alive.length);
-        const set = new Set<string>([alive[idx].id]);
-        if (idx - 1 >= 0) set.add(alive[idx - 1].id);
-        if (idx + 1 < alive.length) set.add(alive[idx + 1].id);
-        return set;
-      }
       case 'allEnemies':
         return new Set(this.enemies.filter((e) => e.currentHP > 0).map((e) => e.id));
       case 'singleAlly': {
@@ -213,7 +203,7 @@ export class CombatEngine {
     if (cur) return cur.id;
     const alive = this.enemies.filter((e) => e.currentHP > 0);
     if (!alive.length) return null;
-    const multi = ability.targetScope === 'blastEnemy' || ability.targetScope === 'allEnemies';
+    const multi = ability.targetScope === 'allEnemies';
     return (multi ? alive[middleIndex(alive.length)] : alive[0]).id;
   }
 
@@ -256,8 +246,7 @@ export class CombatEngine {
           for (const tid of targets) {
             const e = this.enemies.find((x) => x.id === tid && x.currentHP > 0);
             if (!e) continue;
-            const splash = eff.splashMultiplier !== undefined && tid !== primary ? eff.splashMultiplier : 1.0;
-            const dmg = estDmg(e, eff.multiplier * frayedMult * splash * executeMult(e, eff));
+            const dmg = estDmg(e, eff.multiplier * frayedMult * executeMult(e, eff));
             getOrCreate(tid).predictedDamage += dmg;
             totalDmg += dmg;
             if (tid === primary || targets.length === 1) totalPrimaryDmg += dmg;
@@ -473,7 +462,7 @@ export class CombatEngine {
     if (!this.isPlayerTurn || !this.selectedAbility) return;
     const scope = this.selectedAbility.targetScope;
     const pool =
-      scope === 'singleEnemy' || scope === 'blastEnemy'
+      scope === 'singleEnemy'
         ? this.enemies.filter((e) => e.currentHP > 0)
         : scope === 'singleAlly'
           ? this.heroes.filter((h) => h.currentHP > 0)
@@ -506,7 +495,7 @@ export class CombatEngine {
       return;
     }
 
-    if ((scope === 'singleEnemy' || scope === 'blastEnemy') && !unit.isHero) {
+    if (scope === 'singleEnemy' && !unit.isHero) {
       this.selectedTargetId = id;
       this.inspectedUnitId = null;
       sound.playCardSelect();
@@ -530,7 +519,7 @@ export class CombatEngine {
   private autoSelectDefaultTarget(hero: Combatant, kind: AbilityKind) {
     const ability = hero.abilities.find((a) => a.kind === kind);
     if (!ability) return;
-    if (ability.targetScope === 'blastEnemy' || ability.targetScope === 'allEnemies') {
+    if (ability.targetScope === 'allEnemies') {
       // Multi-target abilities always centre on the middle enemy, so the spread lands on as many foes as possible.
       const alive = this.enemies.filter((e) => e.currentHP > 0);
       this.selectedTargetId = alive.length ? alive[middleIndex(alive.length)].id : null;
@@ -799,8 +788,7 @@ export class CombatEngine {
           for (const tid of targetIds) {
             const e = this.enemies.find((x) => x.id === tid && x.currentHP > 0);
             if (!e) continue;
-            const splash = eff.splashMultiplier !== undefined && tid !== primary ? eff.splashMultiplier : 1.0;
-            const [d, c] = calcDmg(e, eff.multiplier * frayedMult * splash * executeMult(e, eff), eff.extraCrit ?? 0);
+            const [d, c] = calcDmg(e, eff.multiplier * frayedMult * executeMult(e, eff), eff.extraCrit ?? 0);
             hitEnemy(e, d, c);
             totalDealt += d;
             if (tid === primary || targetIds.length === 1) primaryDealt += d;
