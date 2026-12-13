@@ -4,21 +4,30 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --port 5173 --host",
+    "dev": "vite --port 5173 --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 5173",
     "test": "vitest run",
     "e2e": "playwright test",
-    "test:all": "vitest run && playwright test"
+    "test:all": "vitest run && playwright test",
+    "dev:lan": "vite --port 5173 --host",
+    "lint": "biome lint --error-on-warnings",
+    "lint:fix": "biome lint --write"
   },
   "dependencies": {
+    "@fontsource-variable/eb-garamond": "^5.3.1",
+    "@fontsource-variable/inter": "^5.3.2",
     "@phosphor-icons/core": "^2.1.1",
     "pixi.js": "^8.23.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
     "@playwright/test": "^1.66.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

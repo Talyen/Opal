@@ -1,5 +1,5 @@
 // Procedural Web Audio gothic soundscape & tactile combat SFX (zero external audio files required)
-import { VFXStyle } from './types';
+import type { VFXStyle } from './types';
 
 class SoundEngine {
   private ctx: AudioContext | null = null;

@@ -1,5 +1,5 @@
-import { Container, Filter, Graphics, Sprite, Texture } from 'pixi.js';
-import { AlphaMask, alphaMaskFor } from './alphaMask';
+import { Container, type Filter, Graphics, Sprite, type Texture } from 'pixi.js';
+import { type AlphaMask, alphaMaskFor } from './alphaMask';
 import { getEffectiveSanityTier } from './engine';
 import {
   createCharacterGIFilter,
@@ -7,8 +7,8 @@ import {
   setGroundedShadowAlpha,
   updateCharacterGIFilter
 } from './shaders';
-import { AbilityKind, Combatant, SanityTier } from './types';
-import { StylisedVFXTextures } from './vfxTextures';
+import type { AbilityKind, Combatant, SanityTier } from './types';
+import type { StylisedVFXTextures } from './vfxTextures';
 
 export interface VFXSpriteParticle {
   sprite: Sprite;
@@ -315,7 +315,7 @@ export class CombatantActor {
     this.shadowSprite.scale.set(this.baseSpriteScale, -this.baseSpriteScale * (0.19 + Math.abs(normOffset) * 0.08));
     setGroundedShadowAlpha(this.shadowFilter, 0.52 + this.currentTorch * 0.28);
 
-    this.recoilX *= Math.pow(0.001, dt);
+    this.recoilX *= 0.001 ** dt;
     if (this.hitFlash > 0) {
       this.hitFlash -= dt;
       if (this.hitFlash <= 0) this.sprite.tint = this.baseTint;

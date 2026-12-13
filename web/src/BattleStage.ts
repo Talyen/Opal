@@ -1,9 +1,9 @@
-import { Application, Assets, Container, Graphics, Sprite, Text, TextStyle, Texture } from 'pixi.js';
+import { Application, Assets, Container, Graphics, Sprite, Text, TextStyle, type Texture } from 'pixi.js';
 import { sound } from './audio';
-import { CombatantActor, VFXSpriteParticle } from './CombatantActor';
-import { CombatEngine } from './engine';
-import { AbilityKind, BattleAnimationEvent, Combatant, VFXStyle } from './types';
-import { buildStylisedVFXTextures, makeRadialCanvasTexture, StylisedVFXTextures } from './vfxTextures';
+import { CombatantActor, type VFXSpriteParticle } from './CombatantActor';
+import type { CombatEngine } from './engine';
+import type { AbilityKind, BattleAnimationEvent, Combatant, VFXStyle } from './types';
+import { buildStylisedVFXTextures, makeRadialCanvasTexture, type StylisedVFXTextures } from './vfxTextures';
 
 // Logical design coordinates for the battle arena (scaled cleanly inside any viewport)
 const DESIGN_W = 1280;
@@ -269,7 +269,7 @@ export class BattleStage {
     const primaryEnemyId = this.engine.primaryTargetEnemyId;
     const actionActorId = this.engine.activeActionActorId;
     const actionTargetSet = new Set(this.engine.activeActionTargetIds);
-    const inHeroAction = actionActorId !== null && actionActorId.startsWith('hero_');
+    const inHeroAction = actionActorId?.startsWith('hero_') ?? false;
     const inEnemyAction = actionActorId !== null && !actionActorId.startsWith('hero_');
 
     // Keep acting/targeted combatants in the foreground during BOTH selection AND full ability animations!
@@ -663,7 +663,7 @@ export class BattleStage {
     const txt = new Text({
       text: label,
       style: new TextStyle({
-        fontFamily: 'EB Garamond, Cormorant Garamond, Georgia, serif',
+        fontFamily: 'EB Garamond Variable, Georgia, serif',
         fontSize: isLarge ? 42 : isWord ? 18 : 28,
         fontWeight: '700',
         fill: colorHex,
@@ -709,7 +709,7 @@ export class BattleStage {
       this.torchGlow.scale.set((0.68 + torchRatio * 0.4) * flicker);
     }
     // Strong environmental darkness cue as Torchlight drops (replaces Torchlight bar!)
-    this.darkWash.alpha = Math.max(0.02, Math.pow(1 - torchRatio, 1.15) * 0.62);
+    this.darkWash.alpha = Math.max(0.02, (1 - torchRatio) ** 1.15 * 0.62);
     if (this.vignette) {
       this.vignette.alpha = 0.42 + (1 - torchRatio) * 0.52;
     }

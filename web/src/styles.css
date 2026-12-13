@@ -24,8 +24,8 @@ html, body, #app {
 
 :root {
   /* Typography (minimum 18px floor for effortless readability) */
-  --serif: 'EB Garamond', Georgia, serif;
-  --sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --serif: 'EB Garamond Variable', Georgia, serif;
+  --sans: 'Inter Variable', system-ui, -apple-system, sans-serif;
   --fs-xs: 18px;   /* strict minimum readable font size */
   --fs-sm: 19px;
   --fs-md: 21px;

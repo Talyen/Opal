@@ -7,3 +7,7 @@ web/dist/
 
 # Tooling & temp logs
 .playwright-mcp/
+
+# Test output
+web/test-results/
+web/playwright-report/

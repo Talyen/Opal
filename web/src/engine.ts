@@ -1,7 +1,7 @@
 import { sound } from './audio';
 import { makeBossEncounter, makeNode1Enemies, makeStartingParty } from './content';
 
-import {
+import type {
   Ability,
   AbilityKind,
   AppScreen,

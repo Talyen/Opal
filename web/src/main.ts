@@ -1,9 +1,12 @@
+import '@fontsource-variable/eb-garamond/wght.css';
+import '@fontsource-variable/eb-garamond/wght-italic.css';
+import '@fontsource-variable/inter/wght.css';
 import './styles.css';
 import { sound } from './audio';
 import { BattleStage } from './BattleStage';
 import { CombatEngine, getEffectiveSanityTier } from './engine';
-import { iconSvg, IconName } from './icons';
-import { Ability, AbilityKind, Combatant } from './types';
+import { iconSvg, type IconName } from './icons';
+import type { Ability, AbilityKind, Combatant } from './types';
 
 /* =====================================================================
    BATTLE HUD — Visual-First ("Show, Don't Tell")
@@ -69,6 +72,8 @@ async function bootstrap() {
   const stageHost = document.getElementById('stage-host')!;
   const ui = document.getElementById('ui-layer')!;
   const root = document.documentElement;
+  // Pixi draws floating numbers in the serif face, so make sure it is ready first.
+  await document.fonts.load('700 28px "EB Garamond Variable"').catch(() => undefined);
   await stage.mount(stageHost);
 
   stageHost.addEventListener('contextmenu', (ev) => ev.preventDefault());
@@ -736,7 +741,7 @@ async function bootstrap() {
     const res = engine.activeResolveEvent;
     if (res !== slipFor) {
       slipFor = res;
-      overlay.querySelectorAll('.slip').forEach((n) => n.remove());
+      for (const n of overlay.querySelectorAll('.slip')) n.remove();
       if (res) {
         overlay.appendChild(
           el(
@@ -750,7 +755,7 @@ async function bootstrap() {
     const ph = engine.activePhaseBanner;
     if (ph !== phaseFor) {
       phaseFor = ph;
-      overlay.querySelectorAll('.phase').forEach((n) => n.remove());
+      for (const n of overlay.querySelectorAll('.phase')) n.remove();
       if (ph) {
         overlay.appendChild(el('div', 'phase z', `<div class="k">${ph.bossName}</div><h2>${cap(ph.title.toLowerCase())}</h2><p>${ph.subtitle}</p>`));
       }
