@@ -2,6 +2,21 @@
 
 Judge a location with the party in it. Cover the skyline and look at the soles first. Could the rear hero walk forward to the acting hero’s mark on the same surface? Could the largest enemy stand on the right without straddling a ledge? Then uncover the skyline and check the size of a door, fence or paving stone against the nearest figure at **that depth**.
 
+## In-game landscapes
+
+The current pool uses the original 2720 × 1530 downloads in `RawAssets/` and matching WebPs in `web/public/assets/bg/`. Each encounter draws independently, so a repeat is possible. To inspect the opening battle, append the query below to the local game URL. Seeds describe the current pool order in `web/src/content.ts`.
+
+| Flow study | Asset stem | Opening battle |
+| --- | --- | --- |
+| Ash Toll I | bg_ash_toll | `?battle=1&seed=4` |
+| Last Orchard II | bg_last_orchard | `?battle=1&seed=8` |
+| Moonwake Pass I | bg_moonwake_pass | `?battle=1&seed=1` |
+| Hollow Choir I | bg_hollow_choir | `?battle=1&seed=0` |
+| Widow’s Haven I | bg_widows_haven | `?battle=1&seed=15` |
+| Saffron Downs I | bg_saffron_downs | `?battle=1&seed=6` |
+| Glass Kilns I | bg_glass_kilns | `?battle=1&seed=29` |
+| Drowned Kings II | bg_drowned_kings | `?battle=1&seed=2` |
+
 ## Frame the fight
 
 Use fractions of the **visible 16:9 battle frame**, measured from the top left. The numbers below describe the resting camera in [BattleStage.ts](../web/src/BattleStage.ts), [CombatantActor.ts](../web/src/CombatantActor.ts) and [content.ts](../web/src/content.ts). They are independent of output pixels.
@@ -58,6 +73,6 @@ Render an edge-to-edge scene with an opaque background. Preserve the requested c
 
 ## Review each batch
 
-- Substitute the study for `assets/bg/bg_nave_stage.webp` in a local browser test only. Use `/?battle=1&seed=42` for repeatable comparisons. Capture the same turn with the HUD visible and compare at identical viewport sizes.
+- Substitute the study for the selected battle WebP in a local browser test only. Use `/?battle=1&seed=42` for repeatable comparisons. Capture the same turn with the HUD visible and compare at identical viewport sizes.
 - First pass completed on `f5f8523` in Chrome for all four at 1280 × 720, 1440 × 900, 1024 × 768, 844 × 390, 390 × 844 and 3840 × 2160. These were viewport tests of the opening turn. Physical devices and native 4K detail remain unverified.
 - Before approval, add ultrawide and portrait tablet checks, cycle targets, bring a whole side forward, watch an enemy turn, inspect the boss and lower Torchlight. Reject if feet hit a wall, a prop changes apparent scale dramatically, or the rear silhouettes vanish. Revise one variable per pair and record the Flow links.

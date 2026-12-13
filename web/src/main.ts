@@ -33,7 +33,9 @@ async function bootstrap() {
   // ?seed=<int> replays the same variance and enemy targeting.
   const seed = seedFromQuery(window.location.search);
   const engine = new CombatEngine(seed === null ? {} : { rng: seededRng(seed) });
-  const stage = new BattleStage(engine);
+  // Independent scenery rolls keep combat replays unchanged.
+  const sceneryRng = seed === null ? Math.random : seededRng(seed ^ 0x5343454e);
+  const stage = new BattleStage(engine, sceneryRng);
   const stageHost = document.getElementById('stage-host')!;
   const ui = document.getElementById('ui-layer')!;
   const root = document.documentElement;

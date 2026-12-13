@@ -28,7 +28,7 @@ The screen answers the player's questions visually, with minimal chrome and one 
 
 - **Space is earned:** The battle owns the full screen. No boxes-in-boxes, no SaaS headers/footers, no redundant text labels or keycap pills on persistent controls.
 - **Artwork keeps its native aspect ratio everywhere.** Ability cards are framed cleanly at 3:4 with nothing overlaid on the art; sprites, portraits, backdrops, and cut-ins are never stretched.
-- **Environmental & diegetic cues over meters:** Low Torchlight is communicated by the darkening cathedral environment, dimmer lantern glow, and dimmer action-bar lighting (with details inside the Journal). Low Sanity is communicated via character tinting, aura/wisps, and active status icons rather than a Sanity bar.
+- **Environmental & diegetic cues over meters:** Low Torchlight is communicated by the darkening battle environment, dimmer lantern glow, and dimmer action-bar lighting (with details inside the Journal). Low Sanity is communicated via character tinting, aura/wisps, and active status icons rather than a Sanity bar.
 - **Unified Cooldown System (Heroes & Enemies, Zero SP):**
   - **Basic abilities** have no cooldown and are always usable.
   - **Skill abilities** have a short turn cooldown (typically 2 turns, starting ready on Turn 1). While cooling down, colour rises up the circular artwork from the bottom; hovering reveals remaining turns with an hourglass icon.
@@ -55,5 +55,6 @@ All HUD elements share tokens (colors in `web/src/palette.ts`, mirrored as CSS v
 - **Instant, anchored tooltips:** Ability tooltips appear immediately on hover (zero delay, zero intro slide/fade animation), centered directly above the hovered medallion with a pointer caret, left-aligned short sentences on separate lines, `25px` titles, `18px` body copy, and keyword colors defined once in `web/src/keywords.ts` (Alchemy's palette, plus Sanity violet and Torchlight amber).
 
 ## 4. Staging & Cinematography
+- **Battle landscapes:** Each encounter independently draws one of the eight [approved landscapes](BattleBackgrounds.md#in-game-landscapes). Keep the scene fixed through selection, turns and resizing. A replay seed reproduces the scenery without consuming combat rolls.
 - **Symmetrical middle-anchored foreground:** Combatants use only two discrete sizes — smaller background standing depth and full-scale close-up foreground. Both the acting hero (left half, `x = 256`) and targeted enemy (right half, `x = 1024`) stand centered in the middle of their respective side with background allies/foes flanking symmetrically on left and right. Area abilities bring all targeted foes forward at full foreground scale.
 - **Grounded combatants:** Every combatant stands solidly on the ground plane with zero procedural squish/stretch or hovering; foreground close-ups remain locked in the foreground until their ability animations finish, on both hero and enemy turns.

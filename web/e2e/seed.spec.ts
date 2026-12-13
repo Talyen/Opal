@@ -14,3 +14,22 @@ test('the same seed replays the same opening exchange', async ({ page }) => {
   const again = await openingHp(page, 11);
   expect(again).toEqual(first);
 });
+
+test('scenery stays fixed through a turn and resize, then rolls again on restart and at the Shrine', async ({ page }) => {
+  const backdrop = () => page.evaluate(() => window.__VEIL_STAGE__['backdropPath']);
+  await open(page, '?battle=1&seed=4');
+  expect(await backdrop()).toBe('assets/bg/bg_ash_toll.webp');
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.keyboard.press('Enter');
+  await waitForPlayerTurn(page, 'hero_crimson');
+  expect(await backdrop()).toBe('assets/bg/bg_ash_toll.webp');
+
+  await page.keyboard.press('Escape');
+  await page.locator('#m-restart').click();
+  await expect.poll(backdrop).toBe('assets/bg/bg_last_orchard.webp');
+  await page.evaluate(() => window.__VEIL_ENGINE__.startNode(2));
+  await page.locator('#s-confirm').click();
+  await page.locator('#s-go').click();
+  await waitForPlayerTurn(page);
+  await expect.poll(backdrop).toBe('assets/bg/bg_glass_kilns.webp');
+});

@@ -1,5 +1,16 @@
 import type { Combatant } from './types';
 
+export const BATTLE_BACKGROUNDS = [
+  'assets/bg/bg_ash_toll.webp',
+  'assets/bg/bg_last_orchard.webp',
+  'assets/bg/bg_moonwake_pass.webp',
+  'assets/bg/bg_hollow_choir.webp',
+  'assets/bg/bg_widows_haven.webp',
+  'assets/bg/bg_saffron_downs.webp',
+  'assets/bg/bg_glass_kilns.webp',
+  'assets/bg/bg_drowned_kings.webp'
+] as const;
+
 export function makeStartingParty(): Combatant[] {
   const duelist: Combatant = {
     id: 'hero_duelist',

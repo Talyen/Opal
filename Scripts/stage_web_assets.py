@@ -11,6 +11,7 @@ from process_assets import (
     OPAQUE_KEYS,
     SPRITE_KEYS,
     find_raw,
+    load_backdrop,
     make_cutout,
     make_portrait_crop,
     save_webp,
@@ -84,8 +85,7 @@ def main():
         if not src.exists():
             print(f"Skipping missing backdrop: {src}")
             continue
-        im = Image.open(src).convert("RGB")
-        im.thumbnail((1600, 900), Image.Resampling.LANCZOS)
+        im = load_backdrop(src)
         save_webp(im, web_assets / "bg" / f"{key}.webp")
         print(f"Staged backdrop/ult: {key} {im.size}")
 

@@ -15,7 +15,19 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_RAW_DIR = PROJECT_ROOT / "RawAssets"
 DEFAULT_WEB_ASSETS = PROJECT_ROOT / "web" / "public" / "assets"
 
+BATTLE_BACKGROUNDS = {
+    "bg_ash_toll": "Abandoned_abbey_courtyard_concep…_bc4b5021.jpg",
+    "bg_last_orchard": "Pear_tree_in_deserted_forest_3a0f098e.jpg",
+    "bg_moonwake_pass": "Dark_fantasy_mountain_pass_concept_5ae9d1eb.jpg",
+    "bg_hollow_choir": "Ruined_cloister_environment_conc…_36758f67.jpg",
+    "bg_widows_haven": "Coastal_settlement_concept_design_51b03189.jpg",
+    "bg_saffron_downs": "Moorland_landscape_concept_art_f4ff2a93.jpg",
+    "bg_glass_kilns": "Glass_kilns_concept_art_693e338b.jpg",
+    "bg_drowned_kings": "Fantasy_environment_concept_art_62ce95f8.jpg",
+}
+
 SOURCE_MAP = {
+    **BATTLE_BACKGROUNDS,
     "bg_nave": "Gothic_cathedral_game_battle_bac__89332799.jpg",
     "bg_shrine": "Ruined_gothic_chapel_altar_lighting_0e91b7cd.jpg",
     "hero_duelist": "Duelist.png",
@@ -38,6 +50,7 @@ SPRITE_KEYS = [
 ]
 
 OPAQUE_KEYS = [
+    *BATTLE_BACKGROUNDS,
     "bg_nave_stage",
     "bg_shrine",
     "ult_duelist",
@@ -206,6 +219,14 @@ def make_portrait_crop(sprite_rgba: Image.Image) -> Image.Image:
     return bg.resize((256, 256), Image.Resampling.LANCZOS)
 
 
+def load_backdrop(src: Path) -> Image.Image:
+    img = Image.open(src).convert("RGB")
+    # Preserve the detail of the 2720 x 1530 battle paintings on large screens.
+    if src.stem not in BATTLE_BACKGROUNDS:
+        img.thumbnail((1600, 900), Image.Resampling.LANCZOS)
+    return img
+
+
 def save_webp(img: Image.Image, path: Path) -> None:
     """Save a runtime asset as WebP. Alpha stays lossless so hit testing matches the art."""
     if img.mode == "RGBA":
@@ -238,8 +259,7 @@ def main():
         src = raw_dir / f"{key}.jpg"
         if not src.exists():
             continue
-        img = Image.open(src).convert("RGB")
-        img.thumbnail((1600, 900), Image.Resampling.LANCZOS)
+        img = load_backdrop(src)
         save_webp(img, out_dir / "bg" / f"{key}.webp")
         print(f"Processed backdrop: {key} {img.size}")
 

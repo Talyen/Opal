@@ -1,6 +1,8 @@
 import { Application, Assets, Container, Graphics, Sprite, Text, TextStyle, type Texture } from 'pixi.js';
 import { sound } from './audio';
 import { CombatantActor, type VFXSpriteParticle } from './CombatantActor';
+import { BATTLE_BACKGROUNDS } from './content';
+import type { Rng } from './rng';
 import type { CombatEngine } from './engine';
 import type { AbilityKind, BattleAnimationEvent, Combatant, VFXStyle } from './types';
 import { buildStylisedVFXTextures, makeRadialCanvasTexture, type StylisedVFXTextures } from './vfxTextures';
@@ -59,7 +61,6 @@ export class BattleStage {
   private punchZoom = 1;
 
   private lastEventId = -1;
-  private lastScreen: string = '';
   private currentTorchlight = 84;
   private engine: CombatEngine;
   /** HUD hooks: tap, press-and-hold start, hold release, hover, and right-click inspect on a combatant. */
@@ -76,8 +77,50 @@ export class BattleStage {
   private targetCamY = 0;
   private targetCamScale = 1;
 
-  constructor(engine: CombatEngine) {
+  private backdropEnemies: Combatant[] | null = null;
+  private backdropPath: string;
+  private pendingBackdrop: string | null = null;
+
+  constructor(engine: CombatEngine, private readonly sceneryRng: Rng) {
     this.engine = engine;
+    this.backdropPath = this.pickBackdrop();
+  }
+
+  private pickBackdrop() {
+    return BATTLE_BACKGROUNDS[Math.floor(this.sceneryRng() * BATTLE_BACKGROUNDS.length)];
+  }
+
+  private async changeBackdrop() {
+    const path = this.pickBackdrop();
+    if (path === this.pendingBackdrop) return;
+    this.pendingBackdrop = path === this.backdropPath ? null : path;
+    if (!this.pendingBackdrop) return;
+
+    try {
+      const texture = await Assets.load<Texture>(path);
+      // A quick restart can supersede an in-flight load.
+      if (path !== this.pendingBackdrop || !this.bgSprite) {
+        if (path !== this.backdropPath) await Assets.unload(path);
+        return;
+      }
+      const previous = this.backdropPath;
+      this.prepareTexture(texture);
+      this.bgSprite.texture = texture;
+      this.backdropPath = path;
+      this.pendingBackdrop = null;
+      this.layoutViewport();
+      await Assets.unload(previous);
+    } catch (error) {
+      if (this.pendingBackdrop === path) this.pendingBackdrop = null;
+      console.warn('Could not switch battle background', error);
+    }
+  }
+
+  private prepareTexture(tex: Texture) {
+    tex.source.scaleMode = 'linear';
+    tex.source.autoGenerateMipmaps = true;
+    tex.source.style.maxAnisotropy = 4;
+    tex.source.updateMipmaps();
   }
 
   async mount(host: HTMLElement) {
@@ -97,7 +140,7 @@ export class BattleStage {
     host.appendChild(canvas);
 
     const assetPaths = [
-      'assets/bg/bg_nave_stage.webp',
+      this.backdropPath,
       'assets/sprites/hero_duelist.webp',
       'assets/sprites/hero_crimson.webp',
       'assets/sprites/hero_bodyguard.webp',
@@ -110,15 +153,7 @@ export class BattleStage {
 
     // Enable trilinear mipmaps + anisotropic filtering on all sprites/backgrounds
     // to eliminate downscale aliasing and subpixel shimmering during movement.
-    for (const p of assetPaths) {
-      const tex = Assets.get<Texture>(p);
-      if (tex?.source) {
-        tex.source.scaleMode = 'linear';
-        tex.source.autoGenerateMipmaps = true;
-        tex.source.style.maxAnisotropy = 4;
-        tex.source.updateMipmaps();
-      }
-    }
+    for (const p of assetPaths) this.prepareTexture(Assets.get<Texture>(p));
 
     this.vfxTextures = buildStylisedVFXTextures();
 
@@ -149,7 +184,7 @@ export class BattleStage {
   }
 
   private buildBackdropAndLighting() {
-    const bgTex = Assets.get<Texture>('assets/bg/bg_nave_stage.webp');
+    const bgTex = Assets.get<Texture>(this.backdropPath);
     this.bgSprite = new Sprite(bgTex);
     this.bgSprite.anchor.set(0.5);
     this.bgLayer.addChild(this.bgSprite);
@@ -244,12 +279,14 @@ export class BattleStage {
     const isBattle = this.engine.screen === 'battle';
     this.app.stage.visible = isBattle;
 
-    if (this.lastScreen !== this.engine.screen) {
-      this.lastScreen = this.engine.screen;
-      if (!isBattle) {
-        this.clearTransientEffects();
-      }
+    // Load behind the Shrine or result screen. A menu restart skips those
+    // screens but startNode still replaces the enemy roster.
+    const roster = isBattle ? this.engine.enemies : null;
+    if (this.backdropEnemies && this.backdropEnemies !== roster) {
+      if (!isBattle) this.clearTransientEffects();
+      void this.changeBackdrop();
     }
+    this.backdropEnemies = roster;
     if (!isBattle) return;
 
     this.currentTorchlight = this.engine.torchlight;
