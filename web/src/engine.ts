@@ -771,7 +771,7 @@ export class CombatEngine {
       if (enemy.isBoss && !enemy.bossPhaseTwo && enemy.currentHP > 0 && enemy.currentHP / enemy.maxHP <= 0.52) {
         enemy.bossPhaseTwo = true;
         enemy.ultimateCooldown = 0;
-        enemy.nextIntent = { type: 'seraphJudgment', damage: 24, sanityDrain: 24 };
+        enemy.nextIntent = { type: 'seraphJudgment', damage: 24, sanityDrain: 24, kind: 'ultimate' };
         this.torchlight = Math.max(15, this.torchlight - 20);
         bossPhaseShift = true;
       }
@@ -970,13 +970,10 @@ export class CombatEngine {
       }
     }
 
-    // Put the enemy ability that produced this turn on cooldown, then queue next turn's ability
-    const chosenKind: AbilityKind =
-      intent.type === 'seraphJudgment' || enemy.ultimateCooldown === 0
-        ? 'ultimate'
-        : enemy.skillCooldown === 0 && (intent.type === 'dread' || intent.type === 'aoeDread')
-          ? 'skill'
-          : 'basic';
+    // Put the ability this intent cast on cooldown, then queue next turn's ability. The kind
+    // comes from the intent itself: inferring it from cooldowns that ticked since the roll
+    // would burn a freshly readied Ultimate without ever casting it.
+    const chosenKind: AbilityKind = intent.type === 'seraphJudgment' ? 'ultimate' : (intent.kind ?? 'basic');
     const chosenAb = enemy.abilities.find((a) => a.kind === chosenKind);
     if (chosenKind === 'ultimate') {
       enemy.ultimateCooldown = chosenAb?.cooldownTurns ?? 4;
@@ -1033,15 +1030,16 @@ export class CombatEngine {
     const dmgEff = chosen.effects.find((e) => e.type === 'damage');
     const damage = Math.max(5, Math.round(enemy.attack * (dmgEff?.multiplier ?? 1.0)));
     const sanityDrain = dmgEff?.sanityDrain ?? 0;
+    const kind = chosen.kind;
 
     if (chosen.vfx === 'seraphJudgement') {
-      enemy.nextIntent = { type: 'seraphJudgment', damage, sanityDrain };
+      enemy.nextIntent = { type: 'seraphJudgment', damage, sanityDrain, kind };
     } else if (chosen.targetScope === 'allEnemies') {
-      enemy.nextIntent = { type: 'aoeDread', damage, sanityDrain };
+      enemy.nextIntent = { type: 'aoeDread', damage, sanityDrain, kind };
     } else if (sanityDrain > 0) {
-      enemy.nextIntent = { type: 'dread', damage, sanityDrain };
+      enemy.nextIntent = { type: 'dread', damage, sanityDrain, kind };
     } else {
-      enemy.nextIntent = { type: 'strike', damage };
+      enemy.nextIntent = { type: 'strike', damage, kind };
     }
   }
 }

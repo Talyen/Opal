@@ -541,6 +541,44 @@ describe('enemy turns', () => {
     expect(acolyte.nextIntent.type).toBe('strike');
   });
 
+  it('casts an enemy Ultimate once it comes off cooldown, then restarts its cooldown', async () => {
+    const engine = setup();
+    for (const h of engine.heroes) Object.assign(h, { maxHP: 9999, currentHP: 9999, sanity: 9999 });
+    for (const e of engine.enemies) Object.assign(e, { maxHP: 9999, currentHP: 9999 });
+    const stalker = unit(engine, 'enemy_stalker');
+
+    const casts: Array<{ round: number; kind: string | undefined; targets: number }> = [];
+    let pending: (typeof casts)[number] | null = null;
+    engine.subscribe(() => {
+      // Wind-up (no targets yet) shows the intent about to be cast.
+      if (engine.activeActionActorId === stalker.id && engine.activeActionTargetIds.length === 0 && !pending) {
+        pending = { round: engine.roundNumber, kind: stalker.nextIntent.kind, targets: 0 };
+      }
+      const ev = engine.latestAnimationEvent;
+      if (pending && ev?.actorId === stalker.id) {
+        casts.push({ ...pending, targets: ev.targetIds.length });
+        pending = null;
+      }
+    });
+    while (engine.roundNumber < 5) await castAndFinish(engine);
+
+    // Ultimate starts 2 turns out: Basic, Basic, Skill (readied in round 2), then Howl.
+    expect(casts.map((c) => c.kind ?? 'basic')).toEqual(['basic', 'basic', 'skill', 'ultimate']);
+    expect(casts[3].targets).toBe(3);
+    expect(stalker.ultimateCooldown).toBe(4); // round 5 has begun, but the Stalker has not ticked yet
+  });
+
+  it('does not spend an Ultimate that readies after a different intent was rolled', async () => {
+    const engine = setup();
+    const acolyte = unit(engine, 'enemy_acolyte');
+    acolyte.ultimateCooldown = 0;
+    acolyte.nextIntent = { type: 'strike', damage: 5, kind: 'basic' };
+
+    await castThen(engine, acolyte.id, 'hero_duelist');
+    expect(acolyte.ultimateCooldown).toBe(0);
+    expect(acolyte.nextIntent).toMatchObject({ type: 'aoeDread', kind: 'ultimate' });
+  });
+
   it('stages the acting enemy and its target in the foreground, then clears them', async () => {
     const engine = setup();
     const stalker = engine.enemies[0];

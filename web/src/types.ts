@@ -67,11 +67,15 @@ export interface Ability {
   effects: AbilityEffect[];
 }
 
-export type EnemyIntent =
+export type EnemyIntent = (
   | { type: 'strike'; damage: number }
   | { type: 'dread'; damage: number; sanityDrain: number }
   | { type: 'aoeDread'; damage: number; sanityDrain: number }
-  | { type: 'seraphJudgment'; damage: number; sanityDrain: number };
+  | { type: 'seraphJudgment'; damage: number; sanityDrain: number }
+) & {
+  /** Kit ability this intent casts, which goes on cooldown when it resolves. Absent means Basic. */
+  kind?: AbilityKind;
+};
 
 export interface Combatant {
   id: string;
