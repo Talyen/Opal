@@ -65,6 +65,8 @@ export class CombatantActor {
   isDead = false;
   isForeground = false;
   isHovered = false;
+  private hoverHoldTimer = 0;
+  private hoverBlend = 0;
   readyKind: AbilityKind | null = null;
   readyAccent = 0xebd18b;
   sanityValue = 100;
@@ -143,6 +145,7 @@ export class CombatantActor {
 
     this.sprite.on('pointerover', () => {
       this.isHovered = true;
+      this.hoverHoldTimer = 0.24;
       onHoverChange(this.id, true);
     });
     this.sprite.on('pointerout', () => {
@@ -287,7 +290,17 @@ export class CombatantActor {
     this.root.scale.set(this.currentScale);
     this.currentDepth += (this.targetDepth - this.currentDepth) * lerp;
 
-    const goalSpot = this.isHovered ? Math.max(this.targetSpotlight + 0.24, 0.44) : this.targetSpotlight;
+    if (this.isHovered) {
+      this.hoverHoldTimer = Math.max(this.hoverHoldTimer, 0.24);
+    } else if (this.hoverHoldTimer > 0) {
+      this.hoverHoldTimer = Math.max(0, this.hoverHoldTimer - dt);
+    }
+    const effectiveHover = this.isHovered || this.hoverHoldTimer > 0;
+    const hoverTarget = effectiveHover ? 1 : 0;
+    const hoverRate = effectiveHover ? 10 : 6;
+    this.hoverBlend += (hoverTarget - this.hoverBlend) * Math.min(1, dt * hoverRate);
+
+    const goalSpot = Math.max(this.targetSpotlight, this.targetSpotlight + 0.22 * this.hoverBlend, 0.44 * this.hoverBlend);
     this.currentSpotlight += (goalSpot - this.currentSpotlight) * Math.min(1, dt * 10);
 
     // 100% Grounded: zero squish/stretch, zero tilt, zero floating/hovering
@@ -317,9 +330,9 @@ export class CombatantActor {
     updateCharacterGIFilter(this.giFilter, {
       lightDir,
       torchStrength: this.currentTorch,
-      depth: this.isHovered ? this.currentDepth * 0.2 : this.currentDepth,
+      depth: this.currentDepth * (1 - 0.78 * this.hoverBlend),
       spotlight: this.currentSpotlight,
-      focusTintHex: this.isHovered ? 0xf7e8c6 : this.focusTintHex
+      focusTintHex: this.hoverBlend > 0.25 ? 0xf7e8c6 : this.focusTintHex
     });
 
     if (this.readyKind === 'skill' || this.readyKind === 'ultimate') {

@@ -18,48 +18,77 @@ describe('CombatEngine', () => {
     await p;
   }
 
-  it('starts a run with 3 heroes, 3 enemies, 3 SP, and locked Turn 1 ultimates', () => {
+  it('starts a run with 3 heroes, 3 enemies, ready skills, and locked Turn 1 ultimates', () => {
     const engine = new CombatEngine();
     engine.startNewRun();
 
     expect(engine.screen).toBe('battle');
     expect(engine.heroes).toHaveLength(3);
     expect(engine.enemies).toHaveLength(3);
-    expect(engine.skillPoints).toBe(3);
     expect(engine.isPlayerTurn).toBe(true);
     // Duelist is fastest (126 speed)
     expect(engine.activeHero?.id).toBe('hero_duelist');
-    // Ultimates are never ready on Turn 1
+    // Skills start ready, Ultimates are never ready on Turn 1
     for (const h of engine.heroes) {
+      expect(h.skillCooldown).toBe(0);
       expect(h.ultimateCooldown).toBeGreaterThanOrEqual(1);
+    }
+    // Every enemy also carries a 3-ability Basic / Skill / Ultimate kit
+    for (const e of engine.enemies) {
+      expect(e.abilities).toHaveLength(3);
+      expect(e.ultimateCooldown).toBeGreaterThanOrEqual(1);
     }
     engine.selectAbility('ultimate', false);
     expect(engine.selectedAbilityKind).toBe('basic');
   });
 
-  it('enforces SP economy for basics (+1 SP, capped at 5) and skills (-1 SP, blocked at 0)', async () => {
+  it('enforces skill cooldowns for heroes and ticks cooldowns across turns', async () => {
     const engine = new CombatEngine();
     engine.startNewRun();
-    engine.skillPoints = 0;
+    const duelist = engine.activeHero!;
 
+    // Freeze enemies so only Duelist acts
+    engine.enemies.forEach((e) => {
+      e.speed = 1;
+      e.maxHP = 9999;
+      e.currentHP = 9999;
+    });
+
+    // Skill starts ready and goes on 2-turn cooldown after cast
+    engine.selectAbility('skill', false);
+    expect(engine.selectedAbilityKind).toBe('skill');
+    engine.turnQueue = [duelist.id];
+    await castAndFinish(engine);
+    expect(duelist.skillCooldown).toBe(2);
+
+    // Advance to round 2 -> skill cooldown ticks from 2 to 1 (still blocked)
+    engine.turnQueue = [];
+    engine.heroes.forEach((h) => { if (h.id !== duelist.id) h.speed = 1; });
+    await castAndFinish(engine);
+    expect(duelist.skillCooldown).toBe(1);
     engine.selectAbility('skill', false);
     expect(engine.selectedAbilityKind).toBe('basic');
 
-    // Basic generates +1 SP
+    // Advance to round 3 -> skill cooldown ticks from 1 to 0 (ready again)
+    engine.turnQueue = [];
     await castAndFinish(engine);
-    expect(engine.skillPoints).toBe(1);
-
-    // Skill spends 1 SP
+    expect(duelist.skillCooldown).toBe(0);
     engine.selectAbility('skill', false);
     expect(engine.selectedAbilityKind).toBe('skill');
-    await castAndFinish(engine);
-    expect(engine.skillPoints).toBe(0);
+  });
 
-    // Cap at maxSkillPoints (5)
-    engine.skillPoints = 5;
-    engine.selectAbility('basic', false);
+  it('runs enemies on the same Basic / Skill / Ultimate cooldown rules', async () => {
+    const engine = new CombatEngine();
+    engine.startNewRun();
+    const acolyte = engine.enemies.find((e) => e.id === 'enemy_acolyte')!;
+    expect(acolyte.skillCooldown).toBe(0);
+    expect(acolyte.nextIntent.type).toBe('dread');
+
+    engine.turnQueue = [acolyte.id, 'hero_duelist'];
     await castAndFinish(engine);
-    expect(engine.skillPoints).toBe(5);
+    // After casting its Skill, Acolyte's skill goes on 2-turn cooldown and rolls Basic next
+    expect(acolyte.skillCooldown).toBe(2);
+    expect(acolyte.nextIntent.type).toBe('strike');
   });
 
   it('keeps 2-turn Attack buffs active for 2 full actions and skips decrement on self-buff turn', async () => {

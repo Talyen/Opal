@@ -79,8 +79,6 @@ export class CombatEngine {
 
   heroes: Combatant[] = [];
   enemies: Combatant[] = [];
-  skillPoints = 3;
-  readonly maxSkillPoints = 5;
   roundNumber = 1;
 
   turnQueue: string[] = [];
@@ -322,13 +320,22 @@ export class CombatEngine {
     return map;
   }
 
-  private resetBattleUltimateCooldowns() {
+  private resetBattleCooldowns() {
     const relicReduction = this.activeRelic ? 1 : 0;
     for (const h of this.heroes) {
+      const skill = h.abilities.find((a) => a.kind === 'skill');
       const ult = h.abilities.find((a) => a.kind === 'ultimate');
+      h.skillCooldown = skill?.initialCooldown ?? 0;
       const initCd = ult?.initialCooldown ?? 2;
       // Never usable immediately on turn 1 (minimum initial cooldown of 1 even with relic)
       h.ultimateCooldown = Math.max(1, initCd - relicReduction);
+    }
+    for (const e of this.enemies) {
+      const skill = e.abilities.find((a) => a.kind === 'skill');
+      const ult = e.abilities.find((a) => a.kind === 'ultimate');
+      e.skillCooldown = skill?.initialCooldown ?? 0;
+      e.ultimateCooldown = Math.max(1, ult?.initialCooldown ?? 2);
+      this.rollNextIntent(e);
     }
   }
 
@@ -365,9 +372,8 @@ export class CombatEngine {
 
     if (node === 1) {
       this.enemies = makeNode1Enemies().slice(0, MAX_ENEMIES);
-      this.skillPoints = 3;
       this.roundNumber = 1;
-      this.resetBattleUltimateCooldowns();
+      this.resetBattleCooldowns();
       this.screen = 'battle';
       this.rebuildTurnQueue();
       void this.advanceToNextTurn(this.runGeneration);
@@ -378,9 +384,8 @@ export class CombatEngine {
       this.emit();
     } else if (node === 3) {
       this.enemies = makeBossEncounter().slice(0, MAX_ENEMIES);
-      this.skillPoints = 4;
       this.roundNumber = 1;
-      this.resetBattleUltimateCooldowns();
+      this.resetBattleCooldowns();
       for (const h of this.heroes) {
         if (h.currentHP > 0) h.shield = 15;
       }
@@ -443,7 +448,7 @@ export class CombatEngine {
 
   selectAbility(kind: AbilityKind, confirmIfAlreadySelected = true) {
     if (!this.isPlayerTurn || !this.activeHero) return;
-    if (kind === 'skill' && this.skillPoints < 1) return;
+    if (kind === 'skill' && this.activeHero.skillCooldown > 0) return;
     if (kind === 'ultimate' && this.activeHero.ultimateCooldown > 0) return;
 
     if (this.selectedAbilityKind === kind) {
@@ -636,9 +641,10 @@ export class CombatEngine {
       for (const ally of this.heroes) {
         if (ally.guardedBy === hero.id) ally.guardedBy = null;
       }
-      // Tick down Ultimate cooldown on every turn after round 1
-      if (this.roundNumber > 1 && hero.ultimateCooldown > 0) {
-        hero.ultimateCooldown -= 1;
+      // Tick down Skill & Ultimate cooldowns on every turn after round 1
+      if (this.roundNumber > 1) {
+        if (hero.skillCooldown > 0) hero.skillCooldown -= 1;
+        if (hero.ultimateCooldown > 0) hero.ultimateCooldown -= 1;
       }
       const pendingResolves: Combatant[] = [];
       if (hero.resolveState === 'afflicted') {
@@ -666,6 +672,10 @@ export class CombatEngine {
       const enemy = this.enemies.find((e) => e.id === nextId);
       if (enemy) {
         if (enemy.markedTurns > 0) enemy.markedTurns -= 1;
+        if (this.roundNumber > 1) {
+          if (enemy.skillCooldown > 0) enemy.skillCooldown -= 1;
+          if (enemy.ultimateCooldown > 0) enemy.ultimateCooldown -= 1;
+        }
         this.emit();
         await this.executeEnemyTurn(enemy, gen);
       }
@@ -676,7 +686,7 @@ export class CombatEngine {
     if (!this.isPlayerTurn || !this.activeHero || !this.selectedAbility) return;
     const hero = this.activeHero;
     const ability = this.selectedAbility;
-    if (ability.kind === 'skill' && this.skillPoints < 1) return;
+    if (ability.kind === 'skill' && hero.skillCooldown > 0) return;
     if (ability.kind === 'ultimate' && hero.ultimateCooldown > 0) return;
 
     const targetIds = [...this.highlightedTargetIds];
@@ -688,8 +698,9 @@ export class CombatEngine {
     // Lock acting hero + all targets in foreground until the ability animation completes!
     this.activeActionActorId = hero.id;
     this.activeActionTargetIds = [...targetIds];
-    this.skillPoints = Math.max(0, Math.min(this.maxSkillPoints, this.skillPoints + ability.spDelta));
-    if (ability.kind === 'ultimate') {
+    if (ability.kind === 'skill') {
+      hero.skillCooldown = ability.cooldownTurns ?? 2;
+    } else if (ability.kind === 'ultimate') {
       hero.ultimateCooldown = ability.cooldownTurns ?? 4;
     }
     this.emit();
@@ -770,6 +781,7 @@ export class CombatEngine {
       });
       if (enemy.isBoss && !enemy.bossPhaseTwo && enemy.currentHP > 0 && enemy.currentHP / enemy.maxHP <= 0.52) {
         enemy.bossPhaseTwo = true;
+        enemy.ultimateCooldown = 0;
         enemy.nextIntent = { type: 'seraphJudgment', damage: 24, sanityDrain: 24 };
         this.torchlight = Math.max(15, this.torchlight - 20);
         bossPhaseShift = true;
@@ -970,6 +982,20 @@ export class CombatEngine {
       }
     }
 
+    // Put the enemy ability that produced this turn on cooldown, then queue next turn's ability
+    const chosenKind: AbilityKind =
+      intent.type === 'seraphJudgment' || enemy.ultimateCooldown === 0
+        ? 'ultimate'
+        : enemy.skillCooldown === 0 && (intent.type === 'dread' || intent.type === 'aoeDread')
+          ? 'skill'
+          : 'basic';
+    const chosenAb = enemy.abilities.find((a) => a.kind === chosenKind);
+    if (chosenKind === 'ultimate') {
+      enemy.ultimateCooldown = chosenAb?.cooldownTurns ?? 4;
+    } else if (chosenKind === 'skill') {
+      enemy.skillCooldown = chosenAb?.cooldownTurns ?? 2;
+    }
+
     this.rollNextIntent(enemy);
 
     this.activeActionActorId = enemy.id;
@@ -1001,29 +1027,33 @@ export class CombatEngine {
   }
 
   private rollNextIntent(enemy: Combatant) {
-    if (enemy.isBoss) {
-      enemy.nextIntent = enemy.bossPhaseTwo
-        ? Math.random() < 0.5
-          ? { type: 'seraphJudgment', damage: 24, sanityDrain: 24 }
-          : { type: 'dread', damage: 30, sanityDrain: 22 }
-        : Math.random() < 0.5
-          ? { type: 'dread', damage: 24, sanityDrain: 20 }
-          : { type: 'aoeDread', damage: 16, sanityDrain: 16 };
-    } else if (enemy.id.includes('stalker')) {
-      enemy.nextIntent =
-        Math.random() < 0.55
-          ? { type: 'strike', damage: 24 }
-          : { type: 'dread', damage: 16, sanityDrain: 14 };
-    } else if (enemy.id.includes('acolyte')) {
-      enemy.nextIntent =
-        Math.random() < 0.65
-          ? { type: 'dread', damage: 15, sanityDrain: 20 }
-          : { type: 'strike', damage: 20 };
+    // Enemies play by the same Basic / Skill / Ultimate cooldown rules as heroes.
+    const ult = enemy.abilities.find((a) => a.kind === 'ultimate');
+    const skill = enemy.abilities.find((a) => a.kind === 'skill');
+    const basic = enemy.abilities.find((a) => a.kind === 'basic');
+    const chosen =
+      ult && enemy.ultimateCooldown === 0
+        ? ult
+        : skill && enemy.skillCooldown === 0
+          ? skill
+          : basic ?? skill ?? ult;
+
+    if (!chosen) {
+      enemy.nextIntent = { type: 'strike', damage: Math.round(enemy.attack) };
+      return;
+    }
+    const dmgEff = chosen.effects.find((e) => e.type === 'damage');
+    const damage = Math.max(5, Math.round(enemy.attack * (dmgEff?.multiplier ?? 1.0)));
+    const sanityDrain = dmgEff?.sanityDrain ?? 0;
+
+    if (chosen.vfx === 'seraphJudgement') {
+      enemy.nextIntent = { type: 'seraphJudgment', damage, sanityDrain };
+    } else if (chosen.targetScope === 'allEnemies') {
+      enemy.nextIntent = { type: 'aoeDread', damage, sanityDrain };
+    } else if (sanityDrain > 0) {
+      enemy.nextIntent = { type: 'dread', damage, sanityDrain };
     } else {
-      enemy.nextIntent =
-        Math.random() < 0.5
-          ? { type: 'aoeDread', damage: 11, sanityDrain: 15 }
-          : { type: 'dread', damage: 14, sanityDrain: 20 };
+      enemy.nextIntent = { type: 'strike', damage };
     }
   }
 }

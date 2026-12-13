@@ -39,6 +39,8 @@ export type AbilityEffect =
       /** Damage is multiplied by executeMultiplier against foes below this fraction of max HP. */
       executeBelow?: number;
       executeMultiplier?: number;
+      /** Optional sanity drain inflicted on damaged targets (used by enemy abilities). */
+      sanityDrain?: number;
     }
   | { type: 'applyMark'; turns: number }
   | { type: 'heal'; amount: number }
@@ -60,7 +62,6 @@ export interface Ability {
   description: string;
   cardArt: string;
   targetScope: TargetScope;
-  spDelta: number;
   cooldownTurns?: number;
   initialCooldown?: number;
   vfx: VFXStyle;
@@ -93,6 +94,7 @@ export interface Combatant {
 
   sanity: number; // 0..100 (communicated diegetically, no bar)
   resolveState: 'none' | 'afflicted' | 'virtuous';
+  skillCooldown: number; // 0 = ready; >0 = turns remaining
   ultimateCooldown: number; // 0 = ready; >0 = turns remaining
   atkBuffTurns: number;
 

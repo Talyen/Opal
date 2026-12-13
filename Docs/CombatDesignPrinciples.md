@@ -19,22 +19,23 @@ The screen answers the player's questions visually, with minimal chrome and one 
 | Question | Home | Shown |
 | --- | --- | --- |
 | Whose turn is it, and who is next? | **Floating turn ribbon**, top centre: the acting unit's portrait (larger and named), then the next five portraits; a thin gold hairline marks the next round. Hovering a portrait spotlights that unit on stage. | Always in battle |
-| What can I do, and what does it cost? | **Action bar**, bottom centre: three large circular ability medallions (zero overlays on the artwork, no title or `Cast` text) and five SP diamonds beneath. | On the player's turn |
-| What will it do, and to whom? | **The world**: pulsing bar chunks directly on target health bars show predicted damage, healing, self-cost, and ward (with a skull icon only on lethal); the stage lights and brings targets forward; SP diamonds pulse to preview gain or spend. | On the player's turn |
-| Commit | Click/tap the primed (raised, pulsing-ring) medallion again, click the highlighted target again, or press Enter/Space (or `1`–`3` again). | On the player's turn |
+| What can I do, and what does it cost? | **Action bar**, bottom centre: three large circular ability medallions (Basic, Skill, Ultimate — zero SP resource, zero overlays on artwork, no title or `Cast` text). | On the player's turn |
+| What will it do, and to whom? | **The world**: pulsing bar chunks directly on target health bars show predicted damage, healing, self-cost, and ward (with a skull icon only on lethal); the stage lights and brings targets forward. | On the player's turn |
+| Commit | Click/tap the selected (raised, single bright-bordered) medallion again, click the highlighted target again, or press Enter/Space (or `1`–`3` again). | On the player's turn |
 | What state is everyone in? | **Contextual health bars** (wider, never enlarged on hover): shown only when previewing an effect, animating damage/healing/ward, or persistently when injured (<50% HP). Active status icons sit beneath. | Contextually in battle |
 | Deeper details (descriptions, stats, lore, log) | Hovering an ability medallion (or touch-hold) reveals its concise keyword description (and hourglass turn count for cooling ultimates); clicking a turn portrait, right-clicking a unit, or long-pressing opens the **Inspect drawer**; top-right icons open the **Journal** (`J`) or toggle **Sound** (`M`). | On demand |
 
 - **Space is earned:** The battle owns the full screen. No boxes-in-boxes, no SaaS headers/footers, no redundant text labels or keycap pills on persistent controls.
 - **Artwork keeps its native aspect ratio everywhere.** Ability cards are framed cleanly at 3:4 with nothing overlaid on the art; sprites, portraits, backdrops, and cut-ins are never stretched.
 - **Environmental & diegetic cues over meters:** Low Torchlight is communicated by the darkening cathedral environment, dimmer lantern glow, and dimmer action-bar lighting (with details inside the Journal). Low Sanity is communicated via character tinting, aura/wisps, and active status icons rather than a Sanity bar.
-- **Resource & cooldown clarity through reaction:**
-  - **Basic abilities** generate `+1 SP`: hovering or selecting one glows the next empty SP diamond as a warm outline.
-  - **Skill abilities** cost `1 SP`: hovering or selecting one pulses/dims the rightmost lit SP diamond; trying to cast at 0 SP shakes the card and flashes the empty diamonds crimson.
-  - **Ultimate abilities** cost `0 SP` and recharge by turn (never usable on turn 1): while charging, colour rises up the circular artwork from the bottom with no persistent numeral; hovering reveals the remaining turns with an hourglass icon. When ready, the medallion softly breathes golden light.
-  - **Concise keyword descriptions:** Ability descriptions state exact mechanics and keywords in as few words as possible rather than lore prose.
-  - **Generous character hitboxes:** Hit-testing fills interior transparent gaps and pads outward a few pixels around each combatant's silhouette so hovering and targeting feel responsive.
-  - **HP costs** (such as Sanguine Tithe) never drop the caster below 1 HP, so a skill cannot kill its own caster.
+- **Unified Cooldown System (Heroes & Enemies, Zero SP):**
+  - **Basic abilities** have no cooldown and are always usable.
+  - **Skill abilities** have a short turn cooldown (typically 2 turns, starting ready on Turn 1). While cooling down, colour rises up the circular artwork from the bottom; hovering reveals remaining turns with an hourglass icon.
+  - **Ultimate abilities** have a longer turn cooldown (typically 3–4 turns, never usable on Turn 1). While charging, colour rises up the circular artwork; hovering reveals remaining turns with an hourglass icon. When ready, the medallion softly breathes golden light.
+  - **Enemies play by the same rules:** Every enemy has its own Basic, Skill, and Ultimate kit governed by the same turn cooldowns (with enemy intent still hidden by default unless `intentRevealed === true`).
+  - **Concise keyword descriptions & one-word names:** Ability names are kept to a single evocative word wherever possible (`Lunge`, `Expose`, `Sever`, `Siphon`, `Tithe`, `Communion`, `Rebuke`, `Interpose`, `Aegis`), and descriptions state exact mechanics with color-coded bold keywords rather than lore prose.
+  - **Generous, flicker-free character hover:** Hit-testing fills interior transparent gaps and pads outward around each combatant's silhouette; character hover highlights hold for a minimum of `240 ms` with smooth lighting interpolation so sweeping the pointer never flickers.
+  - **HP costs** (such as Tithe) never drop the caster below 1 HP, so a skill cannot kill its own caster.
 - **Predicted outcomes are visual bar chunks, not numbers or prose:** Targets show expected damage, healing, ward, and self-cost directly as pulsing segments on their health bars (plus a skull icon *only* when an attack is lethal). Avoid floating HP numbers or damage preview numbers on the battlefield.
 - **Guard:** A guarded hero's single-target attacks (strike and dread) land on their living protector instead, until the protector's next turn begins. Party-wide attacks are not intercepted. The guarded hero shows an active "Guarded" status; the interception itself is announced with an "Intercept" float on the protector.
 - **No glowing outlines around combatants:** Selection, hover, and foreground prominence are communicated through **2.5D directional lighting, spotlight lift, and atmospheric depth**, never cartoon/neon rim borders.
@@ -42,6 +43,14 @@ The screen answers the player's questions visually, with minimal chrome and one 
 - **No target indicator on foreground party combatants:** The active hero in the foreground is already framed by staging, spotlighting, and the turn ribbon and does not need a target/arrow indicator.
 - **Materials:** Matte obsidian/charcoal ink surfaces with razor-thin antique-gold hairlines and warm candlelit serif typography that harmonize with the inked dark-fantasy illustrations. No glass, blur, heavy 3D bevels, or translucent panels.
 
-## 3. Staging & Cinematography
+## 3. Style System & Readability Standards
+All HUD elements share tokenized CSS variables in `web/src/styles.css` to keep legibility and craft consistent:
+- **Minimum font size:** `18px` (`--fs-xs`) is the strict floor across the entire app (tooltips, status turn counters, cooldown badges, drawer/journal copy) so players never squint at fine print.
+- **Minimum button & icon sizes:** Interactive buttons are at least `52px` tall (`52×52px` for top-right menu icon buttons with `24px` icons, `72×72px` for Shrine emblems with `28px` icons, `44×44px` close buttons with `22px` icons, and `18px` status/tooltip icons).
+- **Standardized rounded corners (zero sharp corners):** Every UI surface uses the shared radius scale — `--r-sm: 10px`, `--r-md: 14px`, `--r-lg: 18px`, and `--r-pill: 9999px` (health bars, circular ability medallions, cooldown pills). Selected medallions use a single bright border + soft ambient glow (no double border).
+- **Minimum artwork & thumbnail sizes:** Portrait thumbnails must be large enough to read faces at a glance — `46px` upcoming / `62px` active on the turn ribbon, `48px` on the Shrine party strip, `72×90px`+ in modals/drawers, and `96px` / `108px` for circular ability medallions.
+- **Anchored keyword tooltips:** Ability tooltips appear centered directly above the specific medallion hovered, using `25px` titles, `18px` body copy, and consistent semantic keyword colors (offense coral, Marked/cost crimson, Lifesteal emerald, Ward gold, Guard teal, Composure violet, Torch amber).
+
+## 4. Staging & Cinematography
 - **Mid-screen background, corner-anchored foreground:** Standing background combatants occupy the middle vertical band of the scene with clear separation. Active/targeted foreground combatants step dramatically closer to the camera, anchored cleanly in the bottom-left (hero) and bottom-right (enemy) regardless of their background slot, avoiding overlap with the bottom-center action bar.
 - **Grounded combatants:** Every combatant stands solidly on the ground plane with zero procedural squish/stretch or hovering; foreground close-ups remain locked in the foreground until their ability animations finish, on both hero and enemy turns.

@@ -37,6 +37,25 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = '') 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const pct = (u: Combatant) => Math.max(0, Math.min(100, (u.currentHP / Math.max(1, u.maxHP)) * 100));
 
+/** Bold and color-code combat keywords consistently across tooltips, drawer, and journal. */
+const KEYWORD_RULES: Array<[RegExp, string]> = [
+  [/\b(Party Lifesteal(?:\s+\d+%)?|Lifesteal(?:\s+\d+%)?)\b/g, 'kw-heal'],
+  [/\b(Guard All|Guard Ally|Guard)\b/g, 'kw-guard'],
+  [/(\+\d+\s+Ward|\bWard\b)/g, 'kw-ward'],
+  [/(\+\d+\s+Composure|\bComposure\b)/g, 'kw-comp'],
+  [/(\+\d+\s+Torch|\bTorch\b)/g, 'kw-torch'],
+  [/(\+\d+\s+SP)/g, 'kw-sp'],
+  [/(\bMarked\b|\+20% dmg taken|Cost 10% max HP)/g, 'kw-mark'],
+  [/(\bHeavy Strike\b|\bStrike\b|\bCleave\b|\bExecute\b|\bAll Foes\b|\bAll Allies\b|\+\d+%\s+Crit)/g, 'kw-dmg']
+];
+function formatKeywords(text: string): string {
+  let out = text;
+  for (const [re, cls] of KEYWORD_RULES) {
+    out = out.replace(re, `<strong class="kw ${cls}">$1</strong>`);
+  }
+  return out;
+}
+
 async function bootstrap() {
   const engine = new CombatEngine();
   const stage = new BattleStage(engine);
@@ -69,22 +88,20 @@ async function bootstrap() {
   const rail = el('div', 'rail obj z');
   rail.setAttribute('aria-label', 'Turn Order');
 
-  // ---------- Top-right: Two Quiet Floating Icons ----------
+  // ---------- Top-Right: Two Quiet Rounded Icon Buttons (>= 52px) ----------
   const util = el('div', 'util obj z');
-  const jbtn = el('button', 'ubtn', iconSvg('book', { size: 16 }));
+  const jbtn = el('button', 'ubtn', iconSvg('book', { size: 24 }));
   jbtn.setAttribute('aria-label', 'Journal');
-  const muteBtn = el('button', 'ubtn', iconSvg('volume2', { size: 16 }));
+  const muteBtn = el('button', 'ubtn', iconSvg('volume2', { size: 24 }));
   muteBtn.setAttribute('aria-label', 'Toggle sound');
   util.append(jbtn, muteBtn);
 
-  // ---------- Bottom-center: Circular Gacha-Style Action Bar ----------
+  // ---------- Bottom-Center: Circular Cooldown Action Bar (No SP) ----------
   const actionBar = el('div', 'action-bar obj z');
   const cardTip = el('div', 'card-tip panel');
   cardTip.setAttribute('role', 'tooltip');
   const cardRow = el('div', 'card-row');
-  const gemsEl = el('div', 'gems', Array.from({ length: 5 }, () => '<span class="gem"></span>').join(''));
-  const gemEls = [...gemsEl.children] as HTMLElement[];
-  actionBar.append(cardTip, cardRow, gemsEl);
+  actionBar.append(cardTip, cardRow);
 
   hud.append(rail, util, actionBar);
 
@@ -177,25 +194,20 @@ async function bootstrap() {
         ? { name: 'Guttering', desc: 'The flame gutters. Dread weighs heavier on the mind.' }
         : { name: 'Steady', desc: 'The lantern burns steady.' };
 
-  // ---------- abilities ----------
-  const canUse = (hero: Combatant, a: Ability) =>
-    a.kind === 'basic' || (a.kind === 'skill' && engine.skillPoints >= 1) || (a.kind === 'ultimate' && hero.ultimateCooldown === 0);
+  // ---------- abilities (unified cooldowns, zero SP) ----------
+  const cooldownOf = (hero: Combatant, kind: AbilityKind) =>
+    kind === 'skill' ? hero.skillCooldown : kind === 'ultimate' ? hero.ultimateCooldown : 0;
+  const canUse = (hero: Combatant, a: Ability) => cooldownOf(hero, a.kind) === 0;
 
-  const deny = (cardEl: HTMLElement, spShort = false) => {
+  const deny = (cardEl: HTMLElement) => {
     cardEl.classList.remove('deny');
     void cardEl.offsetWidth;
     cardEl.classList.add('deny');
-    if (spShort) {
-      gemsEl.classList.remove('deny');
-      void gemsEl.offsetWidth;
-      gemsEl.classList.add('deny');
-    }
   };
 
   function showCardTip(kind: AbilityKind | null, immediate = false) {
     clearTimeout(cardTipTimer);
     hoveredCardKind = kind;
-    updateSpPreview();
     if (!kind || !engine.isPlayerTurn || !engine.activeHero) {
       cardTip.classList.remove('on');
       return;
@@ -203,12 +215,18 @@ async function bootstrap() {
     const reveal = () => {
       const hero = engine.activeHero;
       const a = hero?.abilities.find((x) => x.kind === kind);
-      if (!hero || !a || !engine.isPlayerTurn || hoveredCardKind !== kind) return;
+      const cardRef = cards.find((x) => x.kind === kind);
+      if (!hero || !a || !cardRef || !engine.isPlayerTurn || hoveredCardKind !== kind) return;
+      const cd = cooldownOf(hero, a.kind);
       const cdHtml =
-        a.kind === 'ultimate' && hero.ultimateCooldown > 0
-          ? `<span class="cd-pill">${iconSvg('hourglass', { size: 12, color: '#f2d59a' })}${hero.ultimateCooldown}</span>`
+        cd > 0
+          ? `<span class="cd-pill">${iconSvg('hourglass', { size: 18, color: '#f2d59a' })}${cd}</span>`
           : '';
-      cardTip.innerHTML = `<div class="tip-hd"><h4>${a.name}</h4>${cdHtml}</div><p>${a.description}</p>`;
+      // Center tooltip directly above the hovered medallion
+      const slot = cardRef.el.parentElement!;
+      const centerX = slot.offsetLeft + slot.offsetWidth / 2;
+      cardTip.style.left = `${centerX}px`;
+      cardTip.innerHTML = `<div class="tip-hd"><h4>${a.name}</h4>${cdHtml}</div><p>${formatKeywords(a.description)}</p>`;
       cardTip.classList.add('on');
     };
     if (immediate) reveal();
@@ -223,7 +241,7 @@ async function bootstrap() {
     lastCd: number | null;
     heroId: string | null;
   }
-  const ultMax = new Map<string, number>();
+  const cdMax = new Map<string, number>();
 
   const tapCard = (kind: AbilityKind, cardEl: HTMLElement) => {
     const hero = engine.activeHero;
@@ -231,7 +249,7 @@ async function bootstrap() {
     const a = hero.abilities.find((x) => x.kind === kind);
     if (!a) return;
     if (!canUse(hero, a)) {
-      deny(cardEl, a.kind === 'skill' && engine.skillPoints < 1);
+      deny(cardEl);
       return;
     }
     sound.playCardSelect();
@@ -241,11 +259,12 @@ async function bootstrap() {
 
   const cards: CardRef[] = KINDS.map((kind) => {
     const slot = el('div', 'card-slot');
-    // Circular medallion containing ONLY clean artwork (plus visual charge fill for ultimate).
+    // Circular medallion containing ONLY clean artwork (plus visual charge fill for skill & ultimate).
+    const hasCharge = kind === 'skill' || kind === 'ultimate';
     const c = el(
       'button',
       `card ${kind}`,
-      `<div class="clip"><img class="art" alt="" draggable="false"/>${kind === 'ultimate' ? '<div class="charge"><img alt="" draggable="false"/></div>' : ''}</div>`
+      `<div class="clip"><img class="art" alt="" draggable="false"/>${hasCharge ? '<div class="charge"><img alt="" draggable="false"/></div>' : ''}</div>`
     );
     c.type = 'button';
 
@@ -273,29 +292,6 @@ async function bootstrap() {
     });
     return ref;
   });
-
-  // ---------- SP preview (purely visual reaction on the 5 diamonds) ----------
-  let lastSp: number | null = null;
-  function updateSpPreview() {
-    const hero = engine.activeHero;
-    const player = engine.isPlayerTurn;
-    const previewKind = hoveredCardKind ?? engine.selectedAbilityKind;
-    const previewAb = hero?.abilities.find((x) => x.kind === previewKind);
-    const d = player && hero && previewAb && canUse(hero, previewAb) ? previewAb.spDelta : 0;
-    const sp = engine.skillPoints;
-    gemEls.forEach((g, i) => {
-      const on = i < sp;
-      g.classList.toggle('lit', on);
-      g.classList.toggle('spend', d < 0 && on && i >= sp + d);
-      g.classList.toggle('gain', d > 0 && !on && i < sp + d);
-      if (lastSp !== null && on && i >= lastSp) {
-        g.classList.remove('flare');
-        void g.offsetWidth;
-        g.classList.add('flare');
-      }
-    });
-    lastSp = sp;
-  }
 
   // ---------- compact unit peek (touch-hold only) ----------
   let unitTipWrap: HTMLElement | null = null;
@@ -354,7 +350,7 @@ async function bootstrap() {
 
     const abilitiesHtml = u.isHero
       ? `<div class="sec-title">Abilities</div>${u.abilities
-          .map((a) => `<div class="ab-item"><b>${a.name}</b><p>${a.description}</p></div>`)
+          .map((a) => `<div class="ab-item"><b>${a.name}</b><p>${formatKeywords(a.description)}</p></div>`)
           .join('')}`
       : `<div class="sec-title">Intent</div>${intentLine(u)}`;
 
@@ -365,7 +361,7 @@ async function bootstrap() {
           <h3>${u.name}</h3>
           <div class="sub">${u.title}</div>
         </div>
-        <button type="button" class="close-btn" aria-label="Close">${iconSvg('x', { size: 15 })}</button>
+        <button type="button" class="close-btn" aria-label="Close">${iconSvg('x', { size: 22 })}</button>
       </div>
       <div class="drawer-body">
         <div class="kv-row"><span>Vitality</span><b>${u.currentHP} / ${u.maxHP}</b></div>
@@ -475,7 +471,7 @@ async function bootstrap() {
 
   // ---------- Utility icon wiring ----------
   function syncMuteUI() {
-    muteBtn.innerHTML = iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: 16 });
+    muteBtn.innerHTML = iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: 24 });
     muteBtn.setAttribute('aria-label', sound.muted ? 'Unmute sound' : 'Mute sound');
   }
   syncMuteUI();
@@ -510,7 +506,7 @@ async function bootstrap() {
           return `<div class="ent">${portrait(h)}<div><h4>${h.name}<small>${h.title}</small></h4>
             <div class="kv"><span>Vitality <b>${h.currentHP} / ${h.maxHP}</b></span><span>Composure <b>${cap(getEffectiveSanityTier(h))}</b></span><span>Speed <b>${h.speed}</b></span>
             ${ult ? `<span>${ult.name} <b>${h.ultimateCooldown > 0 ? `in ${h.ultimateCooldown}` : 'ready'}</b></span>` : ''}</div>
-            <div class="abg">${h.abilities.map((a) => `<div><b>${a.name}</b><p>${a.description}</p></div>`).join('')}</div></div></div>`;
+            <div class="abg">${h.abilities.map((a) => `<div><b>${a.name}</b><p>${formatKeywords(a.description)}</p></div>`).join('')}</div></div></div>`;
         })
         .join('');
     }
@@ -550,11 +546,11 @@ async function bootstrap() {
     journalWrap.innerHTML = `<section class="journal panel z">
       <div class="journal-hd">
         <nav>${tabs.map(([k, l]) => `<button type="button" data-tab="${k}" class="${k === jTab ? 'on' : ''}">${l}</button>`).join('')}</nav>
-        <button type="button" class="close-btn" aria-label="Close Journal">${iconSvg('x', { size: 15 })}</button>
+        <button type="button" class="close-btn" aria-label="Close Journal">${iconSvg('x', { size: 22 })}</button>
       </div>
       <div class="page">${journalPage()}</div>
       <div class="foot">
-        ${iconSvg('flame', { size: 15, color: '#e6b868' })}
+        ${iconSvg('flame', { size: 22, color: '#e6b868' })}
         <span><b style="color:var(--text)">Torchlight · ${tc.name}.</b> ${tc.desc}${r ? ` &nbsp;·&nbsp; <b style="color:var(--gold-bright)">${r.name}</b>` : ''}</span>
       </div>
     </section>`;
@@ -631,7 +627,7 @@ async function bootstrap() {
   const statusIcons = (u: Combatant) =>
     statuses(u)
       .filter((st) => !st.name.startsWith('Ward'))
-      .map((st) => `<span title="${st.name}">${iconSvg(st.icon, { size: 11, color: st.color })}${st.turns ? `<b>${st.turns}</b>` : ''}</span>`)
+      .map((st) => `<span title="${st.name}">${iconSvg(st.icon, { size: 18, color: st.color })}${st.turns ? `<b>${st.turns}</b>` : ''}</span>`)
       .join('');
 
   function renderWorld() {
@@ -744,10 +740,11 @@ async function bootstrap() {
         c.el.classList.toggle('dark', !usable);
         c.el.setAttribute('aria-label', a.name);
 
-        if (c.kind === 'ultimate' && c.charge) {
-          const cd = hero.ultimateCooldown;
-          const max = Math.max(ultMax.get(hero.id) ?? 0, cd, a.cooldownTurns ?? 4);
-          ultMax.set(hero.id, max);
+        if ((c.kind === 'skill' || c.kind === 'ultimate') && c.charge) {
+          const cd = cooldownOf(hero, c.kind);
+          const cdKey = `${hero.id}:${c.kind}`;
+          const max = Math.max(cdMax.get(cdKey) ?? 0, cd, a.cooldownTurns ?? (c.kind === 'skill' ? 2 : 4));
+          cdMax.set(cdKey, max);
           const sameHero = c.lastCd !== null;
           (c.charge.firstElementChild as HTMLImageElement).src = a.cardArt;
           c.charge.style.height = `${cd > 0 ? (1 - cd / max) * 100 : 100}%`;
@@ -761,8 +758,6 @@ async function bootstrap() {
         }
       }
     }
-
-    updateSpPreview();
 
     if (engine.activeUnitId !== lastActive) {
       lastActive = engine.activeUnitId;
@@ -839,7 +834,7 @@ async function bootstrap() {
     screens.innerHTML = `<div class="screen title">
       <div class="key"></div>
       <div class="veil"></div>
-      <div class="util obj z"><button type="button" class="ubtn" id="t-sound" aria-label="Toggle sound">${iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: 16 })}</button></div>
+      <div class="util obj z"><button type="button" class="ubtn" id="t-sound" aria-label="Toggle sound">${iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: 24 })}</button></div>
       <div class="title-lockup z">
         <h1>Veil<br/><em>of Embers</em></h1>
         <div class="actions"><button type="button" class="btn" id="t-go">Begin</button></div>
@@ -863,7 +858,7 @@ async function bootstrap() {
       sound.unlock();
       sound.toggleMute();
       syncMuteUI();
-      tSound.innerHTML = iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: 16 });
+      tSound.innerHTML = iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: 24 });
     });
   }
 
@@ -881,7 +876,7 @@ async function bootstrap() {
           </div>`;
         })
         .join('')}
-      <div class="shrine-flame" title="Torchlight">${iconSvg('flame', { size: 18, color: torchColor })}</div>
+      <div class="shrine-flame" title="Torchlight">${iconSvg('flame', { size: 26, color: torchColor })}</div>
     </div>`;
   }
 
@@ -943,7 +938,7 @@ async function bootstrap() {
           ${ids
             .map(
               (id) => `<button type="button" class="offer ${id === shrinePick ? 'sel' : ''}" data-id="${id}" aria-label="${OFFERS[id].t}">
-                ${iconSvg(OFFERS[id].ic, { size: 22 })}
+                ${iconSvg(OFFERS[id].ic, { size: 28 })}
               </button>`
             )
             .join('')}
@@ -1067,7 +1062,7 @@ async function bootstrap() {
       const a = hero?.abilities.find((x) => x.kind === kind);
       const c = cards.find((x) => x.kind === kind)!;
       if (hero && a && !canUse(hero, a)) {
-        deny(c.el, a.kind === 'skill' && engine.skillPoints < 1);
+        deny(c.el);
         return;
       }
       sound.playCardSelect();
