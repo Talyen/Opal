@@ -116,6 +116,10 @@ Three facing tests share the full style paragraph above. The other favorites use
 | [Relic Appraiser · Facing & Pose Test](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/4da36c52-ed7e-4964-a98b-ce4b1f91a41b) | The low-held censer and hand on the satchel read as a natural idle. The capelet carries the teal-to-emerald sweep. |
 | [Frontier Duelist · Facing & Pose Test](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/be8d248d-8849-4545-8e22-26d8f49e61e7) | The shoulder-rest rapier and thumb at the waist-cinch convey ease. The coat lining carries restrained garnet color. |
 
+## Enemy design
+
+Use the [enemy workflow and prompt](EnemyDesign.md) for opponents. Match the heroes’ 4:3 canvas and full character style paragraph. Direct attention toward screen left.
+
 ## Environmental design
 
 Use for locations, scene concepts, and full-bleed backgrounds. Specify the camera and intended use, especially when the environment sits behind gameplay. Identify the main landmark and where characters or interface elements need visual breathing room.
