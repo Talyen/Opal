@@ -13,28 +13,28 @@ Opal uses Alchemy's keywords except Mana, with the same ids, labels, colors and 
 
 | Keyword | Color | Effect | Opal status |
 | --- | --- | --- | --- |
-| Physical | `#cbd5e1` | Physical damage type. | Live: Lunge, Siphon and every enemy attack. |
+| Physical | `#cbd5e1` | Physical damage type. | Live: Lunge, Siphon and most enemy attacks. |
 | Holy | `#fde68a` | Holy damage type. | Stub: `DamageType`. |
 | Nature | `#059669` | Nature damage type. | Live: Thorns deal Nature damage. |
 | Health | `#f87171` | Health keeps you alive. | Live: `currentHP` and `maxHP`. Tithe pays Health. |
-| Block | `#7dd3fc` | Absorbs damage before Health. Halves each turn. | Live: `shield`, halved at its owner's turn start. Riposte and Interpose grant it; heroes enter the boss with 2. |
+| Block | `#7dd3fc` | Absorbs damage before Health. Halves each turn. | Live: `shield`, halved at its owner's turn start. Riposte and Interpose grant it; the Acolyte's Chant gives every enemy 2; heroes enter the boss with 2, and the Bulwark Charm gives 2 at every battle start. |
 | Leech | `#9f1239` | Restores half the damage dealt as Health. | Live: half the Health damage dealt, rounded. Siphon heals Crimson; Communion heals every living hero from all of its damage. |
 | Dodge | `#bef264` | 5% base chance to avoid each attack damage packet before Block and Armor, preventing its damage and status effects. Hero Dodge is capped at 75%. Damage over time, status-only effects and triggered damage can't be Dodged. Stunned or Frozen targets can't Dodge. | Stub: `dodgeChance`. No base Dodge is rolled yet. |
-| Armor | `#9ca3af` | Reduces incoming Physical and Stun damage by 1 per stack. Lose 1 Armor when damaged. | Live: `status.armor` through `resolveHit`. Rebuke and Aegis grant it. |
+| Armor | `#9ca3af` | Reduces incoming Physical and Stun damage by 1 per stack. Lose 1 Armor when damaged. | Live: `status.armor` through `resolveHit`. Rebuke and Aegis grant it; the Seraph gains 3 when unbound. |
 | Forge | `#fdba74` | Adds 1 Physical and Stun damage per stack. | Live: `status.forge`. The Crown of Gilded Thorns grants every hero 1 at the start of each battle. |
 | Thorns | `#059669` | Consumed when hit, dealing Nature damage to the attacker. | Live: `status.thorns`. Interpose grants it. |
-| Burn | `#fb923c` | Deals damage, then halves. | Live in the engine (`tickBurn`, detonation); no ability applies it yet. |
+| Burn | `#fb923c` | Deals damage, then halves. | Live: the Censer Wraith's Fumes deal Burn damage to every hero. |
 | Poison | `#15803d` | Deals damage, then loses 20% of its stacks (at least 1). | Live in the engine (`tickPoison`, detonation); no ability applies it yet. |
-| Bleed | `#dc2626` | Deals extra damage once, then clears. | Live: Tithe, Communion, Sever and the Riposte counter apply it. Sever detonates it. |
+| Bleed | `#dc2626` | Deals extra damage once, then clears. | Live: Tithe, Communion, Sever and the Riposte counter apply it; the Stalker's Pounce Bleeds heroes. Sever detonates it. |
 | Freeze | `#67e8f9` | Builds toward Frozen, which skips a turn. | Live in the engine (`addCrowdControl`); no ability deals Freeze yet. |
 | Stun | `#fcd34d` | Builds toward Stunned, which skips a turn. | Live: Rebuke deals Stun damage. |
 | Archery | `#4d7c0f` | Ranged attacks with varied damage types. | Stub: `archeryDamageType`. |
 | Companion | `#78350f` | Summons an allied creature that acts alongside its summoner. | Stub: `CompanionStub` shape only. |
-| Wish | `#f0abfc` | Choose one reward from an offer, normally three choices. | Stub: `wishOffer`. |
+| Wish | `#f0abfc` | Choose one reward from an offer, normally three choices. | Live as spoils: after the first and third battles, choose one of three from `rewards.ts`. |
 | Consume | `#a78bfa` | Consumed abilities can't be used again this battle. | Stub: `consumeAbility`. |
 | Gold | `#fde047` on a 15% gold pill | Exchanged for goods and services. | Stub: `spendGold`. |
-| Sanity | `#c8a2f7` | A hero's nerve. Low Sanity frays and can break into Affliction; a Resolve check may make the hero Virtuous instead. | Live: 0 to 10. Lucid at 6 or more, Frayed below, Resolve check at 0. Stalwart resets to 5; Frenzied drains each ally 1 per turn. Both add 1 damage. |
-| Torchlight | `#ffb464` | The party's shared light. It sets the scene's lighting and gives bonuses or penalties as it rises and falls. | Live: 1 to 10, starting at 8 and dimming 1 each round. Below 4, enemy hits deal 1 more. Below 5, enemy Sanity drain is 1 more. |
+| Sanity | `#c8a2f7` | A hero's nerve. Low Sanity frays and can break into Affliction; a Resolve check may make the hero Virtuous instead. | Live: 0 to 10. Lucid at 6 or more, Frayed below, Resolve check at 0. Stalwart resets to 5 and adds 1 damage. A failed check rolls one Affliction from `afflictions.ts`; see [Resolve and Afflictions](CombatDesignPrinciples.md#resolve-and-afflictions). |
+| Torchlight | `#ffb464` | The party's shared light. It sets the scene's lighting and gives bonuses or penalties as it rises and falls. | Live: 1 to 10, starting at 8, dimming 1 each round and carrying between battles. Below 4, enemy hits deal 1 more. Below 5, enemy Sanity drain is 1 more. The Wraith's Toll dims it 1. |
 
 ## Rules in detail
 

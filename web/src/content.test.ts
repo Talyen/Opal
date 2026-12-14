@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { makeBossEncounter, makeNode1Enemies, makeStartingParty } from './content';
+import { makeBossEncounter, makeEncounter, makeStartingParty } from './content';
 import { KEYWORDS } from './keywords';
 import { cssVar, PALETTE, type PaletteToken } from './palette';
 import type { Ability, Combatant } from './types';
@@ -15,7 +15,7 @@ const sources = import.meta.glob<string>(['./**/*.ts', './*.css', '!./**/*.test.
 const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
 sources['./styles.css'] = css;
 const heroes = makeStartingParty();
-const enemies = [...makeNode1Enemies(), ...makeBossEncounter()];
+const enemies = [...makeEncounter('vigil'), makeEncounter('hunt')[2], makeEncounter('procession')[2], ...makeBossEncounter()];
 const roster: Combatant[] = [...heroes, ...enemies];
 
 describe('roster content', () => {
@@ -80,7 +80,7 @@ describe('roster content', () => {
               check(a, `${eff.amount} Sanity`);
               break;
             case 'torchlight':
-              check(a, `${eff.delta} Torchlight`);
+              check(a, `${Math.abs(eff.delta)} Torchlight`);
               break;
             case 'heal':
               check(a, `${eff.amount}`);

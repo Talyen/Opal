@@ -16,7 +16,7 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, onSou
       <div class="veil"></div>
       <div class="util obj z"><button type="button" class="ubtn" id="t-sound" aria-label="Toggle sound">${iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: ICON_MD })}</button></div>
       <div class="title-lockup z">
-        <h1>Veil<br/><em>of Embers</em></h1>
+        <h1>Opal</h1>
         <div class="actions"><button type="button" class="btn" id="t-go">Begin</button></div>
       </div>
     </div>`;

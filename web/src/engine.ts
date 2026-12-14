@@ -1,5 +1,7 @@
 import { sound } from './audio';
-import { emptyStatus, makeBossEncounter, makeNode1Enemies, makeStartingParty } from './content';
+import { emptyStatus, makeBossEncounter, makeEncounter, makeStartingParty } from './content';
+import { AFFLICTIONS, COWER_CHANCE } from './afflictions';
+import { REWARDS, rewardById } from './rewards';
 import {
   addCrowdControl, ccThreshold, decayBlock, type DamageType, forgeBonus, leechHeal, remainingDotDamage, resolveHit, tickDot
 } from './keywordRules';
@@ -17,8 +19,11 @@ import type {
   PhaseBannerEvent,
   Relic,
   ResolveEvent,
+  RewardId,
+  RunStop,
   RunStats,
   SanityTier,
+  EffectTarget,
   TargetPreview,
   UltimateBannerEvent,
   VFXStyle
@@ -42,6 +47,27 @@ export const TORCH_FAILING = 4;
 export const TORCH_GUTTERING = 5;
 /** Block each hero carries into the boss. */
 const BOSS_OPENING_BLOCK = 2;
+/** Health the Shrine's brazier restores to every living hero, alongside Torchlight and Sanity. */
+const BRAZIER_HEAL = 3;
+/** Block the Bulwark Charm grants every hero at the start of each battle. */
+const BULWARK_BLOCK = 2;
+/** Armor the Seraph gains when the Choir is unbound. */
+const BOSS_PHASE_ARMOR = 3;
+/** Chance an enemy uses a ready Skill instead of its Basic. Ultimates always fire when ready. */
+const ENEMY_SKILL_CHANCE = 0.7;
+
+/** The run, in order: battles, spoils, the Shrine and the boss. Stops are numbered from 1. */
+export const RUN_PATH: readonly RunStop[] = [
+  { kind: 'battle', encounter: 'vigil' },
+  { kind: 'reward' },
+  { kind: 'battle', encounter: 'hunt' },
+  { kind: 'shrine' },
+  { kind: 'battle', encounter: 'procession' },
+  { kind: 'reward' },
+  { kind: 'boss' }
+];
+export const SHRINE_NODE = RUN_PATH.findIndex((s) => s.kind === 'shrine') + 1;
+export const BOSS_NODE = RUN_PATH.length;
 
 const DOT_ORDER: readonly DotStatus[] = ['burn', 'poison', 'bleed'];
 const isDot = (t: DamageType): t is DotStatus => t === 'bleed' || t === 'burn' || t === 'poison';
@@ -53,9 +79,23 @@ export function getEffectiveSanityTier(c: Combatant): SanityTier {
   return c.sanity >= SANITY_LUCID ? 'lucid' : 'frayed';
 }
 
-/** Flat damage a hero adds to every damaging effect: +1 while Stalwart or Frenzied. */
+/** Is this hero suffering this Affliction? */
+export const hasAffliction = (c: Combatant, id: Combatant['affliction']) => c.resolveState === 'afflicted' && c.affliction === id;
+
+/** Flat damage a hero adds to every damaging effect: +1 while Stalwart or Wrathful. */
 export function resolveBonus(c: Combatant): number {
-  return c.isHero && c.resolveState !== 'none' ? 1 : 0;
+  return c.isHero && (c.resolveState === 'virtuous' || hasAffliction(c, 'wrathful')) ? 1 : 0;
+}
+
+/** Extra damage a hero takes from each enemy hit: +1 while Reckless. */
+export function afflictionHitPenalty(c: Combatant): number {
+  return c.isHero && hasAffliction(c, 'reckless') ? 1 : 0;
+}
+
+/** Clears a hero's Affliction (or Virtue) so they can be tested again. */
+export function calm(c: Combatant) {
+  c.resolveState = 'none';
+  c.affliction = undefined;
 }
 
 /** Damage a combatant's effect deals before the target's Block and Armor. */
@@ -109,7 +149,11 @@ export class CombatEngine {
   torchlight = TORCH_START;
   shrineChoiceMade = false;
   shrineResultText: string | null = null;
-  activeRelic: Relic | null = null;
+  /** Relics held this run, in the order they were claimed. */
+  relics: Relic[] = [];
+  /** The three spoils on offer at a reward stop. */
+  rewardOffers: RewardId[] = [];
+  rewardResultText: string | null = null;
 
   heroes: Combatant[] = [];
   enemies: Combatant[] = [];
@@ -130,6 +174,7 @@ export class CombatEngine {
   latestAnimationEvent: BattleAnimationEvent | null = null;
   stats: RunStats = {
     totalRounds: 1,
+    battlesWon: 0,
     totalDamageDealt: 0,
     resolveChecks: 0,
     virtues: 0,
@@ -162,6 +207,15 @@ export class CombatEngine {
   private async wait(ms: number, gen: number): Promise<boolean> {
     await this.delay(ms);
     return gen === this.runGeneration;
+  }
+
+  hasRelic(id: string): boolean {
+    return this.relics.some((r) => r.id === id);
+  }
+
+  /** The stop the run is on. */
+  get currentStop(): RunStop {
+    return RUN_PATH[this.currentNodeIndex - 1];
   }
 
   get allUnits(): Combatant[] {
@@ -300,13 +354,17 @@ export class CombatEngine {
   }
 
   private resetBattleCooldowns() {
-    const relicReduction = this.activeRelic ? 1 : 0;
+    const crown = this.hasRelic('crown_gilded_thorns');
+    const relicReduction = crown ? 1 : 0;
+    const openingBlock = this.hasRelic('bulwark_charm') ? BULWARK_BLOCK : 0;
+    const reveal = this.hasRelic('oracle_lens');
     for (const h of this.heroes) {
       const skill = h.abilities.find((a) => a.kind === 'skill');
       const ult = h.abilities.find((a) => a.kind === 'ultimate');
       h.riposte = false;
       // Statuses never carry between battles. The Crown of Gilded Thorns grants 1 Forge.
-      h.status = { ...emptyStatus(), forge: this.activeRelic ? 1 : 0 };
+      h.status = { ...emptyStatus(), forge: crown ? 1 : 0 };
+      h.shield = h.currentHP > 0 ? openingBlock : 0;
       h.skillCooldown = skill?.initialCooldown ?? 0;
       const initCd = ult?.initialCooldown ?? 2;
       // Never usable immediately on turn 1 (minimum initial cooldown of 1 even with relic)
@@ -317,6 +375,7 @@ export class CombatEngine {
       const ult = e.abilities.find((a) => a.kind === 'ultimate');
       e.skillCooldown = skill?.initialCooldown ?? 0;
       e.ultimateCooldown = Math.max(1, ult?.initialCooldown ?? 2);
+      e.intentRevealed = reveal;
       this.rollNextIntent(e);
     }
   }
@@ -325,12 +384,15 @@ export class CombatEngine {
     this.runGeneration += 1;
     this.heroes = makeStartingParty();
     this.torchlight = TORCH_START;
-    this.activeRelic = null;
+    this.relics = [];
     this.shrineChoiceMade = false;
     this.shrineResultText = null;
+    this.rewardOffers = [];
+    this.rewardResultText = null;
     this.latestAnimationEvent = null;
     this.stats = {
       totalRounds: 1,
+      battlesWon: 0,
       totalDamageDealt: 0,
         resolveChecks: 0,
       virtues: 0,
@@ -350,29 +412,87 @@ export class CombatEngine {
     this.activeActionTargetIds = [];
     this.isBusy = false;
 
-    if (node === 1) {
-      this.enemies = makeNode1Enemies().slice(0, MAX_ENEMIES);
+    const stop = this.currentStop;
+    if (stop.kind === 'battle' || stop.kind === 'boss') {
+      this.enemies = (stop.kind === 'boss' ? makeBossEncounter() : makeEncounter(stop.encounter)).slice(0, MAX_ENEMIES);
       this.roundNumber = 1;
       this.resetBattleCooldowns();
-      this.screen = 'battle';
-      this.rebuildTurnQueue();
-      void this.advanceToNextTurn(this.runGeneration);
-    } else if (node === 2) {
-      this.shrineChoiceMade = false;
-      this.shrineResultText = null;
-      this.screen = 'shrine';
-      this.emit();
-    } else if (node === 3) {
-      this.enemies = makeBossEncounter().slice(0, MAX_ENEMIES);
-      this.roundNumber = 1;
-      this.resetBattleCooldowns();
-      for (const h of this.heroes) {
-        if (h.currentHP > 0) h.shield = BOSS_OPENING_BLOCK;
+      if (stop.kind === 'boss') {
+        for (const h of this.heroes) {
+          if (h.currentHP > 0) h.shield = Math.max(h.shield, BOSS_OPENING_BLOCK);
+        }
       }
       this.screen = 'battle';
       this.rebuildTurnQueue();
       void this.advanceToNextTurn(this.runGeneration);
+    } else if (stop.kind === 'shrine') {
+      this.shrineChoiceMade = false;
+      this.shrineResultText = null;
+      this.screen = 'shrine';
+      this.emit();
+    } else {
+      this.rewardOffers = this.drawRewardOffers();
+      this.rewardResultText = null;
+      this.screen = 'reward';
+      this.emit();
     }
+  }
+
+  /** Three spoils, never a relic already held. Uses the combat stream so seeds replay. */
+  private drawRewardOffers(): RewardId[] {
+    const pool = REWARDS.filter((r) => !r.relic || !this.hasRelic(r.relic.id)).map((r) => r.id);
+    const picks: RewardId[] = [];
+    while (picks.length < 3 && pool.length > 0) {
+      picks.push(pool.splice(Math.floor(this.rng() * pool.length), 1)[0]);
+    }
+    return picks;
+  }
+
+  chooseReward(id: RewardId) {
+    if (this.screen !== 'reward' || this.rewardResultText !== null || !this.rewardOffers.includes(id)) return;
+    const def = rewardById(id);
+    const living = this.heroes.filter((h) => h.currentHP > 0);
+    switch (id) {
+      case 'whetstone':
+        for (const h of this.heroes) {
+          const basic = h.abilities.find((a) => a.kind === 'basic');
+          const dmg = basic?.effects.find((e) => e.type === 'damage');
+          if (!basic || !dmg || dmg.type !== 'damage') continue;
+          dmg.amount += 1;
+          basic.description = basic.description.replace(/Deal \d+/, `Deal ${dmg.amount}`);
+        }
+        break;
+      case 'salts':
+        for (const h of living) {
+          h.sanity = Math.min(SANITY_MAX, h.sanity + 4);
+          if (h.resolveState === 'afflicted') calm(h);
+        }
+        break;
+      case 'dressing':
+        for (const h of this.heroes) {
+          if (h.currentHP <= 0) {
+            h.currentHP = Math.min(h.maxHP, 5);
+            calm(h);
+            h.sanity = Math.max(4, h.sanity);
+          } else {
+            h.currentHP = Math.min(h.maxHP, h.currentHP + 5);
+          }
+        }
+        break;
+      case 'oil':
+        this.torchlight = Math.min(TORCH_MAX, this.torchlight + 4);
+        break;
+      default:
+        break;
+    }
+    if (def.relic) this.relics.push(def.relic);
+    this.rewardResultText = def.relic ? `${def.title} is yours for the rest of the run.` : `${def.title} taken.`;
+    this.emit();
+  }
+
+  continueFromReward() {
+    if (this.screen !== 'reward') return;
+    this.startNode(this.currentNodeIndex + 1);
   }
 
   chooseShrine(choice: 'brazier' | 'rations' | 'reliquary') {
@@ -381,13 +501,12 @@ export class CombatEngine {
       this.torchlight = Math.min(TORCH_MAX, this.torchlight + 4);
       for (const h of this.heroes) {
         if (h.currentHP > 0) {
+          h.currentHP = Math.min(h.maxHP, h.currentHP + BRAZIER_HEAL);
           h.sanity = Math.min(SANITY_MAX, h.sanity + 3);
-          if (h.resolveState === 'afflicted' && h.sanity >= 5) {
-            h.resolveState = 'none';
-          }
+          if (h.resolveState === 'afflicted' && h.sanity >= 5) calm(h);
         }
       }
-      this.shrineResultText = 'The brazier flares warm against the dark. Torchlight and Sanity restored.';
+      this.shrineResultText = 'The brazier flares warm against the dark. Torchlight, Sanity and Health restored.';
       this.shrineChoiceMade = true;
     } else if (choice === 'rations') {
       let revived = false;
@@ -395,7 +514,7 @@ export class CombatEngine {
         if (h.currentHP <= 0) {
           h.currentHP = Math.round(h.maxHP * 0.45);
           h.sanity = Math.max(4, h.sanity);
-          h.resolveState = 'none';
+          calm(h);
           revived = true;
         } else {
           h.currentHP = Math.min(h.maxHP, h.currentHP + Math.round(h.maxHP * 0.4));
@@ -411,11 +530,11 @@ export class CombatEngine {
           h.sanity = Math.max(1, h.sanity - 2);
         }
       }
-      this.activeRelic = {
+      this.relics.push({
         id: 'crown_gilded_thorns',
         name: 'Crown of Gilded Thorns',
         description: 'Every hero starts each battle with 1 Forge. Ultimates are ready a turn sooner.'
-      };
+      });
       this.shrineResultText = 'Whispers claw at your minds, yet the Crown of Gilded Thorns answers your call.';
       this.shrineChoiceMade = true;
     }
@@ -423,7 +542,8 @@ export class CombatEngine {
   }
 
   continueFromShrine() {
-    this.startNode(3);
+    if (this.screen !== 'shrine') return;
+    this.startNode(this.currentNodeIndex + 1);
   }
 
   selectAbility(kind: AbilityKind, confirmIfAlreadySelected = true) {
@@ -556,13 +676,15 @@ export class CombatEngine {
         };
       } else {
         this.stats.afflictions += 1;
+        const affliction = AFFLICTIONS[Math.floor(this.rng() * AFFLICTIONS.length)];
         rh.resolveState = 'afflicted';
+        rh.affliction = affliction.id;
         this.activeResolveEvent = {
           heroName: rh.name,
           portraitPath: rh.portraitPath,
           isVirtuous: false,
-          title: 'FRENZIED',
-          subtitle: 'Mind fractures — heightened fury, unnerving allies each turn.'
+          title: affliction.name.toUpperCase(),
+          subtitle: affliction.subtitle
         };
       }
       this.emit();
@@ -581,8 +703,9 @@ export class CombatEngine {
       this.emit();
       if (!(await this.wait(1000, gen))) return;
       this.isBusy = false;
-      if (this.currentNodeIndex === 1) {
-        this.startNode(2);
+      this.stats.battlesWon += 1;
+      if (this.currentNodeIndex < BOSS_NODE) {
+        this.startNode(this.currentNodeIndex + 1);
       } else {
         this.screen = 'victory';
         this.emit();
@@ -623,9 +746,15 @@ export class CombatEngine {
     // Skill & Ultimate cooldowns tick on every turn after round 1, including skipped ones.
     if (this.roundNumber > 1) {
       if (unit.skillCooldown > 0) unit.skillCooldown -= 1;
-      if (unit.ultimateCooldown > 0) unit.ultimateCooldown -= 1;
+      // A Despairing hero's Ultimate stops charging.
+      if (unit.ultimateCooldown > 0 && !hasAffliction(unit, 'despairing')) unit.ultimateCooldown -= 1;
     }
     const upkeep = this.turnStartUpkeep(unit);
+    // A Terrified hero cowers through some turns. Rolled only for a hero who could act.
+    if (upkeep.acts && hasAffliction(unit, 'terrified') && this.rng() < COWER_CHANCE) {
+      upkeep.acts = false;
+      upkeep.ctx.floats.push({ targetId: unit.id, text: 'Cowers', colorHex: pixi('floatHurt'), isLarge: false });
+    }
     if (upkeep.ctx.floats.length > 0 && !(await this.playReaction(upkeep.ctx, unit.id, [unit.id], 'dreadMist', gen))) return;
     if (!upkeep.acts) {
       await this.advanceToNextTurn(gen);
@@ -635,7 +764,7 @@ export class CombatEngine {
     if (unit.isHero) {
       const hero = unit;
       const pendingResolves: Combatant[] = [];
-      if (hero.resolveState === 'afflicted') {
+      if (hasAffliction(hero, 'wrathful')) {
         for (const ally of this.heroes) {
           if (ally.id !== hero.id && ally.currentHP > 0) {
             const prev = ally.sanity;
@@ -727,8 +856,15 @@ export class CombatEngine {
     if (ability.kind === 'skill' && hero.skillCooldown > 0) return;
     if (ability.kind === 'ultimate' && hero.ultimateCooldown > 0) return;
 
-    const targetIds = [...this.highlightedTargetIds];
+    let targetIds = [...this.highlightedTargetIds];
     if (targetIds.length === 0) return;
+    let primary = this.primaryTargetEnemyId;
+    // A Reckless hero's single-target attack lands on a random enemy.
+    if (ability.targetScope === 'singleEnemy' && hasAffliction(hero, 'reckless')) {
+      const alive = this.enemies.filter((e) => e.currentHP > 0);
+      primary = alive[Math.floor(this.rng() * alive.length)].id;
+      targetIds = [primary];
+    }
 
     const gen = this.runGeneration;
     this.isBusy = true;
@@ -758,7 +894,7 @@ export class CombatEngine {
     }
 
     const ctx = this.liveResolution();
-    this.applyAbility(ctx, hero, ability, targetIds, this.primaryTargetEnemyId);
+    this.applyAbility(ctx, hero, ability, targetIds, primary);
     const event = this.commit(ctx, {
       actorId: hero.id,
       targetIds,
@@ -838,6 +974,8 @@ export class CombatEngine {
       if (target.isBoss && !target.bossPhaseTwo && target.currentHP > 0 && target.currentHP / target.maxHP <= 0.52) {
         target.bossPhaseTwo = true;
         target.ultimateCooldown = 0;
+        // Unbound: the Seraph hardens and passes Judgment more often (see executeEnemyTurn).
+        target.status.armor += BOSS_PHASE_ARMOR;
         target.nextIntent = { type: 'seraphJudgment', damage: 2, sanityDrain: 2, kind: 'ultimate' };
         ctx.torchlight = Math.max(TORCH_MIN, ctx.torchlight - 2);
         ctx.bossPhaseShift = true;
@@ -856,8 +994,13 @@ export class CombatEngine {
   /** Resolves a hero ability against `ctx`, the live battle or a preview copy. Uses no randomness. */
   private applyAbility(ctx: Resolution, hero: Combatant, ability: Ability, targetIds: string[], primary: string | null) {
     const enemyTargets = () => targetIds.map((id) => ctx.enemies.find((e) => e.id === id && e.currentHP > 0)).filter((e) => e !== undefined);
-    const allyTargets = () => targetIds.map((id) => ctx.heroes.find((h) => h.id === id && h.currentHP > 0)).filter((h) => h !== undefined);
-    const living = () => ctx.heroes.filter((h) => h.currentHP > 0);
+    // A Paranoid hero accepts nothing from another hero.
+    const accepts = (h: Combatant) => h.id === hero.id || !hasAffliction(h, 'paranoid');
+    const allyTargets = () =>
+      targetIds.map((id) => ctx.heroes.find((h) => h.id === id && h.currentHP > 0)).filter((h) => h !== undefined).filter(accepts);
+    const living = () => ctx.heroes.filter((h) => h.currentHP > 0).filter(accepts);
+    const recipients = (target: EffectTarget | undefined) =>
+      target === 'self' ? [hero] : target === 'side' ? living() : allyTargets();
 
     for (const eff of ability.effects) {
       switch (eff.type) {
@@ -889,13 +1032,13 @@ export class CombatEngine {
           hero.riposte = true;
           break;
         case 'shield':
-          for (const ally of eff.target === 'self' ? [hero] : allyTargets()) ally.shield += eff.amount;
+          for (const ally of recipients(eff.target)) ally.shield += eff.amount;
           break;
         case 'armor':
-          for (const ally of eff.target === 'self' ? [hero] : allyTargets()) ally.status.armor += eff.amount;
+          for (const ally of recipients(eff.target)) ally.status.armor += eff.amount;
           break;
         case 'thorns':
-          for (const ally of eff.target === 'self' ? [hero] : allyTargets()) ally.status.thorns += eff.amount;
+          for (const ally of recipients(eff.target)) ally.status.thorns += eff.amount;
           break;
         case 'hpCost': {
           const cost = hpCostOf(hero, eff.amount);
@@ -933,33 +1076,30 @@ export class CombatEngine {
     if (!(await this.wait(320, gen))) return;
 
     const intent = enemy.nextIntent;
-    const damage = intent.damage + (this.torchlight < TORCH_FAILING ? 1 : 0);
-    const baseDrain = intent.type === 'strike' ? 0 : intent.sanityDrain;
-    const drain = baseDrain > 0 && this.torchlight < TORCH_GUTTERING ? baseDrain + 1 : baseDrain;
-    const area = intent.type === 'aoeDread' || intent.type === 'seraphJudgment';
-    const vfx: VFXStyle = intent.type === 'strike' ? 'shadowClaw' : intent.type === 'seraphJudgment' ? 'seraphJudgement' : 'dreadMist';
-
-    let targets: Combatant[];
-    if (area) {
-      targets = aliveHeroes;
-    } else if (intent.type === 'strike') {
-      const bodyguard = aliveHeroes.find((h) => h.id === 'hero_bodyguard');
-      targets = [bodyguard && this.rng() < 0.55 ? bodyguard : aliveHeroes[Math.floor(this.rng() * aliveHeroes.length)]];
-    } else {
-      targets = [aliveHeroes[Math.floor(this.rng() * aliveHeroes.length)]];
-    }
+    const chosenKind: AbilityKind = intent.type === 'seraphJudgment' ? 'ultimate' : (intent.kind ?? 'basic');
+    const ability = enemy.abilities.find((a) => a.kind === chosenKind) ?? enemy.abilities[0];
+    const dmgEff = ability.effects.find((e) => e.type === 'damage');
+    const area = ability.targetScope === 'allEnemies';
+    const vfx: VFXStyle = ability.vfx;
+    const torchHit = this.torchlight < TORCH_FAILING ? 1 : 0;
+    const torchDrain = this.torchlight < TORCH_GUTTERING ? 1 : 0;
+    let targets: Combatant[] = area ? aliveHeroes : [this.pickEnemyTarget(enemy, aliveHeroes)];
 
     // Riposte intercepts the whole attack, whoever it was aimed at: no damage, no drain.
-    const parry = aliveHeroes.find((h) => h.riposte);
+    const parry = dmgEff ? aliveHeroes.find((h) => h.riposte) : undefined;
     const ctx = this.liveResolution();
     const pendingResolves: Combatant[] = [];
     const struck: Combatant[] = [];
-    if (parry) {
+    let counterDamage = 0;
+    if (parry && dmgEff?.type === 'damage') {
       targets = [parry];
+      counterDamage = dmgEff.amount + torchHit;
       ctx.floats.push({ targetId: parry.id, text: 'Parry', colorHex: pixi('floatHeal'), isLarge: false });
-    } else {
+    } else if (dmgEff?.type === 'damage') {
+      const drainBase = dmgEff.sanityDrain ?? 0;
+      const drain = drainBase > 0 ? drainBase + torchDrain : 0;
       for (const h of targets) {
-        this.hit(ctx, h, damage, 'physical');
+        this.hit(ctx, h, dmgEff.amount + torchHit + afflictionHitPenalty(h), dmgEff.damageType);
         struck.push(h);
         if (drain > 0 && h.currentHP > 0) {
           const prev = h.sanity;
@@ -968,17 +1108,25 @@ export class CombatEngine {
         }
       }
     }
+    // Effects that land on the enemy's own side or on the lantern.
+    const side = () => ctx.enemies.filter((e) => e.currentHP > 0);
+    for (const eff of ability.effects) {
+      const who = (t: EffectTarget | undefined) => (t === 'side' ? side() : [enemy]);
+      if (eff.type === 'shield') for (const e of who(eff.target)) e.shield += eff.amount;
+      else if (eff.type === 'armor') for (const e of who(eff.target)) e.status.armor += eff.amount;
+      else if (eff.type === 'thorns') for (const e of who(eff.target)) e.status.thorns += eff.amount;
+      else if (eff.type === 'torchlight') ctx.torchlight = clamp(ctx.torchlight + eff.delta, TORCH_MIN, TORCH_MAX);
+    }
     const targetIds = targets.map((h) => h.id);
 
     // Put the ability this intent cast on cooldown, then queue next turn's ability. The kind
     // comes from the intent itself: inferring it from cooldowns that ticked since the roll
     // would burn a freshly readied Ultimate without ever casting it.
-    const chosenKind: AbilityKind = intent.type === 'seraphJudgment' ? 'ultimate' : (intent.kind ?? 'basic');
-    const chosenAb = enemy.abilities.find((a) => a.kind === chosenKind);
     if (chosenKind === 'ultimate') {
-      enemy.ultimateCooldown = chosenAb?.cooldownTurns ?? 4;
+      // Unbound, the Seraph passes Judgment a turn sooner.
+      enemy.ultimateCooldown = (ability.cooldownTurns ?? 4) - (enemy.isBoss && enemy.bossPhaseTwo ? 1 : 0);
     } else if (chosenKind === 'skill') {
-      enemy.skillCooldown = chosenAb?.cooldownTurns ?? 2;
+      enemy.skillCooldown = ability.cooldownTurns ?? 2;
     }
 
     this.rollNextIntent(enemy);
@@ -1000,7 +1148,7 @@ export class CombatEngine {
       // The parried blow returns as Bleed damage of the same size.
       parry.riposte = false;
       const counter = this.liveResolution();
-      this.hit(counter, enemy, damage, 'bleed');
+      this.hit(counter, enemy, counterDamage, 'bleed');
       const basic = parry.abilities.find((a) => a.kind === 'basic');
       this.activeActionActorId = parry.id;
       this.activeActionTargetIds = [enemy.id];
@@ -1043,15 +1191,33 @@ export class CombatEngine {
     await this.advanceToNextTurn(gen);
   }
 
+  /** One hero for a single-target enemy ability, by the enemy's targeting habit. */
+  private pickEnemyTarget(enemy: Combatant, alive: Combatant[]): Combatant {
+    const random = () => alive[Math.floor(this.rng() * alive.length)];
+    switch (enemy.targeting ?? 'guarded') {
+      case 'weakest':
+        return alive.reduce((a, b) => (b.currentHP < a.currentHP ? b : a));
+      case 'frayed': {
+        const steady = alive.filter((h) => h.sanity > 0 && h.resolveState === 'none');
+        return steady.length ? steady.reduce((a, b) => (b.sanity < a.sanity ? b : a)) : random();
+      }
+      default: {
+        const bodyguard = alive.find((h) => h.id === 'hero_bodyguard');
+        return bodyguard && this.rng() < 0.55 ? bodyguard : random();
+      }
+    }
+  }
+
   private rollNextIntent(enemy: Combatant) {
     // Enemies play by the same Basic / Skill / Ultimate cooldown rules as heroes.
     const ult = enemy.abilities.find((a) => a.kind === 'ultimate');
     const skill = enemy.abilities.find((a) => a.kind === 'skill');
     const basic = enemy.abilities.find((a) => a.kind === 'basic');
+    // A ready Ultimate always fires. A ready Skill usually does, so a hidden intent stays uncertain.
     const chosen =
       ult && enemy.ultimateCooldown === 0
         ? ult
-        : skill && enemy.skillCooldown === 0
+        : skill && enemy.skillCooldown === 0 && (!basic || this.rng() < ENEMY_SKILL_CHANCE)
           ? skill
           : basic ?? skill ?? ult;
 

@@ -3,7 +3,7 @@ import { expect, open, test, unitPoint, waitForPlayerTurn } from './fixtures';
 test('the Duelist idle loops with a matching cast texture, hit mask and planted feet', async ({ page }) => {
   await open(page, '?battle=1&seed=2');
   const result = await page.evaluate(async () => {
-    const actor = window.__VEIL_STAGE__.actor('hero_duelist')!;
+    const actor = window.__OPAL_STAGE__.actor('hero_duelist')!;
     const frames = new Set();
     const masks = new Set();
     const anchors = new Set();
@@ -39,7 +39,7 @@ test('the Duelist idle loops with a matching cast texture, hit mask and planted 
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_bodyguard');
   expect(await page.evaluate(() => {
-    const actor = window.__VEIL_STAGE__.actor('hero_duelist')!;
+    const actor = window.__OPAL_STAGE__.actor('hero_duelist')!;
     const info = actor.inspectMotion();
     return actor.sprite.texture === info.castTexture && info.frame >= 0;
   })).toBe(true);
@@ -55,21 +55,21 @@ test('Riposte holds a wide stance, then returns through Lunge with bounded decod
   await expect(bar).toHaveCSS('height', '0px');
   await waitForPlayerTurn(page, 'hero_crimson');
   await page.waitForFunction(() => {
-    const info = window.__VEIL_STAGE__.actor('hero_duelist')!.inspectMotion();
+    const info = window.__OPAL_STAGE__.actor('hero_duelist')!.inspectMotion();
     return info.motion === 'riposte' && info.frame === 47;
   });
   await page.keyboard.press('Enter');
   const result = await page.evaluate(async () => {
-    const a = window.__VEIL_STAGE__.actor('hero_duelist')!;
+    const a = window.__OPAL_STAGE__.actor('hero_duelist')!;
     const oldTexture = a.sprite.texture;
     let attack = false;
     let enemyBars = false;
     let heroBars = false;
     let counterBars = false;
     let peak = 0;
-    while (window.__VEIL_ENGINE__.activeUnitId !== 'hero_bodyguard') {
+    while (window.__OPAL_ENGINE__.activeUnitId !== 'hero_bodyguard') {
       await new Promise(requestAnimationFrame);
-      const id = window.__VEIL_ENGINE__.activeActionActorId;
+      const id = window.__OPAL_ENGINE__.activeActionActorId;
       const bars = document.querySelector('.lb.b')!.getBoundingClientRect().height > 0;
       if (id?.startsWith('enemy_') && bars) enemyBars = true;
       if (id === 'hero_crimson' && bars) heroBars = true;
@@ -89,14 +89,14 @@ test('Riposte holds a wide stance, then returns through Lunge with bounded decod
   // The engine hands over on a fixed timer, but the Lunge clock starts only once
   // its first strip decodes, so a busy machine can finish the follow-through
   // a few frames into the next turn.
-  await page.waitForFunction(() => window.__VEIL_STAGE__.actor('hero_duelist')!.inspectMotion().motion === 'idle', null, { timeout: 1000 });
+  await page.waitForFunction(() => window.__OPAL_STAGE__.actor('hero_duelist')!.inspectMotion().motion === 'idle', null, { timeout: 1000 });
   await expect(bar).toHaveCSS('height', '0px');
 });
 
 test('consecutive enemies keep the cinematic bars until the next hero', async ({ page }) => {
   await open(page, '?battle=1&seed=8');
   const heights = await page.evaluate(async () => {
-    const e = window.__VEIL_ENGINE__;
+    const e = window.__OPAL_ENGINE__;
     const [first, second] = e.enemies;
     e.turnQueue = [first.id, second.id, e.heroes[1].id];
     const bar = document.querySelector('.lb.b')!;

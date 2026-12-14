@@ -11,7 +11,37 @@ This document records deliberate gameplay and UX design decisions for Opal's com
 ## 1. Enemy Intents Are Hidden by Default
 - **Intentional design:** Enemy upcoming actions ("intents") are **never shown by default**—neither above enemies on the battle stage nor inside the Profile modal.
 - **Rationale:** In Opal's dark-fantasy world, the party should not have omniscient knowledge of what an enemy is about to do.
-- **Reveal exception:** Enemy intents should only become visible when explicitly revealed by a friendly ability, relic, or status effect (`combatant.intentRevealed === true`).
+- **Reveal exception:** Enemy intents should only become visible when explicitly revealed by a friendly ability, relic, or status effect (`combatant.intentRevealed === true`). The Oracle Lens spoil reveals every enemy for the rest of the run. A revealed intent shows above the enemy's health bar as an eye with the damage it will deal, and the Profile names the ability.
+- **Intent stays uncertain:** A ready Ultimate always fires, but a ready Skill fires only 7 times in 10, so reading cooldowns in the Profile narrows an enemy's next move without settling it.
+
+## 1a. Enemy habits
+
+Each enemy has one habit that asks something different of the party. Name it in a line of the ability text, such as `Hunts the most wounded hero.`
+
+| Enemy | Habit | Answer |
+| --- | --- | --- |
+| Gloom Stalker | Single-target attacks hunt the hero with the least Health; Pounce Bleeds. | Keep Health even, or kill it first. |
+| Hollow Acolyte | Preys on the hero with the least Sanity; Chant gives every enemy 2 Block. | Focus it before Chant stacks Block. |
+| Censer Wraith | Fumes Burn every hero; Toll dims Torchlight. | Race it, or spend on the lantern. |
+| Weeping Seraph | Unbound at 52% Health: gains 3 Armor and passes Judgment a turn sooner. | Save Bleed and Stun for phase two. |
+
+## 1b. Resolve and Afflictions
+
+At 0 Sanity a hero faces a Resolve check. On a pass (3 in 10) they turn Stalwart: Sanity resets to 5, they deal 1 more damage, and the lantern brightens by 2. On a fail they roll one Affliction. Each is a single flaw whose rule matches its name:
+
+| Affliction | Effect |
+| --- | --- |
+| Terrified | Cowers through 1 turn in 3. |
+| Wrathful | Deals 1 more damage and drains every other hero 1 Sanity each turn. |
+| Despairing | Their Ultimate stops charging. |
+| Paranoid | Refuses Health, Block, Armor, Thorns and Sanity from other heroes. |
+| Reckless | Single-target attacks strike a random enemy; takes 1 more damage from enemy hits. |
+
+Afflictions last until the Brazier restores Sanity to 5 or more, Smelling Salts or a revival clears them. Add new Afflictions in `web/src/afflictions.ts` and enforce them in `engine.ts`.
+
+## 1c. The run
+
+The run follows one fixed path of seven stops (`RUN_PATH` in `engine.ts`): a battle, spoils, a battle, the Shrine, a battle, spoils and the boss. Health, Sanity and Torchlight carry from stop to stop. Spoils offer three of the six rewards in `rewards.ts`, never a relic already held. Every offer states its numbers in keyword wording. The event screens show the path as a row of marks beside the party.
 
 ## 2. HUD Information Architecture
 Give each player question one home on screen. Limit persistent controls to the turn ribbon with its Torchlight bar, the player-turn action bar and the top-right Battle Menu and Sound buttons.
@@ -24,7 +54,7 @@ Give each player question one home on screen. Limit persistent controls to the t
 | What will it do, and to whom? | **The world**: pulsing bar chunks directly on target health bars show predicted damage, healing, self-cost, and Block (with a skull icon only on lethal); the stage lights and brings targets forward at full foreground scale. | On the player's turn |
 | Commit | Click/tap the selected (raised, single bright-bordered) medallion again, click the highlighted target again, or press Enter/Space (or `1`–`3` again). | On the player's turn |
 | What state is everyone in? | **Contextual health bars** (wider, never enlarged on hover): shown only when previewing an effect, animating damage/healing/Block, or persistently when injured (<50% HP). Active status icons sit **above** the health bar. | Contextually in battle |
-| Combatant details & battle menu | Hovering an ability medallion reveals its instant multi-line tooltip; **tapping a hero** (when not targeting allies), **clicking any turn portrait**, or **holding/right-clicking an enemy** opens the **centered Profile modal** directly (no intermediate hold tooltip); top-right icons open the lightweight **Battle Menu** (`Esc`) or toggle **Sound** (`M`). | On demand |
+| Combatant details & battle menu | Hovering an ability medallion, or selecting it with keys `1`–`3`, reveals its instant multi-line tooltip; **tapping a hero** (when not targeting allies), **clicking any turn portrait**, or **holding/right-clicking an enemy** opens the **centered Profile modal** directly (no intermediate hold tooltip); top-right icons open the lightweight **Battle Menu** (`Esc`) or toggle **Sound** (`M`). | On demand |
 
 - **Space is earned:** The battle owns the full screen. No boxes-in-boxes, no SaaS headers/footers, no redundant text labels or keycap pills on persistent controls.
 - **Artwork keeps its native aspect ratio everywhere.** Ability cards are framed cleanly at 3:4 with nothing overlaid on the art; sprites, portraits, backdrops, and cut-ins are never stretched.
@@ -48,7 +78,7 @@ Give each player question one home on screen. Limit persistent controls to the t
 
 ### Small numbers
 
-Every number starts low so a player can do the arithmetic at a glance. Ability amounts stay between 1 and 4. Normal combatants have about 10 to 16 Health, and the boss 40. Sanity and Torchlight run from 0 or 1 to 10. Hero damage is flat, with no variance and no Attack stat: an ability deals its number, plus Forge for Physical and Stun, plus 1 while Stalwart or Frenzied. Express new bonuses as flat additions or keyword stacks rather than percentages, which round away at this scale. Shrine Health restoration and the boss's phase threshold remain ratios because they apply to whole Health pools.
+Every number starts low so a player can do the arithmetic at a glance. Ability amounts stay between 1 and 4. Normal combatants have about 10 to 16 Health, and the boss 40. Sanity and Torchlight run from 0 or 1 to 10. Hero damage is flat, with no variance and no Attack stat: an ability deals its number, plus Forge for Physical and Stun, plus 1 while Stalwart or Wrathful. Express new bonuses as flat additions or keyword stacks rather than percentages, which round away at this scale. Shrine Health restoration and the boss's phase threshold remain ratios because they apply to whole Health pools.
 
 ## 3. Style System & Readability Standards
 Follow the existing Reliquary interface design. All HUD elements share tokens (colors in `web/src/palette.ts`, mirrored as CSS variables in `web/src/styles.css`; see [Palette](Palette.md); icon sizes in `web/src/ui/dom.ts`) to keep legibility and craft consistent:

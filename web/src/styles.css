@@ -1,5 +1,5 @@
 /* =====================================================================
-   VEIL OF EMBERS — DESIGN & STYLE SYSTEM
+   OPAL — DESIGN & STYLE SYSTEM
    - Minimum font size: 18px (--fs-xs) everywhere across the UI.
    - Rounded corners everywhere: --r-sm (10px), --r-md (14px), --r-lg (18px),
      --r-pill (9999px). Zero sharp corners.
@@ -1425,6 +1425,47 @@ button:focus-visible {
   font-style: italic;
   color: var(--text-2);
   text-shadow: 0 1px 8px #000;
+}
+
+.shrine-cap .detail {
+  margin: 8px auto 0;
+  font-size: var(--fs-md);
+  line-height: 1.4;
+  color: var(--text-2);
+  text-shadow: 0 1px 8px #000;
+}
+
+/* The run's path: passed stops filled, the current one ringed, the boss larger. */
+.path-marks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 16px;
+  border-left: 1px solid var(--hairline);
+}
+
+.path-marks i {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-pill);
+  border: 1.5px solid var(--gold-dim);
+  background: var(--ink-well);
+}
+
+.path-marks i.boss {
+  width: 14px;
+  height: 14px;
+}
+
+.path-marks i.done {
+  background: var(--gold-mid);
+  border-color: var(--gold-mid);
+}
+
+.path-marks i.here {
+  border-color: var(--gold-bright);
+  background: var(--flame);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--flame) 55%, transparent);
 }
 
 .shrine-emblems {

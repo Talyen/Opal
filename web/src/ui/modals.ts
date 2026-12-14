@@ -107,7 +107,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
       return;
     }
     closeProfile();
-    const r = engine.activeRelic;
+    const relics = engine.relics;
     menuWrap = el('div', 'backdrop');
     menuWrap.setAttribute('role', 'dialog');
     menuWrap.setAttribute('aria-modal', 'true');
@@ -118,7 +118,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
         <h3>Menu</h3>
         <button type="button" class="close-btn" aria-label="Close Menu">${iconSvg('x', { size: ICON_SM })}</button>
       </div>
-      ${r ? `<div class="menu-relic"><b>${r.name}</b><p>${r.description}</p></div>` : ''}
+      ${relics.map((r) => `<div class="menu-relic"><b>${r.name}</b><p>${r.description}</p></div>`).join('')}
       <div class="menu-actions">
         <button type="button" class="btn" id="m-resume">Resume</button>
         <button type="button" class="btn" id="m-sound">${sound.muted ? 'Sound Off' : 'Sound On'}</button>

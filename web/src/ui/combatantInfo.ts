@@ -1,9 +1,10 @@
 // What the HUD says about a combatant: active statuses, revealed intent, cooldowns.
+import { afflictionById } from '../afflictions';
 import { type CombatEngine, getEffectiveSanityTier, TORCH_FAILING, TORCH_GUTTERING } from '../engine';
 import { iconSvg, type IconName } from '../icons';
 import { KEYWORDS } from '../keywords';
 import type { Ability, AbilityKind, Combatant } from '../types';
-import { ICON_SM } from './dom';
+import { formatLines, ICON_SM } from './dom';
 import { PALETTE } from '../palette';
 
 /** `count` is a stack size or remaining turns, shown as a small number beside the icon. */
@@ -35,29 +36,47 @@ export function statuses(u: Combatant): Status[] {
   }
   if (u.isHero) {
     const tier = getEffectiveSanityTier(u);
-    if (tier === 'afflicted') out.push({ icon: 'skull', color: PALETTE.foeBright, name: 'Frenzied', desc: 'Deals 1 more damage. Unnerves allies each turn.' });
+    if (tier === 'afflicted' && u.affliction) {
+      const a = afflictionById(u.affliction);
+      out.push({ icon: 'skull', color: PALETTE.foeBright, name: a.name, desc: a.desc });
+    }
     else if (tier === 'virtuous') out.push({ icon: 'crown', color: PALETTE.goldLight, name: 'Stalwart', desc: 'Resolve holds. Deals 1 more damage.' });
     else if (tier === 'frayed') out.push({ icon: 'brain', color: KEYWORDS.sanity.color, name: 'Frayed', desc: 'Nerves strained. One more blow may break them.' });
   }
-  if (u.isBoss && u.bossPhaseTwo) out.push({ icon: 'zap', color: PALETTE.boss, name: 'Unbound', desc: 'Sanctum wrath awakened.' });
+  const intent = revealedIntent(u);
+  if (intent) out.push(intent);
+  if (u.isBoss && u.bossPhaseTwo) out.push({ icon: 'zap', color: PALETTE.boss, name: 'Unbound', desc: 'Passes Judgment a turn sooner.' });
   return out;
+}
+
+/** The ability a revealed enemy will use next. */
+export function intendedAbility(u: Combatant): Ability | null {
+  if (u.isHero || !u.intentRevealed) return null;
+  const kind: AbilityKind = u.nextIntent.type === 'seraphJudgment' ? 'ultimate' : (u.nextIntent.kind ?? 'basic');
+  return u.abilities.find((a) => a.kind === kind) ?? null;
+}
+
+/** A revealed intent shows on stage as an eye with the damage it will deal. */
+function revealedIntent(u: Combatant): Status | null {
+  const a = intendedAbility(u);
+  if (!a) return null;
+  const dmg = a.effects.find((e) => e.type === 'damage');
+  return {
+    icon: 'eye',
+    color: PALETTE.goldLight,
+    name: `Next: ${a.name}`,
+    desc: a.description,
+    count: dmg?.type === 'damage' ? dmg.amount : undefined
+  };
 }
 
 /** Enemy intent stays hidden unless `intentRevealed === true`. */
 export function intentLine(engine: CombatEngine, u: Combatant): string {
   if (u.isHero) return '';
-  if (!u.intentRevealed) return '<div class="st-row"><em>Intent hidden.</em></div>';
-  const i = u.nextIntent;
-  const dmg = i.damage + (engine.torchlight < TORCH_FAILING ? 1 : 0);
-  const what =
-    i.type === 'strike'
-      ? `Strikes one hero (${dmg})`
-      : i.type === 'dread'
-        ? `Strikes one hero (${dmg}) and erodes Sanity`
-        : i.type === 'aoeDread'
-          ? `Strikes every hero (${dmg}) and erodes Sanity`
-          : `Passes judgment on every hero (${dmg})`;
-  return `<div class="st-row">${iconSvg('eye', { size: ICON_SM, color: PALETTE.goldBase })}<div><b>${what}.</b></div></div>`;
+  const a = intendedAbility(u);
+  if (!a) return '<div class="st-row"><em>Intent hidden.</em></div>';
+  const torch = engine.torchlight < TORCH_FAILING ? '\nThe failing light adds 1 damage.' : '';
+  return `<div class="st-row">${iconSvg('eye', { size: ICON_SM, color: PALETTE.goldBase })}<div><b>${a.name}</b>${formatLines(a.description + torch)}</div></div>`;
 }
 
 export const torchCopy = (t: number) =>

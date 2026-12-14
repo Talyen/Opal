@@ -128,15 +128,15 @@ test('Escape opens the Battle Menu, and Restart Run starts over', async ({ page 
   await expect(page.locator('#m-restart')).toBeHidden();
 });
 
-test('clearing the first encounter leads to the Shrine', async ({ page }) => {
+test('clearing the first encounter leads to spoils', async ({ page }) => {
   await page.evaluate(() => {
-    for (const e of window.__VEIL_ENGINE__.enemies) e.currentHP = 1;
+    for (const e of window.__OPAL_ENGINE__.enemies) e.currentHP = 1;
   });
   // Duelist, Crimson's Tithe (all foes) finishes the rest.
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_crimson');
   await page.keyboard.press('2');
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => window.__VEIL_ENGINE__.screen === 'shrine');
-  await expect(page.locator('.screen.shrine')).toBeVisible();
+  await page.waitForFunction(() => window.__OPAL_ENGINE__.screen === 'reward');
+  await expect(page.locator('.screen.shrine .offer')).toHaveCount(3);
 });

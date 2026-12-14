@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
 """
-Write placeholder ability cards and Ultimate cut-in art into RawAssets/ until real art exists.
+Write placeholder ability cards (flat solid colours) and Ultimate cut-in art into RawAssets/ until real art exists.
 Run stage_web_assets.py afterwards to ship them. Existing files are skipped unless --force.
 """
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter
 from process_assets import find_raw, make_cutout
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_RAW = PROJECT_ROOT / "RawAssets"
-FONT = "/System/Library/Fonts/Supplemental/Georgia.ttf"
 
 # hero -> (accent RGB, {kind: ability name}); keep in step with web/src/content.ts.
 HEROES = {
@@ -20,14 +19,6 @@ HEROES = {
     "crimson": ((214, 40, 66), {"basic": "Siphon", "skill": "Tithe", "ult": "Communion"}),
     "bodyguard": ((110, 214, 208), {"basic": "Rebuke", "skill": "Interpose", "ult": "Aegis"}),
 }
-KIND_LABEL = {"basic": "I", "skill": "II", "ult": "III"}
-
-
-def font(size: int) -> ImageFont.ImageFont:
-    try:
-        return ImageFont.truetype(FONT, size)
-    except OSError:
-        return ImageFont.load_default()
 
 
 def glow(size: tuple[int, int], centre: tuple[float, float], radius: float, rgb: tuple[int, int, int]) -> Image.Image:
@@ -38,16 +29,14 @@ def glow(size: tuple[int, int], centre: tuple[float, float], radius: float, rgb:
     return layer.filter(ImageFilter.GaussianBlur(radius * 0.45))
 
 
-def make_card(accent: tuple[int, int, int], name: str, kind: str) -> Image.Image:
-    w, h = 720, 960
-    base = Image.new("RGB", (w, h), (16, 12, 22))
-    dim = tuple(int(c * 0.55) for c in accent)
-    base = Image.blend(base, glow((w, h), (w / 2, h * 0.42), 300, dim), 0.85)
-    d = ImageDraw.Draw(base)
-    d.text((w / 2, h * 0.40), KIND_LABEL[kind], font=font(260), fill=tuple(min(255, int(c * 0.9)) for c in accent), anchor="mm")
-    d.text((w / 2, h * 0.68), name, font=font(54), fill=(236, 226, 206), anchor="mm")
-    d.text((w / 2, h * 0.75), "placeholder", font=font(30), fill=(150, 140, 128), anchor="mm")
-    return base
+# Flat shades per kind so the three medallions read apart: Basic darkest, Ultimate brightest.
+KIND_SHADE = {"basic": 0.42, "skill": 0.62, "ult": 0.84}
+
+
+def make_card(accent: tuple[int, int, int], kind: str) -> Image.Image:
+    """A flat solid-colour placeholder in the hero's accent. No text or numerals, so nothing sits on the art."""
+    shade = KIND_SHADE[kind]
+    return Image.new("RGB", (720, 960), tuple(int(c * shade) for c in accent))
 
 
 def make_ult(hero_png: Path, backdrop: Path, accent: tuple[int, int, int]) -> Image.Image:
@@ -71,12 +60,12 @@ def main():
     raw: Path = args.raw_dir
 
     for hero, (accent, names) in HEROES.items():
-        for kind, name in names.items():
+        for kind in names:
             out = raw / f"card_{hero}_{kind}.jpg"
             if out.exists() and not args.force:
                 print(f"Keeping existing card: {out.name}")
                 continue
-            make_card(accent, name, kind).save(out, "JPEG", quality=92)
+            make_card(accent, kind).save(out, "JPEG", quality=92)
             print(f"Wrote placeholder card: {out.name}")
 
         out = raw / f"ult_{hero}.jpg"

@@ -140,12 +140,12 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   function syncTorchBar() {
     const t = engine.torchlight;
     const tc = torchCopy(t);
-    const r = engine.activeRelic;
+    const relics = engine.relics;
     torchFill.style.width = `${(t / TORCH_MAX) * 100}%`;
     torchWrap.classList.toggle('low', t >= TORCH_FAILING && t < TORCH_GUTTERING);
     torchWrap.classList.toggle('fail', t < TORCH_FAILING);
     torchTip.innerHTML = `<h4>Torchlight: ${tc.name}</h4><p>${tc.desc}</p>${
-      r ? `<div class="relic-note">${r.name}</div>` : ''
+      relics.map((r) => `<div class="relic-note">${r.name}</div>`).join('')
     }`;
   }
 

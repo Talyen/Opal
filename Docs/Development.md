@@ -1,6 +1,6 @@
 # Developing Opal
 
-The game in `web/` uses strict TypeScript, PixiJS 8, DOM/CSS and Vite. Its npm package is `veil-of-embers`. See [project instructions](../AGENTS.md) for verification and merge rules.
+The game in `web/` uses strict TypeScript, PixiJS 8, DOM/CSS and Vite. Its npm package is `opal`. See [project instructions](../AGENTS.md) for verification and merge rules.
 
 ## Local setup
 
@@ -21,14 +21,16 @@ Keep `web/node_modules/` and `web/dist/` out of Git. [CI](../.github/workflows/c
 
 Paths below are relative to [web/src](../web/src/). Follow the [combat design principles](CombatDesignPrinciples.md).
 
-- `types.ts` defines shared contracts. `content.ts` creates combatants and defines stats, abilities and art paths. Trace changed ability IDs through `engine.ts` and match descriptions to targeting, costs, cooldowns and resolved effects.
+- `types.ts` defines shared contracts. `content.ts` creates combatants and encounters and defines stats, abilities, enemy habits and art paths. `rewards.ts` and `afflictions.ts` hold the spoils and Afflictions. Trace changed ability IDs through `engine.ts` and match descriptions to targeting, costs, cooldowns and resolved effects.
 - `engine.ts` owns rules, turns and run state. Keep it independent of Pixi and the DOM. Publish changes through subscriptions. For delayed actions, follow the generation-checked `wait` pattern and return on cancellation so an old turn cannot mutate a restarted run.
 - `new CombatEngine({ rng, delay })` injects randomness and pacing. Use `this.rng()` for combat rolls, never `Math.random()`. The seeded generator lives in `rng.ts`. Scenery uses a separate stream in `main.ts`.
 - Add rule regressions in `engine.test.ts` with fake timers and controlled randomness. Start an async cast, advance timers, then await completion. Assert intermediate states when timing matters. `content.test.ts` covers roster rules, ability descriptions and referenced art paths.
 
 ### Balance changes
 
-Run `npm run sim -- --runs 500` **before and after** changing balance. Keep the seed, policy and event choices identical. Report win rates and round counts for the first battle and boss. The [CLI](../web/scripts/balance-sim.ts) runs whole games through `sim.ts`. It accepts `--seed <n>`, `--policy greedy|basic` and `--choice brazier|rations|reliquary`. Omit the choice to compare all three.
+Run `npm run sim -- --runs 500` **before and after** changing balance. Keep the seed, policy and event choices identical. Report win rates and round counts for the first battle and boss. The [CLI](../web/scripts/balance-sim.ts) runs whole games through `sim.ts`. It accepts `--seed <n>`, `--policy greedy|basic` and `--choice brazier|rations|reliquary` for the Shrine. Omit the choice to compare all three. At spoils the scripted player takes the first offer in `REWARD_PRIORITY` in `sim.ts`.
+
+Aim for a run that can be lost: the greedy policy should win roughly half the time or a little more with its best Shrine choice, and the Basic-only policy rarely.
 
 ## Screens and presentation
 
@@ -41,14 +43,14 @@ Run `npm run sim -- --runs 500` **before and after** changing balance. Keep the 
 | Profile, Battle Menu and combatant details | `ui/modals.ts`, `ui/combatantInfo.ts` |
 | Ultimate cut-in, resolve and phase banners | `ui/overlays.ts` |
 | Keyboard shortcuts, `holdable` and the input gate that prevents casts on release | `ui/keyboard.ts`, `ui/dom.ts` |
-| Title, between-battle offers and results | `ui/screens/title.ts`, `ui/screens/event.ts`, `ui/screens/result.ts`. The engine calls the Shrine screen `shrine`. |
+| Title, between-battle offers and results | `ui/screens/title.ts`, `ui/screens/event.ts`, `ui/screens/result.ts`. The engine calls the Shrine screen `shrine` and the spoils screen `reward`; both share the event screen. |
 | Interface styling and icons | `styles.css`, `icons.ts`, [palette](Palette.md) and [keyword colors](Keywords.md) |
 | Scene, actors, footing, idles and hit testing | `BattleStage.ts`, `CombatantActor.ts`, `grounding.ts`, `motion.ts`, `alphaMask.ts` |
 | Rendering effects and sound | `shaders.ts`, `vfxTextures.ts`, `audio.ts` |
 
 ## Browser checks
 
-Play the affected interaction and check the console and asset requests. Use `/` for the title, `/?battle=1` for the first encounter, `/?shrine=1` for an injured party or `/?boss=1` for the boss. Append `&seed=42` to a battle URL to replay damage variance and targeting.
+Play the affected interaction and check the console and asset requests. Use `/` for the title, `/?battle=1` for the first encounter, `/?spoils=1` for the first spoils, `/?shrine=1` for an injured party or `/?boss=1` for the boss. Append `&seed=42` to a battle URL to replay damage variance and targeting. Keep the page visible while checking: a hidden page pauses animation and throttles timers, which looks like a stalled load or frozen damage numbers.
 
 For input or staging changes, repeat at 1280×720 and a resized viewport.
 
@@ -57,7 +59,7 @@ For input or staging changes, repeat at 1280×720 and a resized viewport.
 3. Try keys 1–3, left and right arrows, Enter, Esc and M. Compare with pointer actions.
 4. Follow an enemy turn through completion. Check that targets, visible art and hit areas stay aligned and foreground actors clear the action bar.
 
-The [Playwright suite](../web/e2e/) checks console errors, page errors and missing same-origin assets. Tests drive `window.__VEIL_ENGINE__` and locate combatants through `window.__VEIL_STAGE__.unitAnchor`. Run the suite alongside manual play for the changes listed in [AGENTS.md](../AGENTS.md).
+The [Playwright suite](../web/e2e/) checks console errors, page errors and missing same-origin assets. Tests drive `window.__OPAL_ENGINE__` and locate combatants through `window.__OPAL_STAGE__.unitAnchor`. Run the suite alongside manual play for the changes listed in [AGENTS.md](../AGENTS.md).
 
 ## Battle preparation
 

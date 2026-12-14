@@ -1,5 +1,7 @@
 import type { LandscapeLight } from './grounding';
-import type { Ability, Combatant, CombatantStatus } from './types';
+import type { DamageType } from './keywordRules';
+import { KEYWORDS } from './keywords';
+import type { Ability, AbilityEffect, Combatant, CombatantStatus, EncounterId, EnemyTargeting } from './types';
 
 // Keep the pool order stable for seeded replays.
 export const LANDSCAPE_LIGHTS: Record<string, LandscapeLight> = {
@@ -232,12 +234,36 @@ export function makeStartingParty(): Combatant[] {
   return [duelist, crimson, bodyguard];
 }
 
-type EnemyMove = { name: string; damage: number; drain?: number; vfx: Ability['vfx']; accentHex: number; cooldownTurns?: number; initialCooldown?: number };
+type EnemyMove = {
+  name: string;
+  damage: number;
+  /** Defaults to Physical. Bleed and Burn also leave stacks on the hero. */
+  damageType?: DamageType;
+  drain?: number;
+  vfx: Ability['vfx'];
+  accentHex: number;
+  cooldownTurns?: number;
+  initialCooldown?: number;
+  /** Effects after the damage, with their own description lines. */
+  extra?: { effect: AbilityEffect; text: string }[];
+};
 
-/** Enemy kits deal Physical damage. Area moves hit every hero. */
-function enemyKit(prefix: string, basic: EnemyMove, skill: EnemyMove & { area?: boolean }, ult: EnemyMove): Ability[] {
-  const describe = (m: EnemyMove, area: boolean) =>
-    `Deal ${m.damage} Physical damage${area ? ' to every hero' : ''}.${m.drain ? `\nDrain ${m.drain} Sanity.` : ''}`;
+const HABIT: Record<EnemyTargeting, string> = {
+  guarded: '',
+  weakest: 'Hunts the most wounded hero.',
+  frayed: 'Preys on the most shaken hero.'
+};
+
+/** Area moves hit every hero. Single-target moves follow the enemy's targeting habit. */
+function enemyKit(prefix: string, targeting: EnemyTargeting, basic: EnemyMove, skill: EnemyMove & { area?: boolean }, ult: EnemyMove): Ability[] {
+  const describe = (m: EnemyMove, area: boolean) => {
+    const type = KEYWORDS[m.damageType ?? 'physical'].label;
+    const lines = [`Deal ${m.damage} ${type} damage${area ? ' to every hero' : ''}.`];
+    if (m.drain) lines.push(`Drain ${m.drain} Sanity.`);
+    for (const x of m.extra ?? []) lines.push(x.text);
+    if (!area && HABIT[targeting]) lines.push(HABIT[targeting]);
+    return lines.join('\n');
+  };
   const build = (kind: Ability['kind'], m: EnemyMove, area: boolean): Ability => ({
     id: `${prefix}_${kind === 'ultimate' ? 'ult' : kind}`,
     name: m.name,
@@ -248,7 +274,10 @@ function enemyKit(prefix: string, basic: EnemyMove, skill: EnemyMove & { area?: 
     ...(kind === 'basic' ? {} : { cooldownTurns: m.cooldownTurns, initialCooldown: m.initialCooldown }),
     vfx: m.vfx,
     accentHex: m.accentHex,
-    effects: [{ type: 'damage', amount: m.damage, damageType: 'physical', ...(m.drain ? { sanityDrain: m.drain } : {}) }]
+    effects: [
+      { type: 'damage', amount: m.damage, damageType: m.damageType ?? 'physical', ...(m.drain ? { sanityDrain: m.drain } : {}) },
+      ...(m.extra ?? []).map((x) => x.effect)
+    ]
   });
   return [build('basic', basic, false), build('skill', skill, skill.area ?? false), build('ultimate', ult, true)];
 }
@@ -262,82 +291,110 @@ const enemyBase = {
   sanity: 10
 } as const;
 
-export function makeNode1Enemies(): Combatant[] {
-  return [
-    {
-      ...enemyBase,
-      id: 'enemy_stalker',
-      name: 'Gloom Stalker',
-      title: 'Shadow Hound',
-      spritePath: 'assets/sprites/enemy_stalker.webp',
-      portraitPath: 'assets/sprites/portrait_enemy_stalker.webp',
-      slotIndex: 0,
-      baseHeight: 245,
-      maxHP: 14,
-      currentHP: 14,
-      speed: 112,
-      status: emptyStatus(),
-      skillCooldown: 1,
-      ultimateCooldown: 2,
-      nextIntent: { type: 'strike', damage: 3 },
-      abilities: enemyKit(
-        'stalker',
-        { name: 'Rend', damage: 3, vfx: 'shadowClaw', accentHex: 0xd93b52 },
-        { name: 'Pounce', damage: 1, drain: 1, vfx: 'dreadMist', accentHex: 0x9b5de5, cooldownTurns: 2, initialCooldown: 1 },
-        { name: 'Howl', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 4, initialCooldown: 2 }
-      )
-    },
-    {
-      ...enemyBase,
-      id: 'enemy_acolyte',
-      name: 'Hollow Acolyte',
-      title: 'Dread Cantor',
-      spritePath: 'assets/sprites/enemy_acolyte.webp',
-      portraitPath: 'assets/sprites/portrait_enemy_acolyte.webp',
-      slotIndex: 1,
-      baseHeight: 262,
-      maxHP: 15,
-      currentHP: 15,
-      speed: 98,
-      status: emptyStatus(),
-      skillCooldown: 0,
-      ultimateCooldown: 2,
-      nextIntent: { type: 'dread', damage: 1, sanityDrain: 2 },
-      abilities: enemyKit(
-        'acolyte',
-        { name: 'Dirge', damage: 3, vfx: 'shadowClaw', accentHex: 0xb5838d },
-        { name: 'Chant', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x9b5de5, cooldownTurns: 2, initialCooldown: 0 },
-        { name: 'Requiem', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 4, initialCooldown: 2 }
-      )
-    },
-    {
-      ...enemyBase,
-      id: 'enemy_wraith',
-      name: 'Censer Wraith',
-      title: 'Lantern Phantom',
-      spritePath: 'assets/sprites/enemy_wraith.webp',
-      portraitPath: 'assets/sprites/portrait_enemy_wraith.webp',
-      slotIndex: 2,
-      baseHeight: 262,
-      maxHP: 13,
-      currentHP: 13,
-      speed: 102,
-      status: emptyStatus(),
-      skillCooldown: 0,
-      ultimateCooldown: 2,
-      nextIntent: { type: 'aoeDread', damage: 1, sanityDrain: 1 },
-      abilities: wraithKit('wraith')
-    }
-  ];
+function stalker(id: string, slotIndex: number): Combatant {
+  return {
+    ...enemyBase,
+    id,
+    name: 'Gloom Stalker',
+    title: 'Shadow Hound',
+    spritePath: 'assets/sprites/enemy_stalker.webp',
+    portraitPath: 'assets/sprites/portrait_enemy_stalker.webp',
+    slotIndex,
+    baseHeight: 245,
+    maxHP: 12,
+    currentHP: 12,
+    speed: 112,
+    status: emptyStatus(),
+    skillCooldown: 1,
+    ultimateCooldown: 2,
+    nextIntent: { type: 'strike', damage: 2 },
+    targeting: 'weakest',
+    abilities: enemyKit(
+      id.replace('enemy_', ''),
+      'weakest',
+      { name: 'Rend', damage: 2, vfx: 'shadowClaw', accentHex: 0xd93b52 },
+      { name: 'Pounce', damage: 2, damageType: 'bleed', vfx: 'shadowClaw', accentHex: 0xd93b52, cooldownTurns: 2, initialCooldown: 1 },
+      { name: 'Howl', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 4, initialCooldown: 2 }
+    )
+  };
 }
 
-function wraithKit(prefix: string): Ability[] {
-  return enemyKit(
-    prefix,
-    { name: 'Swing', damage: 2, vfx: 'shadowClaw', accentHex: 0x9d4edd },
-    { name: 'Fumes', damage: 1, drain: 1, vfx: 'dreadMist', accentHex: 0x9b5de5, cooldownTurns: 2, initialCooldown: 0, area: true },
-    { name: 'Toll', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 4, initialCooldown: 2 }
-  );
+function acolyte(id: string, slotIndex: number): Combatant {
+  return {
+    ...enemyBase,
+    id,
+    name: 'Hollow Acolyte',
+    title: 'Dread Cantor',
+    spritePath: 'assets/sprites/enemy_acolyte.webp',
+    portraitPath: 'assets/sprites/portrait_enemy_acolyte.webp',
+    slotIndex,
+    baseHeight: 262,
+    maxHP: 14,
+    currentHP: 14,
+    speed: 98,
+    status: emptyStatus(),
+    skillCooldown: 0,
+    ultimateCooldown: 2,
+    nextIntent: { type: 'dread', damage: 2, sanityDrain: 1 },
+    targeting: 'frayed',
+    abilities: enemyKit(
+      id.replace('enemy_', ''),
+      'frayed',
+      { name: 'Dirge', damage: 2, drain: 1, vfx: 'dreadMist', accentHex: 0xb5838d },
+      {
+        name: 'Chant', damage: 1, drain: 1, area: true, vfx: 'dreadMist', accentHex: 0x9b5de5, cooldownTurns: 2, initialCooldown: 0,
+        extra: [{ effect: { type: 'shield', amount: 2, target: 'side' }, text: 'Every enemy gains 2 Block.' }]
+      },
+      { name: 'Requiem', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 4, initialCooldown: 2 }
+    )
+  };
+}
+
+function wraith(id: string, slotIndex: number, name = 'Censer Wraith', title = 'Lantern Phantom', baseHeight = 262): Combatant {
+  return {
+    ...enemyBase,
+    id,
+    name,
+    title,
+    spritePath: 'assets/sprites/enemy_wraith.webp',
+    portraitPath: 'assets/sprites/portrait_enemy_wraith.webp',
+    slotIndex,
+    baseHeight,
+    maxHP: 13,
+    currentHP: 13,
+    speed: 102,
+    status: emptyStatus(),
+    skillCooldown: 0,
+    ultimateCooldown: 2,
+    nextIntent: { type: 'aoeDread', damage: 1, sanityDrain: 1 },
+    targeting: 'guarded',
+    abilities: enemyKit(
+      id.replace('enemy_', ''),
+      'guarded',
+      { name: 'Swing', damage: 2, vfx: 'shadowClaw', accentHex: 0x9d4edd },
+      { name: 'Fumes', damage: 1, damageType: 'burn', area: true, vfx: 'dreadMist', accentHex: 0xfb923c, cooldownTurns: 2, initialCooldown: 0 },
+      {
+        name: 'Toll', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 4, initialCooldown: 2,
+        extra: [{ effect: { type: 'torchlight', delta: -1 }, text: 'Dim 1 Torchlight.' }]
+      }
+    )
+  };
+}
+
+/** The first battle: one of each. */
+export function makeNode1Enemies(): Combatant[] {
+  return makeEncounter('vigil');
+}
+
+export function makeEncounter(id: EncounterId): Combatant[] {
+  switch (id) {
+    case 'vigil':
+      return [stalker('enemy_stalker', 0), acolyte('enemy_acolyte', 1), wraith('enemy_wraith', 2)];
+    case 'hunt':
+      return [stalker('enemy_stalker', 0), acolyte('enemy_acolyte', 1), stalker('enemy_stalker_b', 2)];
+    case 'procession':
+      return [wraith('enemy_wraith', 0), acolyte('enemy_acolyte', 1), wraith('enemy_wraith_b', 2)];
+  }
 }
 
 export function makeBossEncounter(): Combatant[] {
@@ -359,30 +416,15 @@ export function makeBossEncounter(): Combatant[] {
       ultimateCooldown: 2,
       nextIntent: { type: 'dread', damage: 3, sanityDrain: 1 },
       isBoss: true,
+      targeting: 'guarded',
       abilities: enemyKit(
         'seraph',
+        'guarded',
         { name: 'Smite', damage: 3, drain: 1, vfx: 'dreadMist', accentHex: 0xe6c373 },
         { name: 'Lament', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0xc77dff, cooldownTurns: 2, initialCooldown: 0, area: true },
         { name: 'Judgment', damage: 2, drain: 2, vfx: 'seraphJudgement', accentHex: 0xffd166, cooldownTurns: 3, initialCooldown: 2 }
       )
     },
-    {
-      ...enemyBase,
-      id: 'enemy_wraith_boss',
-      name: 'Choir Wraith',
-      title: 'Attendant',
-      spritePath: 'assets/sprites/enemy_wraith.webp',
-      portraitPath: 'assets/sprites/portrait_enemy_wraith.webp',
-      slotIndex: 1,
-      baseHeight: 255,
-      maxHP: 13,
-      currentHP: 13,
-      speed: 96,
-      status: emptyStatus(),
-      skillCooldown: 0,
-      ultimateCooldown: 2,
-      nextIntent: { type: 'aoeDread', damage: 1, sanityDrain: 1 },
-      abilities: wraithKit('choir')
-    }
+    wraith('enemy_wraith_boss', 1, 'Choir Wraith', 'Attendant', 255)
   ];
 }

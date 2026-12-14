@@ -4,7 +4,7 @@ import '@fontsource-variable/inter/wght.css';
 import './styles.css';
 import { sound } from './audio';
 import { BattleStage } from './BattleStage';
-import { CombatEngine } from './engine';
+import { BOSS_NODE, CombatEngine, SHRINE_NODE } from './engine';
 import { duelistActionMs } from './motion';
 import { KEYWORDS } from './keywords';
 import { seededRng, seedFromQuery } from './rng';
@@ -105,10 +105,11 @@ async function bootstrap() {
     }
     battleHud.clear();
     modals!.closeAll();
-    const sig = engine.screen === 'shrine' ? eventScreen.signature() : engine.screen;
+    const atEvent = engine.screen === 'shrine' || engine.screen === 'reward';
+    const sig = atEvent ? eventScreen.signature() : engine.screen;
     if (sig !== current) {
       if (engine.screen === 'title') titleScreen.render();
-      else if (engine.screen === 'shrine') eventScreen.enter();
+      else if (atEvent) eventScreen.enter();
       else renderResult(engine, screens);
     }
     current = sig;
@@ -117,24 +118,27 @@ async function bootstrap() {
   bindKeyboard(engine, battleHud, modals);
   engine.subscribe(renderUI);
 
-  // Debug entry points: /?battle=1, /?shrine=1 (injured party), /?boss=1.
+  // Debug entry points: /?battle=1, /?spoils=1, /?shrine=1 (injured party), /?boss=1.
   if (params.get('battle') === '1') {
     engine.startNewRun();
   } else if (params.get('boss') === '1') {
     engine.startNewRun();
-    engine.startNode(3);
+    engine.startNode(BOSS_NODE);
+  } else if (params.get('spoils') === '1') {
+    engine.startNewRun();
+    engine.startNode(2);
   } else if (params.get('shrine') === '1') {
     engine.startNewRun();
     engine.heroes[0].currentHP = 8;
     engine.heroes[1].sanity = 4;
-    engine.startNode(2);
+    engine.startNode(SHRINE_NODE);
   } else {
     renderUI();
   }
 
   document.getElementById('preparing')?.remove();
   // Debug and e2e hooks.
-  Object.assign(window, { __VEIL_ENGINE__: engine, __VEIL_STAGE__: stage });
+  Object.assign(window, { __OPAL_ENGINE__: engine, __OPAL_STAGE__: stage });
 }
 
 bootstrap();

@@ -486,8 +486,8 @@ export class BattleStage {
       plan.set(h.id, { x: (heroXs[n] ?? heroXs[1])[i] ?? 290, y: mid ? 516 : 530, scale: 0.9, z: mid ? 11 : 13 + i });
     });
 
-    // Enemies: mirror the hero side symmetrically — foreground target(s) centered on the enemy side (x = 1024),
-    // background enemies flanking cleanly on left & right (810, 1160).
+    // Enemies: foreground target(s) centered on the enemy side (x = 1024), background enemies
+    // flanking wide on left & right (700, 1215) so a broad creature in front never hides them.
     const fgN = fgEnemyIds.length;
     fgEnemyIds.forEach((id, i) => {
       const u = this.engine.unitById(id);
@@ -504,7 +504,7 @@ export class BattleStage {
       fgN === 0
         ? n === 3 ? [800, 970, 1140] : n === 2 ? [850, 1090] : [hasBoss ? 980 : 1024]
         : fgN === 1
-          ? n === 2 ? [810, 1160] : [810]
+          ? n === 2 ? [700, 1215] : [730]
           : [760];
     bgEnemies.forEach((e, i) => {
       const mid = n === 3 && i === 1;

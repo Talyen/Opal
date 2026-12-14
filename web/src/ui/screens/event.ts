@@ -1,44 +1,48 @@
-// Between-battle event screen: a backdrop, the party strip, and a few offers to choose
-// from with a spotlight on the hovered one. The Shrine is the only event so far; its
-// offers are defined below so new events can reuse the same screen.
+// Between-stop event screen: a backdrop, the party strip with the path, and a few offers
+// to choose from with a spotlight on the hovered one. The Shrine and the spoils after a
+// battle share it; each defines its offers below.
 import { sound } from '../../audio';
-import { type CombatEngine, getEffectiveSanityTier, TORCH_FAILING, TORCH_GUTTERING } from '../../engine';
+import { type CombatEngine, getEffectiveSanityTier, RUN_PATH, TORCH_FAILING, TORCH_GUTTERING } from '../../engine';
 import { iconSvg, type IconName } from '../../icons';
-import { ICON_LG, ICON_MD, pct } from '../dom';
+import { formatLines, ICON_LG, ICON_MD, pct } from '../dom';
 import { PALETTE } from '../../palette';
 import { KEYWORDS } from '../../keywords';
+import { rewardById } from '../../rewards';
+import type { RewardId } from '../../types';
 
-type ShrineChoice = 'brazier' | 'rations' | 'reliquary';
-
-interface EventOffer<Id extends string> {
-  id: Id;
+interface EventOffer {
+  id: string;
   icon: IconName;
   title: string;
   cta: string;
   /** Spotlight centre over the backdrop art. */
   hx: string;
   hy: string;
+  /** What the offer does, in keyword wording: one short sentence per line. */
   detail: string;
 }
 
-interface EventDefinition<Id extends string> {
+interface EventDefinition {
   backdrop: string;
   resultHeading: string;
   continueLabel: string;
-  offers: (engine: CombatEngine) => EventOffer<Id>[];
-  choose: (engine: CombatEngine, id: Id) => void;
+  offers: (engine: CombatEngine) => EventOffer[];
+  choose: (engine: CombatEngine, id: string) => void;
   resultText: (engine: CombatEngine) => string | null;
   finish: (engine: CombatEngine) => void;
 }
 
-const SHRINE: EventDefinition<ShrineChoice> = {
+const SHRINE: EventDefinition = {
   backdrop: 'assets/bg/bg_shrine.webp',
   resultHeading: 'Oath Sealed',
   continueLabel: 'Ascend',
   offers: (engine) => {
     const fallenHero = engine.heroes.some((h) => h.currentHP <= 0);
     return [
-      { id: 'brazier', icon: 'campfire', title: 'Kindle the Brazier', cta: 'Kindle', hx: '17%', hy: '58%', detail: 'Restores the flame and steadies every hero.' },
+      {
+        id: 'brazier', icon: 'campfire', title: 'Kindle the Brazier', cta: 'Kindle', hx: '17%', hy: '58%',
+        detail: 'Gain 4 Torchlight.\nEvery hero restores 3 Sanity and 3 Health.'
+      },
       {
         id: 'rations',
         icon: 'bowlFood',
@@ -46,15 +50,57 @@ const SHRINE: EventDefinition<ShrineChoice> = {
         cta: fallenHero ? 'Revive' : 'Rest',
         hx: '44%',
         hy: '55%',
-        detail: fallenHero ? 'Raises the fallen and mends the living.' : 'Mends every hero’s wounds.'
+        detail: fallenHero
+          ? 'The fallen rise with half their Health.\nEvery other hero restores 40% of their Health.'
+          : 'Every hero restores 40% of their Health.'
       },
-      { id: 'reliquary', icon: 'crown', title: 'Shatter the Reliquary', cta: 'Claim', hx: '75%', hy: '46%', detail: 'Claim the Crown of Gilded Thorns. Every hero loses Sanity.' }
+      {
+        id: 'reliquary', icon: 'crown', title: 'Shatter the Reliquary', cta: 'Claim', hx: '75%', hy: '46%',
+        detail: 'Every hero starts each battle with 1 Forge.\nUltimates are ready a turn sooner.\nEvery hero loses 2 Sanity.'
+      }
     ];
   },
-  choose: (engine, id) => engine.chooseShrine(id),
+  choose: (engine, id) => engine.chooseShrine(id as 'brazier' | 'rations' | 'reliquary'),
   resultText: (engine) => engine.shrineResultText,
   finish: (engine) => engine.continueFromShrine()
 };
+
+const SPOT_X = ['26%', '50%', '74%'];
+const REWARD_ICONS: Record<RewardId, IconName> = {
+  oracle: 'eye',
+  whetstone: 'hammer',
+  bulwark: 'shield',
+  salts: 'brain',
+  dressing: 'sparkles',
+  oil: 'flame'
+};
+
+const SPOILS: EventDefinition = {
+  backdrop: 'assets/bg/bg_nave_stage.webp',
+  resultHeading: 'Spoils Taken',
+  continueLabel: 'Press On',
+  offers: (engine) =>
+    engine.rewardOffers.map((id, i) => {
+      const r = rewardById(id);
+      return { id, icon: REWARD_ICONS[id], title: r.title, cta: 'Take', hx: SPOT_X[i] ?? '50%', hy: '52%', detail: r.detail };
+    }),
+  choose: (engine, id) => engine.chooseReward(id as Parameters<CombatEngine['chooseReward']>[0]),
+  resultText: (engine) => engine.rewardResultText,
+  finish: (engine) => engine.continueFromReward()
+};
+
+const definitionFor = (engine: CombatEngine) => (engine.screen === 'reward' ? SPOILS : SHRINE);
+
+/** One mark per stop: passed stops filled, the current one ringed, the boss larger. */
+function pathMarks(engine: CombatEngine): string {
+  return `<div class="path-marks" role="img" aria-label="Stop ${engine.currentNodeIndex} of ${RUN_PATH.length}">${RUN_PATH.map(
+    (stop, i) => {
+      const n = i + 1;
+      const state = n < engine.currentNodeIndex ? 'done' : n === engine.currentNodeIndex ? 'here' : '';
+      return `<i class="${state} ${stop.kind}"></i>`;
+    }
+  ).join('')}</div>`;
+}
 
 /** Visual-only party strip: portraits, health and the Torchlight flame. */
 function partyStrip(engine: CombatEngine): string {
@@ -71,12 +117,13 @@ function partyStrip(engine: CombatEngine): string {
       })
       .join('')}
     <div class="shrine-flame" title="Torchlight">${iconSvg('flame', { size: ICON_MD, color: torchColor })}</div>
+    ${pathMarks(engine)}
   </div>`;
 }
 
 export function createEventScreen(engine: CombatEngine, host: HTMLElement) {
-  const event = SHRINE;
-  let pick: ShrineChoice = 'brazier';
+  let event = SHRINE;
+  let pick = '';
 
   function render() {
     const result = event.resultText(engine);
@@ -98,14 +145,14 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement) {
     }
 
     const offers = event.offers(engine);
-    const byId = (id: ShrineChoice) => offers.find((x) => x.id === id)!;
+    const byId = (id: string) => offers.find((x) => x.id === id) ?? offers[0];
     const o = byId(pick);
     host.innerHTML = `<div class="screen shrine">
       <div class="key" style="background-image:url(${event.backdrop})"></div>
       <div class="dark" style="--hx:${o.hx};--hy:${o.hy}"></div>
       ${partyStrip(engine)}
       <div class="shrine-dock obj z">
-        <div class="shrine-cap"><h2>${o.title}</h2><p>${o.detail}</p></div>
+        <div class="shrine-cap"><h2>${o.title}</h2><div class="detail">${formatLines(o.detail)}</div></div>
         <div class="shrine-emblems">
           ${offers
             .map(
@@ -121,19 +168,19 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement) {
 
     const darkEl = host.querySelector<HTMLElement>('.dark')!;
     const capH = host.querySelector<HTMLElement>('.shrine-cap h2')!;
-    const capP = host.querySelector<HTMLElement>('.shrine-cap p')!;
-    const spotlight = (x: EventOffer<ShrineChoice>) => {
+    const capP = host.querySelector<HTMLElement>('.shrine-cap .detail')!;
+    const spotlight = (x: EventOffer) => {
       darkEl.style.setProperty('--hx', x.hx);
       darkEl.style.setProperty('--hy', x.hy);
       capH.textContent = x.title;
-      capP.textContent = x.detail;
+      capP.innerHTML = formatLines(x.detail);
     };
     host.querySelector('#s-confirm')!.addEventListener('click', () => {
       sound.playCardSelect();
       event.choose(engine, pick);
     });
     for (const btn of host.querySelectorAll<HTMLElement>('.offer')) {
-      const id = btn.dataset.id as ShrineChoice;
+      const id = btn.dataset.id!;
       btn.addEventListener('pointerenter', () => spotlight(byId(id)));
       btn.addEventListener('pointerleave', () => spotlight(byId(pick)));
       btn.addEventListener('click', () => {
@@ -149,10 +196,11 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement) {
 
   return {
     /** Signature of what is shown, so the screen only re-renders when it changes. */
-    signature: () => `event:${event.resultText(engine) ?? ''}`,
+    signature: () => `event:${engine.screen}:${engine.currentNodeIndex}:${definitionFor(engine).resultText(engine) ?? ''}`,
     /** Fresh entry into the event: preselect the first offer. */
     enter() {
-      pick = 'brazier';
+      event = definitionFor(engine);
+      pick = event.offers(engine)[0]?.id ?? '';
       render();
     }
   };

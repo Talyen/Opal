@@ -170,6 +170,9 @@ export function createActionBar({ engine, gate }: UiContext) {
     }
     sound.playCardSelect();
     engine.selectAbility(kind, true);
+    // Keyboard players have no hover, so the tooltip follows the key-selected medallion.
+    // A confirming press ends the turn, which hides it again.
+    showCardTip(kind);
   }
 
   return {

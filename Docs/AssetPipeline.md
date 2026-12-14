@@ -6,6 +6,8 @@ For new illustrations, start with the [art guide and generation limits](ArtStyle
 
 Keep source art in `RawAssets/` and matching runtime WebP images in `web/public/assets/`. [Git LFS rules](../.gitattributes) cover both trees. Preserve filename case and relative `assets/…` paths for Vite’s relative base.
 
+Until real ability art exists, [make_placeholder_art.py](../Scripts/make_placeholder_art.py) writes each card as a flat solid colour in the hero's accent, darkest for the Basic and brightest for the Ultimate, with no text. Delete a card's raw JPEG and rerun it to regenerate that card.
+
 [stage_web_assets.py](../Scripts/stage_web_assets.py) maps ability cards and builds cards, sprites, portraits, backgrounds and Ultimate artwork. [process_assets.py](../Scripts/process_assets.py) holds the other import mappings and shared processing helpers.
 
 For sprites, `find_raw` prefers a PNG over a same-key JPEG. `make_cutout` preserves native transparency and keys out a light background for opaque inputs. Keep WebP alpha lossless so hit testing follows the artwork. The sprite trim leaves 18 px at the top and sides and no padding below the feet.

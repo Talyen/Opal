@@ -19,13 +19,14 @@ test('title screen begins a run in the first encounter', async ({ page }) => {
 for (const [query, label] of [
   ['?battle=1', 'first encounter'],
   ['?boss=1', 'boss encounter'],
-  ['?shrine=1', 'shrine']
+  ['?shrine=1', 'shrine'],
+  ['?spoils=1', 'spoils']
 ] as const) {
   test(`loads the ${label} without errors or missing assets`, async ({ page }) => {
     await page.goto(`./${query}`);
     await page.waitForFunction(() => {
-      const e = window.__VEIL_ENGINE__;
-      return e && (e.screen === 'shrine' || e.isPlayerTurn);
+      const e = window.__OPAL_ENGINE__;
+      return e && (e.screen === 'shrine' || e.screen === 'reward' || e.isPlayerTurn);
     });
     // Give the stage time to request every sprite, portrait and backdrop.
     await page.waitForLoadState('networkidle');

@@ -1,16 +1,19 @@
 // Headless run simulator for balance checks. Drives the real CombatEngine with a seeded
 // RNG, instant pacing and a scripted player, so results are reproducible per seed.
-import { CombatEngine } from './engine';
+import { BOSS_NODE, CombatEngine } from './engine';
 import { seededRng } from './rng';
-import type { AbilityKind } from './types';
+import type { AbilityKind, RewardId } from './types';
 
 export type EventChoice = 'brazier' | 'rations' | 'reliquary';
 export type PolicyName = 'greedy' | 'basic';
 
+/** Spoils the scripted player prefers, best first. */
+const REWARD_PRIORITY: RewardId[] = ['whetstone', 'bulwark', 'oracle', 'dressing', 'salts', 'oil'];
+
 export interface RunResult {
   seed: number;
   outcome: 'victory' | 'defeat' | 'stalled';
-  /** Node reached when the run ended: 1 first battle, 3 boss. */
+  /** Stop reached when the run ended: 1 is the first battle, BOSS_NODE the boss. */
   node: number;
   firstBattleRounds: number;
   bossRounds: number;
@@ -67,9 +70,15 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
       break;
     }
     if (engine.screen === 'shrine') {
-      firstBattleRounds = engine.roundNumber;
       engine.chooseShrine(options.eventChoice);
       engine.continueFromShrine();
+      continue;
+    }
+    if (engine.screen === 'reward') {
+      if (firstBattleRounds === 0) firstBattleRounds = engine.roundNumber;
+      const pick = REWARD_PRIORITY.find((id) => engine.rewardOffers.includes(id)) ?? engine.rewardOffers[0];
+      engine.chooseReward(pick);
+      engine.continueFromReward();
       continue;
     }
     if (!engine.isPlayerTurn) continue;
@@ -80,7 +89,7 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
   }
 
   const heroes = engine.heroes;
-  const onBoss = engine.currentNodeIndex === 3;
+  const onBoss = engine.currentNodeIndex === BOSS_NODE;
   return {
     seed,
     outcome,
@@ -107,7 +116,7 @@ export interface SimSummary {
 export function summarize(eventChoice: EventChoice, results: RunResult[]): SimSummary {
   const avg = (f: (r: RunResult) => number, rs = results) => (rs.length ? rs.reduce((s, r) => s + f(r), 0) / rs.length : 0);
   const wins = results.filter((r) => r.outcome === 'victory');
-  const reachedBoss = results.filter((r) => r.node === 3);
+  const reachedBoss = results.filter((r) => r.node === BOSS_NODE);
   return {
     eventChoice,
     runs: results.length,

@@ -1,6 +1,6 @@
 import type { DamageType, KeywordStacks } from './keywordRules';
 
-export type AppScreen = 'title' | 'battle' | 'shrine' | 'victory' | 'defeat';
+export type AppScreen = 'title' | 'battle' | 'shrine' | 'reward' | 'victory' | 'defeat';
 
 export type SanityTier = 'lucid' | 'frayed' | 'afflicted' | 'virtuous';
 
@@ -30,6 +30,16 @@ export type VFXStyle =
   | 'shadowClaw'
   | 'seraphJudgement';
 
+/** Who a beneficial effect lands on: the chosen targets, the caster, or every living member of the caster's side. */
+export type EffectTarget = 'targets' | 'self' | 'side';
+
+/**
+ * How an enemy picks one hero for a single-target ability.
+ * guarded: the Bodyguard draws most blows. weakest: the hero with the least Health.
+ * frayed: the hero with the least Sanity who still has some.
+ */
+export type EnemyTargeting = 'guarded' | 'weakest' | 'frayed';
+
 export type AbilityEffect =
   | {
       type: 'damage';
@@ -47,12 +57,12 @@ export type AbilityEffect =
   | { type: 'detonate'; status: DotStatus }
   | { type: 'riposte' }
   | { type: 'heal'; amount: number }
-  | { type: 'shield'; amount: number; target?: 'targets' | 'self' }
+  | { type: 'shield'; amount: number; target?: EffectTarget }
   /** Caster pays this much Health (never below 1). */
   | { type: 'hpCost'; amount: number }
   | { type: 'sanity'; amount: number; target: 'targets' | 'self' }
-  | { type: 'armor'; amount: number; target: 'targets' | 'self' }
-  | { type: 'thorns'; amount: number; target: 'targets' | 'self' }
+  | { type: 'armor'; amount: number; target: EffectTarget }
+  | { type: 'thorns'; amount: number; target: EffectTarget }
   | { type: 'torchlight'; delta: number };
 
 export interface Ability {
@@ -100,12 +110,16 @@ export interface Combatant {
 
   sanity: number; // 0..SANITY_MAX (communicated diegetically, no bar)
   resolveState: 'none' | 'afflicted' | 'virtuous';
+  /** Which Affliction a hero suffers while resolveState is 'afflicted'. */
+  affliction?: AfflictionId;
   skillCooldown: number; // 0 = ready; >0 = turns remaining
   ultimateCooldown: number; // 0 = ready; >0 = turns remaining
   riposte?: boolean;
 
   nextIntent: EnemyIntent;
   intentRevealed?: boolean;
+  /** Enemies only: how single-target abilities choose a hero. Defaults to guarded. */
+  targeting?: EnemyTargeting;
   isBoss: boolean;
   bossPhaseTwo: boolean;
 
@@ -172,8 +186,22 @@ export interface PhaseBannerEvent {
   subtitle: string;
 }
 
+/** One stop on the run's path. */
+export type RunStop =
+  | { kind: 'battle'; encounter: EncounterId }
+  | { kind: 'reward' }
+  | { kind: 'shrine' }
+  | { kind: 'boss' };
+
+export type AfflictionId = 'terrified' | 'wrathful' | 'despairing' | 'paranoid' | 'reckless';
+
+export type EncounterId = 'vigil' | 'hunt' | 'procession';
+
+export type RewardId = 'oracle' | 'whetstone' | 'bulwark' | 'salts' | 'dressing' | 'oil';
+
 export interface RunStats {
   totalRounds: number;
+  battlesWon: number;
   totalDamageDealt: number;
   resolveChecks: number;
   virtues: number;
