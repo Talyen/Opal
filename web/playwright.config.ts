@@ -19,8 +19,10 @@ export default defineConfig({
     trace: 'retain-on-failure'
   },
   webServer: {
-    // --bypass-lock lets the suite run beside `npm run dev`; the ports never collide.
-    command: `npm exec -- vite --host 127.0.0.1 --port ${port} --strictPort --bypass-lock`,
+    // Serve a fresh production bundle: the dev server compiles modules on request,
+    // which stalls page loads when several workers start at once. --bypass-lock
+    // lets the suite run beside `npm run dev`; the ports never collide.
+    command: `npm exec -- vite build && npm exec -- vite preview --host 127.0.0.1 --port ${port} --strictPort --bypass-lock`,
     url: `http://127.0.0.1:${port}/`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000

@@ -13,7 +13,7 @@ Install Git LFS before cloning so artwork arrives as images. If a checkout conta
 | `npm run dev:lan` | Phone testing on the local network |
 | `npm run lint:fix` | Apply safe Biome fixes. Formatting is off, so match nearby code. |
 | `npm run check` | Biome lint, Vitest, TypeScript checks for app, scripts and e2e, then the production bundle |
-| `npm run e2e` | Playwright tests in installed Google Chrome on port 4317, alongside a running `npm run dev` |
+| `npm run e2e` | Builds the app, then runs Playwright tests in installed Google Chrome against that build on port 4317. Runs alongside `npm run dev`. |
 
 Keep `web/node_modules/` and `web/dist/` out of Git. [CI](../.github/workflows/ci.yml) runs lint, unit tests, build and e2e on pull requests and pushes to `main`.
 

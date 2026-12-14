@@ -4,7 +4,7 @@ import { CombatantActor, type VFXSpriteParticle } from './CombatantActor';
 import { BATTLE_BACKGROUNDS, LANDSCAPE_LIGHTS, makeBossEncounter, makeNode1Enemies, makeStartingParty } from './content';
 import { loadDuelistMotion, type MotionSet } from './motion';
 import type { Rng } from './rng';
-import type { CombatEngine } from './engine';
+import { type CombatEngine, TORCH_MAX, TORCH_START } from './engine';
 import type { AbilityKind, BattleAnimationEvent, Combatant, VFXStyle } from './types';
 import { buildStylisedVFXTextures, makeRadialCanvasTexture, type StylisedVFXTextures } from './vfxTextures';
 import { pixi } from './palette';
@@ -64,7 +64,7 @@ export class BattleStage {
   private punchZoom = 1;
 
   private lastEventId = -1;
-  private currentTorchlight = 84;
+  private currentTorchlight = TORCH_START;
   private engine: CombatEngine;
   /** HUD hooks: tap, press-and-hold start, hold release, hover, and right-click inspect on a combatant. */
   onTapUnit: ((id: string) => void) | null = null;
@@ -218,12 +218,12 @@ export class BattleStage {
     this.atmosphereLayer.addChild(this.darkWash);
 
     const vigTex = makeRadialCanvasTexture(640, [
-      [0.36, 'rgba(0, 0, 0, 0.0)'],
-      [0.74, 'rgba(6, 4, 12, 0.32)'],
-      [1.0, 'rgba(3, 2, 7, 0.88)']
+      [0.5, 'rgba(0, 0, 0, 0.0)'],
+      [0.82, 'rgba(6, 4, 12, 0.14)'],
+      [1.0, 'rgba(3, 2, 7, 0.4)']
     ]);
     this.vignette = new Sprite(vigTex);
-    this.vignette.alpha = 0.6;
+    this.vignette.alpha = 0.5;
     this.atmosphereLayer.addChild(this.vignette);
 
     this.phaseFlash.alpha = 0;
@@ -788,7 +788,7 @@ export class BattleStage {
       actor.update(dt, this.vfxTextures, this.particles, this.fxLayer);
     }
 
-    const torchRatio = this.currentTorchlight / 100;
+    const torchRatio = this.currentTorchlight / TORCH_MAX;
     if (this.torchGlow) {
       const flicker = 0.94 + Math.sin(this.elapsed * 5.3) * 0.04 + Math.sin(this.elapsed * 11.7) * 0.02;
       this.torchGlow.alpha = (0.1 + torchRatio * 0.68) * flicker;
@@ -797,7 +797,8 @@ export class BattleStage {
     // Strong environmental darkness cue as Torchlight drops (replaces Torchlight bar!)
     this.darkWash.alpha = Math.max(0.02, (1 - torchRatio) ** 1.15 * 0.62);
     if (this.vignette) {
-      this.vignette.alpha = 0.42 + (1 - torchRatio) * 0.52;
+      // Keep the frame light; the dark wash carries the low-Torchlight cue.
+      this.vignette.alpha = 0.5 + (1 - torchRatio) * 0.3;
     }
     if (this.phaseFlash.alpha > 0) {
       this.phaseFlash.alpha = Math.max(0, this.phaseFlash.alpha - dt * 0.9);
