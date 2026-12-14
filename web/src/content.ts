@@ -47,7 +47,6 @@ export function makeStartingParty(): Combatant[] {
         id: 'duelist_basic',
         name: 'Lunge',
         kind: 'basic',
-        subtitle: 'Quick Thrust',
         description: 'Deal 2 Physical damage.',
         cardArt: 'assets/cards/card_duelist_basic.webp',
         targetScope: 'singleEnemy',
@@ -59,7 +58,6 @@ export function makeStartingParty(): Combatant[] {
         id: 'duelist_skill',
         name: 'Riposte',
         kind: 'skill',
-        subtitle: 'Counter Stance',
         description: 'Gain 2 Block.\nCounter the next enemy attack as Bleed.',
         cardArt: 'assets/cards/card_duelist_skill.webp',
         targetScope: 'self',
@@ -76,7 +74,6 @@ export function makeStartingParty(): Combatant[] {
         id: 'duelist_ult',
         name: 'Sever',
         kind: 'ultimate',
-        subtitle: 'Finishing Cut',
         description: 'Deal 2 Bleed damage to all enemies.\nDetonate all enemy Bleed.',
         cardArt: 'assets/cards/card_duelist_ult.webp',
         targetScope: 'allEnemies',
@@ -119,7 +116,6 @@ export function makeStartingParty(): Combatant[] {
         id: 'crimson_basic',
         name: 'Siphon',
         kind: 'basic',
-        subtitle: 'Drinks Vitality',
         description: 'Deal 3 Physical damage.\nLeech.',
         cardArt: 'assets/cards/card_crimson_basic.webp',
         targetScope: 'singleEnemy',
@@ -131,7 +127,6 @@ export function makeStartingParty(): Combatant[] {
         id: 'crimson_skill',
         name: 'Tithe',
         kind: 'skill',
-        subtitle: 'Blood Torrent',
         description: 'Pay 2 Health.\nDeal 2 Bleed damage to all enemies.',
         cardArt: 'assets/cards/card_crimson_skill.webp',
         targetScope: 'allEnemies',
@@ -148,7 +143,6 @@ export function makeStartingParty(): Combatant[] {
         id: 'crimson_ult',
         name: 'Communion',
         kind: 'ultimate',
-        subtitle: 'Party Leech',
         description: 'Deal 3 Bleed damage to all enemies.\nEvery hero Leeches.',
         cardArt: 'assets/cards/card_crimson_ult.webp',
         targetScope: 'allEnemies',
@@ -188,7 +182,6 @@ export function makeStartingParty(): Combatant[] {
         id: 'bodyguard_basic',
         name: 'Rebuke',
         kind: 'basic',
-        subtitle: 'Stunning Blow',
         description: 'Deal 2 Stun damage.\nGain 1 Armor.',
         cardArt: 'assets/cards/card_bodyguard_basic.webp',
         targetScope: 'singleEnemy',
@@ -203,7 +196,6 @@ export function makeStartingParty(): Combatant[] {
         id: 'bodyguard_skill',
         name: 'Interpose',
         kind: 'skill',
-        subtitle: 'Steady Nerve',
         description: 'Gain 3 Block and 2 Thorns.\nRestore 1 Sanity to a hero.',
         cardArt: 'assets/cards/card_bodyguard_skill.webp',
         targetScope: 'singleAlly',
@@ -221,7 +213,6 @@ export function makeStartingParty(): Combatant[] {
         id: 'bodyguard_ult',
         name: 'Aegis',
         kind: 'ultimate',
-        subtitle: 'Party Armor',
         description: 'Every hero gains 2 Armor and 1 Sanity.\nGain 2 Torchlight.',
         cardArt: 'assets/cards/card_bodyguard_ult.webp',
         targetScope: 'allAllies',
@@ -241,7 +232,7 @@ export function makeStartingParty(): Combatant[] {
   return [duelist, crimson, bodyguard];
 }
 
-type EnemyMove = { name: string; subtitle: string; damage: number; drain?: number; vfx: Ability['vfx']; accentHex: number; cooldownTurns?: number; initialCooldown?: number };
+type EnemyMove = { name: string; damage: number; drain?: number; vfx: Ability['vfx']; accentHex: number; cooldownTurns?: number; initialCooldown?: number };
 
 /** Enemy kits deal Physical damage. Area moves hit every hero. */
 function enemyKit(prefix: string, basic: EnemyMove, skill: EnemyMove & { area?: boolean }, ult: EnemyMove): Ability[] {
@@ -251,7 +242,6 @@ function enemyKit(prefix: string, basic: EnemyMove, skill: EnemyMove & { area?: 
     id: `${prefix}_${kind === 'ultimate' ? 'ult' : kind}`,
     name: m.name,
     kind,
-    subtitle: m.subtitle,
     description: describe(m, area),
     cardArt: '',
     targetScope: area ? 'allEnemies' : 'singleEnemy',
@@ -292,9 +282,9 @@ export function makeNode1Enemies(): Combatant[] {
       nextIntent: { type: 'strike', damage: 3 },
       abilities: enemyKit(
         'stalker',
-        { name: 'Rend', subtitle: 'Attack', damage: 3, vfx: 'shadowClaw', accentHex: 0xd93b52 },
-        { name: 'Pounce', subtitle: 'Dread', damage: 1, drain: 1, vfx: 'dreadMist', accentHex: 0x9b5de5, cooldownTurns: 2, initialCooldown: 1 },
-        { name: 'Howl', subtitle: 'All Heroes', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 4, initialCooldown: 2 }
+        { name: 'Rend', damage: 3, vfx: 'shadowClaw', accentHex: 0xd93b52 },
+        { name: 'Pounce', damage: 1, drain: 1, vfx: 'dreadMist', accentHex: 0x9b5de5, cooldownTurns: 2, initialCooldown: 1 },
+        { name: 'Howl', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 4, initialCooldown: 2 }
       )
     },
     {
@@ -315,9 +305,9 @@ export function makeNode1Enemies(): Combatant[] {
       nextIntent: { type: 'dread', damage: 1, sanityDrain: 2 },
       abilities: enemyKit(
         'acolyte',
-        { name: 'Dirge', subtitle: 'Attack', damage: 3, vfx: 'shadowClaw', accentHex: 0xb5838d },
-        { name: 'Chant', subtitle: 'Dread', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x9b5de5, cooldownTurns: 2, initialCooldown: 0 },
-        { name: 'Requiem', subtitle: 'All Heroes', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 4, initialCooldown: 2 }
+        { name: 'Dirge', damage: 3, vfx: 'shadowClaw', accentHex: 0xb5838d },
+        { name: 'Chant', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x9b5de5, cooldownTurns: 2, initialCooldown: 0 },
+        { name: 'Requiem', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 4, initialCooldown: 2 }
       )
     },
     {
@@ -344,9 +334,9 @@ export function makeNode1Enemies(): Combatant[] {
 function wraithKit(prefix: string): Ability[] {
   return enemyKit(
     prefix,
-    { name: 'Swing', subtitle: 'Attack', damage: 2, vfx: 'shadowClaw', accentHex: 0x9d4edd },
-    { name: 'Fumes', subtitle: 'All Heroes', damage: 1, drain: 1, vfx: 'dreadMist', accentHex: 0x9b5de5, cooldownTurns: 2, initialCooldown: 0, area: true },
-    { name: 'Toll', subtitle: 'All Heroes', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 4, initialCooldown: 2 }
+    { name: 'Swing', damage: 2, vfx: 'shadowClaw', accentHex: 0x9d4edd },
+    { name: 'Fumes', damage: 1, drain: 1, vfx: 'dreadMist', accentHex: 0x9b5de5, cooldownTurns: 2, initialCooldown: 0, area: true },
+    { name: 'Toll', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 4, initialCooldown: 2 }
   );
 }
 
@@ -371,9 +361,9 @@ export function makeBossEncounter(): Combatant[] {
       isBoss: true,
       abilities: enemyKit(
         'seraph',
-        { name: 'Smite', subtitle: 'Dread', damage: 3, drain: 1, vfx: 'dreadMist', accentHex: 0xe6c373 },
-        { name: 'Lament', subtitle: 'All Heroes', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0xc77dff, cooldownTurns: 2, initialCooldown: 0, area: true },
-        { name: 'Judgment', subtitle: 'All Heroes', damage: 2, drain: 2, vfx: 'seraphJudgement', accentHex: 0xffd166, cooldownTurns: 3, initialCooldown: 2 }
+        { name: 'Smite', damage: 3, drain: 1, vfx: 'dreadMist', accentHex: 0xe6c373 },
+        { name: 'Lament', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0xc77dff, cooldownTurns: 2, initialCooldown: 0, area: true },
+        { name: 'Judgment', damage: 2, drain: 2, vfx: 'seraphJudgement', accentHex: 0xffd166, cooldownTurns: 3, initialCooldown: 2 }
       )
     },
     {

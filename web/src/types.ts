@@ -59,7 +59,6 @@ export interface Ability {
   id: string;
   name: string;
   kind: AbilityKind;
-  subtitle: string;
   description: string;
   cardArt: string;
   targetScope: TargetScope;
