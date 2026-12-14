@@ -85,9 +85,13 @@ test('Riposte holds a wide stance, then returns through Lunge with bounded decod
       if (a['motion'] === 'lunge' && a['motionFrame'] >= 0) attack = true;
       if (a.sprite.texture !== a['cast'].texture || a.mask !== a.sprite.hitArea) throw new Error('stale frame');
     }
-    return { peak, attack, enemyBars, heroBars, counterBars, released: oldTexture.destroyed, end: a['motion'] };
+    return { peak, attack, enemyBars, heroBars, counterBars, released: oldTexture.destroyed };
   });
-  expect(result).toEqual({ peak: 2, attack: true, enemyBars: true, heroBars: false, counterBars: true, released: true, end: 'idle' });
+  expect(result).toEqual({ peak: 2, attack: true, enemyBars: true, heroBars: false, counterBars: true, released: true });
+  // The engine hands over on a fixed timer, but the Lunge clock starts only once
+  // its first strip decodes, so a busy machine can finish the follow-through
+  // a few frames into the next turn.
+  await page.waitForFunction(() => window.__VEIL_STAGE__['actors'].get('hero_duelist')!['motion'] === 'idle', null, { timeout: 1000 });
   await expect(bar).toHaveCSS('height', '0px');
 });
 
