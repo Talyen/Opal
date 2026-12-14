@@ -167,6 +167,6 @@ export function highlightKeywords(text: string): string {
   return text.replace(keywordPattern, (word) => {
     const def = KEYWORDS[aliasToId.get(word.toLowerCase())!];
     const pill = def.pillBg ? ` kw-pill" style="--kw:${def.color};--kw-bg:${def.pillBg}` : `" style="--kw:${def.color}`;
-    return `<strong class="kw kw-${def.id}${pill}" title="${def.description.replace(/"/g, '&quot;')}">${word}</strong>`;
+    return `<strong class="kw kw-${def.id}${pill}">${word}</strong>`;
   });
 }
