@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { makeBossEncounter, makeNode1Enemies, makeStartingParty } from './content';
+import { KEYWORDS } from './keywords';
 import { cssVar, PALETTE, type PaletteToken } from './palette';
 import type { Ability, Combatant } from './types';
 
@@ -16,7 +17,6 @@ sources['./styles.css'] = css;
 const heroes = makeStartingParty();
 const enemies = [...makeNode1Enemies(), ...makeBossEncounter()];
 const roster: Combatant[] = [...heroes, ...enemies];
-const pct = (ratio: number) => `${Math.round(ratio * 100)}%`;
 
 describe('roster content', () => {
   it('gives every combatant a unique id and a Basic / Skill / Ultimate kit', () => {
@@ -47,40 +47,56 @@ describe('roster content', () => {
   it('describes every effect an ability resolves', () => {
     const check = (a: Ability, needle: string) => expect(a.description, a.id).toContain(needle);
     for (const c of roster) {
-      const [one, all] = c.isHero ? ['Hit an enemy', 'Hit all enemies'] : ['Hit a hero', 'Hit all heroes'];
       for (const a of c.abilities) {
         for (const eff of a.effects) {
-        switch (eff.type) {
-          case 'damage':
-            check(a, a.targetScope === 'allEnemies' ? all : one);
-            if (eff.lifestealRatio) check(a, `${eff.lifestealParty ? 'Every hero Leeches' : 'Leech'} ${pct(eff.lifestealRatio)}`);
-            if (eff.sanityDrain) check(a, `Drain ${eff.sanityDrain} Sanity`);
-            break;
-          case 'hpCost':
-            check(a, `${pct(eff.ratio)} of max Health`);
-            break;
-          case 'riposte':
-            check(a, 'Counter');
-            check(a, 'Lunge');
-            break;
-          case 'shield':
-            check(a, `${eff.amount} Block`);
-            break;
-          case 'sanity':
-            check(a, `${eff.amount} Sanity`);
-            break;
-          case 'torchlight':
-            check(a, `${eff.delta} Torchlight`);
-            break;
-          case 'heal':
-            check(a, `${eff.amount}`);
-            break;
-          case 'atkBuff':
-          case 'reduceCooldown':
-            check(a, `${eff.turns}`);
-            break;
+          switch (eff.type) {
+            case 'damage': {
+              const side = a.targetScope === 'allEnemies' ? (c.isHero ? ' to all enemies' : ' to every hero') : '';
+              check(a, `Deal ${eff.amount} ${KEYWORDS[eff.damageType].label} damage${side}.`);
+              if (eff.leech) check(a, 'Leech');
+              if (eff.partyLeech) check(a, 'Every hero Leeches');
+              if (eff.sanityDrain) check(a, `Drain ${eff.sanityDrain} Sanity`);
+              break;
+            }
+            case 'detonate':
+              check(a, `Detonate all enemy ${KEYWORDS[eff.status].label}`);
+              break;
+            case 'hpCost':
+              check(a, `Pay ${eff.amount} Health`);
+              break;
+            case 'riposte':
+              check(a, 'Counter the next enemy attack as Bleed');
+              break;
+            case 'shield':
+              check(a, `${eff.amount} Block`);
+              break;
+            case 'armor':
+              check(a, `${eff.amount} Armor`);
+              break;
+            case 'thorns':
+              check(a, `${eff.amount} Thorns`);
+              break;
+            case 'sanity':
+              check(a, `${eff.amount} Sanity`);
+              break;
+            case 'torchlight':
+              check(a, `${eff.delta} Torchlight`);
+              break;
+            case 'heal':
+              check(a, `${eff.amount}`);
+              break;
+          }
         }
-        }
+      }
+    }
+  });
+
+  it('starts every number low', () => {
+    for (const c of roster) {
+      expect(c.maxHP, c.id).toBeLessThanOrEqual(c.isBoss ? 40 : 20);
+      expect(c.sanity, c.id).toBeLessThanOrEqual(10);
+      for (const eff of c.abilities.flatMap((a) => a.effects)) {
+        if ('amount' in eff) expect(eff.amount, c.id).toBeLessThanOrEqual(4);
       }
     }
   });

@@ -1,6 +1,6 @@
 import { Container, type Filter, Graphics, MeshPlane, Sprite, type Texture } from 'pixi.js';
 import { type AlphaMask, alphaMaskFor } from './alphaMask';
-import { getEffectiveSanityTier } from './engine';
+import { getEffectiveSanityTier, SANITY_DIRE, SANITY_LUCID, SANITY_MAX, TORCH_MAX } from './engine';
 import { castProfile, contactPoints, FOOTING, type Footing, type LandscapeLight, type Pose, projectShadow } from './grounding';
 import {
   applyLandscapeLight,
@@ -79,7 +79,7 @@ export class CombatantActor {
   private hoverBlend = 0;
   readyKind: AbilityKind | null = null;
   readyAccent = 0xebd18b;
-  sanityValue = 100;
+  sanityValue = SANITY_MAX;
   sanityTier: SanityTier = 'lucid';
 
   isTargeted = false;
@@ -321,7 +321,7 @@ export class CombatantActor {
     this.readyAccent = readyAccent;
     this.sanityValue = unit.sanity;
     this.sanityTier = getEffectiveSanityTier(unit);
-    this.currentTorch = Math.max(0.1, Math.min(1, torchlight / 100));
+    this.currentTorch = Math.max(0.1, Math.min(1, torchlight / TORCH_MAX));
     this.targetDepth = recessed ? 0.88 : 0.0;
 
     if (unit.currentHP <= 0) {
@@ -356,10 +356,10 @@ export class CombatantActor {
         this.baseTint = 0xfff4d9;
         this.sanityHalo.visible = true;
         this.sanityHalo.clear().circle(0, 0, 42).stroke({ color: 0xebd18b, width: 1.5, alpha: 0.58 });
-      } else if (unit.sanity <= 34) {
+      } else if (unit.sanity <= SANITY_DIRE) {
         this.baseTint = 0xa892cc;
         this.sanityHalo.visible = false;
-      } else if (unit.sanity < 60) {
+      } else if (unit.sanity < SANITY_LUCID) {
         this.baseTint = 0xd2c8e8;
         this.sanityHalo.visible = false;
       } else {
@@ -437,9 +437,9 @@ export class CombatantActor {
       }
     }
 
-    if (this.isHero && (this.sanityValue < 60 || this.sanityTier === 'afflicted' || this.sanityTier === 'virtuous')) {
+    if (this.isHero && (this.sanityValue < SANITY_LUCID || this.sanityTier === 'afflicted' || this.sanityTier === 'virtuous')) {
       this.wispTimer += dt;
-      const interval = this.sanityTier === 'afflicted' || this.sanityValue <= 34 ? 0.26 : 0.55;
+      const interval = this.sanityTier === 'afflicted' || this.sanityValue <= SANITY_DIRE ? 0.26 : 0.55;
       if (this.wispTimer > interval) {
         this.wispTimer = 0;
         const isVirtue = this.sanityTier === 'virtuous';

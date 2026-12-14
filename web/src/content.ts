@@ -1,5 +1,5 @@
 import type { LandscapeLight } from './grounding';
-import type { Combatant } from './types';
+import type { Ability, Combatant, CombatantStatus } from './types';
 
 // Keep the pool order stable for seeded replays.
 export const LANDSCAPE_LIGHTS: Record<string, LandscapeLight> = {
@@ -14,6 +14,11 @@ export const LANDSCAPE_LIGHTS: Record<string, LandscapeLight> = {
 };
 export const BATTLE_BACKGROUNDS = Object.keys(LANDSCAPE_LIGHTS);
 
+export const emptyStatus = (): CombatantStatus => ({
+  armor: 0, forge: 0, thorns: 0, burn: 0, poison: 0, bleed: 0,
+  freezeBuildup: 0, stunBuildup: 0, skipTurns: 0, ccImmunityTurns: 0
+});
+
 export function makeStartingParty(): Combatant[] {
   const duelist: Combatant = {
     id: 'hero_duelist',
@@ -25,16 +30,15 @@ export function makeStartingParty(): Combatant[] {
     ultimateArtPath: 'assets/bg/ult_duelist.webp',
     slotIndex: 0,
     baseHeight: 272,
-    maxHP: 138,
-    currentHP: 138,
+    maxHP: 12,
+    currentHP: 12,
     shield: 0,
-    attack: 30,
     speed: 126,
-    sanity: 96,
+    status: emptyStatus(),
+    sanity: 10,
     resolveState: 'none',
     skillCooldown: 0,
     ultimateCooldown: 2,
-    atkBuffTurns: 0,
     nextIntent: { type: 'strike', damage: 0 },
     isBoss: false,
     bossPhaseTwo: false,
@@ -44,19 +48,19 @@ export function makeStartingParty(): Combatant[] {
         name: 'Lunge',
         kind: 'basic',
         subtitle: 'Quick Thrust',
-        description: 'Hit an enemy.',
+        description: 'Deal 2 Physical damage.',
         cardArt: 'assets/cards/card_duelist_basic.webp',
         targetScope: 'singleEnemy',
         vfx: 'rapierLunge',
         accentHex: 0xe2d6be,
-        effects: [{ type: 'damage', multiplier: 1.0 }]
+        effects: [{ type: 'damage', amount: 2, damageType: 'physical' }]
       },
       {
         id: 'duelist_skill',
         name: 'Riposte',
         kind: 'skill',
         subtitle: 'Counter Stance',
-        description: 'Gain 12 Block.\nCounter the next enemy to attack any hero before your next turn with Lunge.',
+        description: 'Gain 2 Block.\nCounter the next enemy attack as Bleed.',
         cardArt: 'assets/cards/card_duelist_skill.webp',
         targetScope: 'self',
         cooldownTurns: 2,
@@ -64,7 +68,7 @@ export function makeStartingParty(): Combatant[] {
         vfx: 'riposte',
         accentHex: 0xd9c7a3,
         effects: [
-          { type: 'shield', amount: 12, target: 'self' },
+          { type: 'shield', amount: 2, target: 'self' },
           { type: 'riposte' }
         ]
       },
@@ -73,15 +77,16 @@ export function makeStartingParty(): Combatant[] {
         name: 'Sever',
         kind: 'ultimate',
         subtitle: 'Finishing Cut',
-        description: 'Hit an enemy with a devastating blow.',
+        description: 'Deal 2 Bleed damage to all enemies.\nDetonate all enemy Bleed.',
         cardArt: 'assets/cards/card_duelist_ult.webp',
-        targetScope: 'singleEnemy',
+        targetScope: 'allEnemies',
         cooldownTurns: 3,
         initialCooldown: 2,
         vfx: 'coupDeGrace',
         accentHex: 0xfff1d6,
         effects: [
-          { type: 'damage', multiplier: 2.3 }
+          { type: 'damage', amount: 2, damageType: 'bleed' },
+          { type: 'detonate', status: 'bleed' }
         ]
       }
     ]
@@ -97,16 +102,15 @@ export function makeStartingParty(): Combatant[] {
     ultimateArtPath: 'assets/bg/ult_crimson.webp',
     slotIndex: 1,
     baseHeight: 280,
-    maxHP: 128,
-    currentHP: 128,
+    maxHP: 11,
+    currentHP: 11,
     shield: 0,
-    attack: 33,
     speed: 118,
-    sanity: 90,
+    status: emptyStatus(),
+    sanity: 9,
     resolveState: 'none',
     skillCooldown: 0,
     ultimateCooldown: 3,
-    atkBuffTurns: 0,
     nextIntent: { type: 'strike', damage: 0 },
     isBoss: false,
     bossPhaseTwo: false,
@@ -116,19 +120,19 @@ export function makeStartingParty(): Combatant[] {
         name: 'Siphon',
         kind: 'basic',
         subtitle: 'Drinks Vitality',
-        description: 'Hit an enemy.\nLeech 30% of damage dealt.',
+        description: 'Deal 3 Physical damage.\nLeech.',
         cardArt: 'assets/cards/card_crimson_basic.webp',
         targetScope: 'singleEnemy',
         vfx: 'bloodLance',
         accentHex: 0xff3b5c,
-        effects: [{ type: 'damage', multiplier: 1.0, lifestealRatio: 0.3, lifestealMin: 6 }]
+        effects: [{ type: 'damage', amount: 3, damageType: 'physical', leech: true }]
       },
       {
         id: 'crimson_skill',
         name: 'Tithe',
         kind: 'skill',
         subtitle: 'Blood Torrent',
-        description: 'Pay 10% of max Health.\nHit all enemies.',
+        description: 'Pay 2 Health.\nDeal 2 Bleed damage to all enemies.',
         cardArt: 'assets/cards/card_crimson_skill.webp',
         targetScope: 'allEnemies',
         cooldownTurns: 2,
@@ -136,8 +140,8 @@ export function makeStartingParty(): Combatant[] {
         vfx: 'sanguineTithe',
         accentHex: 0xe0213f,
         effects: [
-          { type: 'hpCost', ratio: 0.1 },
-          { type: 'damage', multiplier: 1.25 }
+          { type: 'hpCost', amount: 2 },
+          { type: 'damage', amount: 2, damageType: 'bleed' }
         ]
       },
       {
@@ -145,14 +149,14 @@ export function makeStartingParty(): Combatant[] {
         name: 'Communion',
         kind: 'ultimate',
         subtitle: 'Party Leech',
-        description: 'Hit all enemies.\nEvery hero Leeches 25% of damage dealt.',
+        description: 'Deal 3 Bleed damage to all enemies.\nEvery hero Leeches.',
         cardArt: 'assets/cards/card_crimson_ult.webp',
         targetScope: 'allEnemies',
         cooldownTurns: 4,
         initialCooldown: 3,
         vfx: 'crimsonCommunion',
         accentHex: 0xff1e45,
-        effects: [{ type: 'damage', multiplier: 1.4, lifestealRatio: 0.25, lifestealParty: true }]
+        effects: [{ type: 'damage', amount: 3, damageType: 'bleed', partyLeech: true }]
       }
     ]
   };
@@ -167,16 +171,15 @@ export function makeStartingParty(): Combatant[] {
     ultimateArtPath: 'assets/bg/ult_bodyguard.webp',
     slotIndex: 2,
     baseHeight: 278,
-    maxHP: 185,
-    currentHP: 185,
+    maxHP: 16,
+    currentHP: 16,
     shield: 0,
-    attack: 24,
     speed: 104,
-    sanity: 100,
+    status: emptyStatus(),
+    sanity: 10,
     resolveState: 'none',
     skillCooldown: 0,
     ultimateCooldown: 3,
-    atkBuffTurns: 0,
     nextIntent: { type: 'strike', damage: 0 },
     isBoss: false,
     bossPhaseTwo: false,
@@ -185,15 +188,15 @@ export function makeStartingParty(): Combatant[] {
         id: 'bodyguard_basic',
         name: 'Rebuke',
         kind: 'basic',
-        subtitle: 'Self Block',
-        description: 'Hit an enemy.\nGain 12 Block.',
+        subtitle: 'Stunning Blow',
+        description: 'Deal 2 Stun damage.\nGain 1 Armor.',
         cardArt: 'assets/cards/card_bodyguard_basic.webp',
         targetScope: 'singleEnemy',
         vfx: 'pommelRebuke',
         accentHex: 0xf2e6c8,
         effects: [
-          { type: 'damage', multiplier: 0.9 },
-          { type: 'shield', amount: 12, target: 'self' }
+          { type: 'damage', amount: 2, damageType: 'stun' },
+          { type: 'armor', amount: 1, target: 'self' }
         ]
       },
       {
@@ -201,7 +204,7 @@ export function makeStartingParty(): Combatant[] {
         name: 'Interpose',
         kind: 'skill',
         subtitle: 'Steady Nerve',
-        description: 'Gain 28 Block.\nRestore 10 Sanity to a hero.',
+        description: 'Gain 3 Block and 2 Thorns.\nRestore 1 Sanity to a hero.',
         cardArt: 'assets/cards/card_bodyguard_skill.webp',
         targetScope: 'singleAlly',
         cooldownTurns: 2,
@@ -209,16 +212,17 @@ export function makeStartingParty(): Combatant[] {
         vfx: 'swornWard',
         accentHex: 0x6ed6d0,
         effects: [
-          { type: 'shield', amount: 28, target: 'self' },
-          { type: 'sanity', amount: 10, target: 'targets' }
+          { type: 'shield', amount: 3, target: 'self' },
+          { type: 'thorns', amount: 2, target: 'self' },
+          { type: 'sanity', amount: 1, target: 'targets' }
         ]
       },
       {
         id: 'bodyguard_ult',
         name: 'Aegis',
         kind: 'ultimate',
-        subtitle: 'Party Shield',
-        description: 'Every hero gains 30 Block and 12 Sanity.\nGain 20 Torchlight.',
+        subtitle: 'Party Armor',
+        description: 'Every hero gains 2 Armor and 1 Sanity.\nGain 2 Torchlight.',
         cardArt: 'assets/cards/card_bodyguard_ult.webp',
         targetScope: 'allAllies',
         cooldownTurns: 4,
@@ -226,9 +230,9 @@ export function makeStartingParty(): Combatant[] {
         vfx: 'prismaticMantle',
         accentHex: 0xa7e8ff,
         effects: [
-          { type: 'shield', amount: 30 },
-          { type: 'sanity', amount: 12, target: 'targets' },
-          { type: 'torchlight', delta: 20 }
+          { type: 'armor', amount: 2, target: 'targets' },
+          { type: 'sanity', amount: 1, target: 'targets' },
+          { type: 'torchlight', delta: 2 }
         ]
       }
     ]
@@ -237,337 +241,158 @@ export function makeStartingParty(): Combatant[] {
   return [duelist, crimson, bodyguard];
 }
 
+type EnemyMove = { name: string; subtitle: string; damage: number; drain?: number; vfx: Ability['vfx']; accentHex: number; cooldownTurns?: number; initialCooldown?: number };
+
+/** Enemy kits deal Physical damage. Area moves hit every hero. */
+function enemyKit(prefix: string, basic: EnemyMove, skill: EnemyMove & { area?: boolean }, ult: EnemyMove): Ability[] {
+  const describe = (m: EnemyMove, area: boolean) =>
+    `Deal ${m.damage} Physical damage${area ? ' to every hero' : ''}.${m.drain ? `\nDrain ${m.drain} Sanity.` : ''}`;
+  const build = (kind: Ability['kind'], m: EnemyMove, area: boolean): Ability => ({
+    id: `${prefix}_${kind === 'ultimate' ? 'ult' : kind}`,
+    name: m.name,
+    kind,
+    subtitle: m.subtitle,
+    description: describe(m, area),
+    cardArt: '',
+    targetScope: area ? 'allEnemies' : 'singleEnemy',
+    ...(kind === 'basic' ? {} : { cooldownTurns: m.cooldownTurns, initialCooldown: m.initialCooldown }),
+    vfx: m.vfx,
+    accentHex: m.accentHex,
+    effects: [{ type: 'damage', amount: m.damage, damageType: 'physical', ...(m.drain ? { sanityDrain: m.drain } : {}) }]
+  });
+  return [build('basic', basic, false), build('skill', skill, skill.area ?? false), build('ultimate', ult, true)];
+}
+
+const enemyBase = {
+  isHero: false,
+  shield: 0,
+  resolveState: 'none',
+  isBoss: false,
+  bossPhaseTwo: false,
+  sanity: 10
+} as const;
+
 export function makeNode1Enemies(): Combatant[] {
   return [
     {
+      ...enemyBase,
       id: 'enemy_stalker',
       name: 'Gloom Stalker',
       title: 'Shadow Hound',
-      isHero: false,
       spritePath: 'assets/sprites/enemy_stalker.webp',
       portraitPath: 'assets/sprites/portrait_enemy_stalker.webp',
       slotIndex: 0,
       baseHeight: 245,
-      maxHP: 130,
-      currentHP: 130,
-      shield: 0,
-      attack: 22,
+      maxHP: 14,
+      currentHP: 14,
       speed: 112,
-      sanity: 100,
-      resolveState: 'none',
+      status: emptyStatus(),
       skillCooldown: 1,
       ultimateCooldown: 2,
-      atkBuffTurns: 0,
-      nextIntent: { type: 'strike', damage: 22 },
-      isBoss: false,
-      bossPhaseTwo: false,
-      abilities: [
-        {
-          id: 'stalker_basic',
-          name: 'Rend',
-          kind: 'basic',
-          subtitle: 'Attack',
-          description: 'Hit a hero.',
-          cardArt: '',
-          targetScope: 'singleEnemy',
-          vfx: 'shadowClaw',
-          accentHex: 0xd93b52,
-          effects: [{ type: 'damage', multiplier: 1.0 }]
-        },
-        {
-          id: 'stalker_skill',
-          name: 'Pounce',
-          kind: 'skill',
-          subtitle: 'Dread',
-          description: 'Hit a hero.\nDrain 14 Sanity.',
-          cardArt: '',
-          targetScope: 'singleEnemy',
-          cooldownTurns: 2,
-          initialCooldown: 1,
-          vfx: 'dreadMist',
-          accentHex: 0x9b5de5,
-          effects: [{ type: 'damage', multiplier: 0.75, sanityDrain: 14 }]
-        },
-        {
-          id: 'stalker_ult',
-          name: 'Howl',
-          kind: 'ultimate',
-          subtitle: 'All Heroes',
-          description: 'Hit all heroes.\nDrain 16 Sanity.',
-          cardArt: '',
-          targetScope: 'allEnemies',
-          cooldownTurns: 4,
-          initialCooldown: 2,
-          vfx: 'dreadMist',
-          accentHex: 0x7b2cbf,
-          effects: [{ type: 'damage', multiplier: 0.65, sanityDrain: 16 }]
-        }
-      ]
+      nextIntent: { type: 'strike', damage: 3 },
+      abilities: enemyKit(
+        'stalker',
+        { name: 'Rend', subtitle: 'Attack', damage: 3, vfx: 'shadowClaw', accentHex: 0xd93b52 },
+        { name: 'Pounce', subtitle: 'Dread', damage: 1, drain: 1, vfx: 'dreadMist', accentHex: 0x9b5de5, cooldownTurns: 2, initialCooldown: 1 },
+        { name: 'Howl', subtitle: 'All Heroes', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 4, initialCooldown: 2 }
+      )
     },
     {
+      ...enemyBase,
       id: 'enemy_acolyte',
       name: 'Hollow Acolyte',
       title: 'Dread Cantor',
-      isHero: false,
       spritePath: 'assets/sprites/enemy_acolyte.webp',
       portraitPath: 'assets/sprites/portrait_enemy_acolyte.webp',
       slotIndex: 1,
       baseHeight: 262,
-      maxHP: 145,
-      currentHP: 145,
-      shield: 0,
-      attack: 18,
+      maxHP: 15,
+      currentHP: 15,
       speed: 98,
-      sanity: 100,
-      resolveState: 'none',
+      status: emptyStatus(),
       skillCooldown: 0,
       ultimateCooldown: 2,
-      atkBuffTurns: 0,
-      nextIntent: { type: 'dread', damage: 15, sanityDrain: 18 },
-      isBoss: false,
-      bossPhaseTwo: false,
-      abilities: [
-        {
-          id: 'acolyte_basic',
-          name: 'Dirge',
-          kind: 'basic',
-          subtitle: 'Attack',
-          description: 'Hit a hero.',
-          cardArt: '',
-          targetScope: 'singleEnemy',
-          vfx: 'shadowClaw',
-          accentHex: 0xb5838d,
-          effects: [{ type: 'damage', multiplier: 1.0 }]
-        },
-        {
-          id: 'acolyte_skill',
-          name: 'Chant',
-          kind: 'skill',
-          subtitle: 'Dread',
-          description: 'Hit a hero.\nDrain 18 Sanity.',
-          cardArt: '',
-          targetScope: 'singleEnemy',
-          cooldownTurns: 2,
-          initialCooldown: 0,
-          vfx: 'dreadMist',
-          accentHex: 0x9b5de5,
-          effects: [{ type: 'damage', multiplier: 0.85, sanityDrain: 18 }]
-        },
-        {
-          id: 'acolyte_ult',
-          name: 'Requiem',
-          kind: 'ultimate',
-          subtitle: 'All Heroes',
-          description: 'Hit all heroes.\nDrain 20 Sanity.',
-          cardArt: '',
-          targetScope: 'allEnemies',
-          cooldownTurns: 4,
-          initialCooldown: 2,
-          vfx: 'dreadMist',
-          accentHex: 0x7b2cbf,
-          effects: [{ type: 'damage', multiplier: 0.72, sanityDrain: 20 }]
-        }
-      ]
+      nextIntent: { type: 'dread', damage: 1, sanityDrain: 2 },
+      abilities: enemyKit(
+        'acolyte',
+        { name: 'Dirge', subtitle: 'Attack', damage: 3, vfx: 'shadowClaw', accentHex: 0xb5838d },
+        { name: 'Chant', subtitle: 'Dread', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x9b5de5, cooldownTurns: 2, initialCooldown: 0 },
+        { name: 'Requiem', subtitle: 'All Heroes', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 4, initialCooldown: 2 }
+      )
     },
     {
+      ...enemyBase,
       id: 'enemy_wraith',
       name: 'Censer Wraith',
       title: 'Lantern Phantom',
-      isHero: false,
       spritePath: 'assets/sprites/enemy_wraith.webp',
       portraitPath: 'assets/sprites/portrait_enemy_wraith.webp',
       slotIndex: 2,
       baseHeight: 262,
-      maxHP: 120,
-      currentHP: 120,
-      shield: 0,
-      attack: 16,
+      maxHP: 13,
+      currentHP: 13,
       speed: 102,
-      sanity: 100,
-      resolveState: 'none',
+      status: emptyStatus(),
       skillCooldown: 0,
       ultimateCooldown: 2,
-      atkBuffTurns: 0,
-      nextIntent: { type: 'aoeDread', damage: 10, sanityDrain: 14 },
-      isBoss: false,
-      bossPhaseTwo: false,
-      abilities: [
-        {
-          id: 'wraith_basic',
-          name: 'Swing',
-          kind: 'basic',
-          subtitle: 'Attack',
-          description: 'Hit a hero.',
-          cardArt: '',
-          targetScope: 'singleEnemy',
-          vfx: 'shadowClaw',
-          accentHex: 0x9d4edd,
-          effects: [{ type: 'damage', multiplier: 1.0 }]
-        },
-        {
-          id: 'wraith_skill',
-          name: 'Fumes',
-          kind: 'skill',
-          subtitle: 'All Heroes',
-          description: 'Hit all heroes.\nDrain 14 Sanity.',
-          cardArt: '',
-          targetScope: 'allEnemies',
-          cooldownTurns: 2,
-          initialCooldown: 0,
-          vfx: 'dreadMist',
-          accentHex: 0x9b5de5,
-          effects: [{ type: 'damage', multiplier: 0.65, sanityDrain: 14 }]
-        },
-        {
-          id: 'wraith_ult',
-          name: 'Toll',
-          kind: 'ultimate',
-          subtitle: 'All Heroes',
-          description: 'Hit all heroes.\nDrain 20 Sanity.',
-          cardArt: '',
-          targetScope: 'allEnemies',
-          cooldownTurns: 4,
-          initialCooldown: 2,
-          vfx: 'dreadMist',
-          accentHex: 0x7b2cbf,
-          effects: [{ type: 'damage', multiplier: 0.85, sanityDrain: 20 }]
-        }
-      ]
+      nextIntent: { type: 'aoeDread', damage: 1, sanityDrain: 1 },
+      abilities: wraithKit('wraith')
     }
   ];
+}
+
+function wraithKit(prefix: string): Ability[] {
+  return enemyKit(
+    prefix,
+    { name: 'Swing', subtitle: 'Attack', damage: 2, vfx: 'shadowClaw', accentHex: 0x9d4edd },
+    { name: 'Fumes', subtitle: 'All Heroes', damage: 1, drain: 1, vfx: 'dreadMist', accentHex: 0x9b5de5, cooldownTurns: 2, initialCooldown: 0, area: true },
+    { name: 'Toll', subtitle: 'All Heroes', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 4, initialCooldown: 2 }
+  );
 }
 
 export function makeBossEncounter(): Combatant[] {
   return [
     {
+      ...enemyBase,
       id: 'enemy_seraph',
       name: 'The Weeping Seraph',
       title: 'Fallen Gilded Choir',
-      isHero: false,
       spritePath: 'assets/sprites/enemy_seraph.webp',
       portraitPath: 'assets/sprites/portrait_enemy_seraph.webp',
       slotIndex: 0,
       baseHeight: 365,
-      maxHP: 410,
-      currentHP: 410,
-      shield: 0,
-      attack: 28,
+      maxHP: 40,
+      currentHP: 40,
       speed: 110,
-      sanity: 100,
-      resolveState: 'none',
+      status: emptyStatus(),
       skillCooldown: 0,
       ultimateCooldown: 2,
-      atkBuffTurns: 0,
-      nextIntent: { type: 'dread', damage: 24, sanityDrain: 20 },
+      nextIntent: { type: 'dread', damage: 3, sanityDrain: 1 },
       isBoss: true,
-      bossPhaseTwo: false,
-      abilities: [
-        {
-          id: 'seraph_basic',
-          name: 'Smite',
-          kind: 'basic',
-          subtitle: 'Dread',
-          description: 'Hit a hero.\nDrain 14 Sanity.',
-          cardArt: '',
-          targetScope: 'singleEnemy',
-          vfx: 'dreadMist',
-          accentHex: 0xe6c373,
-          effects: [{ type: 'damage', multiplier: 0.9, sanityDrain: 14 }]
-        },
-        {
-          id: 'seraph_skill',
-          name: 'Lament',
-          kind: 'skill',
-          subtitle: 'All Heroes',
-          description: 'Hit all heroes.\nDrain 16 Sanity.',
-          cardArt: '',
-          targetScope: 'allEnemies',
-          cooldownTurns: 2,
-          initialCooldown: 0,
-          vfx: 'dreadMist',
-          accentHex: 0xc77dff,
-          effects: [{ type: 'damage', multiplier: 0.6, sanityDrain: 16 }]
-        },
-        {
-          id: 'seraph_ult',
-          name: 'Judgment',
-          kind: 'ultimate',
-          subtitle: 'All Heroes',
-          description: 'Hit all heroes.\nDrain 24 Sanity.',
-          cardArt: '',
-          targetScope: 'allEnemies',
-          cooldownTurns: 3,
-          initialCooldown: 2,
-          vfx: 'seraphJudgement',
-          accentHex: 0xffd166,
-          effects: [{ type: 'damage', multiplier: 0.88, sanityDrain: 24 }]
-        }
-      ]
+      abilities: enemyKit(
+        'seraph',
+        { name: 'Smite', subtitle: 'Dread', damage: 3, drain: 1, vfx: 'dreadMist', accentHex: 0xe6c373 },
+        { name: 'Lament', subtitle: 'All Heroes', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0xc77dff, cooldownTurns: 2, initialCooldown: 0, area: true },
+        { name: 'Judgment', subtitle: 'All Heroes', damage: 2, drain: 2, vfx: 'seraphJudgement', accentHex: 0xffd166, cooldownTurns: 3, initialCooldown: 2 }
+      )
     },
     {
+      ...enemyBase,
       id: 'enemy_wraith_boss',
       name: 'Choir Wraith',
       title: 'Attendant',
-      isHero: false,
       spritePath: 'assets/sprites/enemy_wraith.webp',
       portraitPath: 'assets/sprites/portrait_enemy_wraith.webp',
       slotIndex: 1,
       baseHeight: 255,
-      maxHP: 125,
-      currentHP: 125,
-      shield: 0,
-      attack: 16,
+      maxHP: 13,
+      currentHP: 13,
       speed: 96,
-      sanity: 100,
-      resolveState: 'none',
+      status: emptyStatus(),
       skillCooldown: 0,
       ultimateCooldown: 2,
-      atkBuffTurns: 0,
-      nextIntent: { type: 'aoeDread', damage: 11, sanityDrain: 14 },
-      isBoss: false,
-      bossPhaseTwo: false,
-      abilities: [
-        {
-          id: 'choir_basic',
-          name: 'Swing',
-          kind: 'basic',
-          subtitle: 'Attack',
-          description: 'Hit a hero.',
-          cardArt: '',
-          targetScope: 'singleEnemy',
-          vfx: 'shadowClaw',
-          accentHex: 0x9d4edd,
-          effects: [{ type: 'damage', multiplier: 1.0 }]
-        },
-        {
-          id: 'choir_skill',
-          name: 'Fumes',
-          kind: 'skill',
-          subtitle: 'All Heroes',
-          description: 'Hit all heroes.\nDrain 14 Sanity.',
-          cardArt: '',
-          targetScope: 'allEnemies',
-          cooldownTurns: 2,
-          initialCooldown: 0,
-          vfx: 'dreadMist',
-          accentHex: 0x9b5de5,
-          effects: [{ type: 'damage', multiplier: 0.68, sanityDrain: 14 }]
-        },
-        {
-          id: 'choir_ult',
-          name: 'Toll',
-          kind: 'ultimate',
-          subtitle: 'All Heroes',
-          description: 'Hit all heroes.\nDrain 20 Sanity.',
-          cardArt: '',
-          targetScope: 'allEnemies',
-          cooldownTurns: 4,
-          initialCooldown: 2,
-          vfx: 'dreadMist',
-          accentHex: 0x7b2cbf,
-          effects: [{ type: 'damage', multiplier: 0.85, sanityDrain: 20 }]
-        }
-      ]
+      nextIntent: { type: 'aoeDread', damage: 1, sanityDrain: 1 },
+      abilities: wraithKit('choir')
     }
   ];
 }

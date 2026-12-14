@@ -126,8 +126,8 @@ async function bootstrap() {
     engine.startNode(3);
   } else if (params.get('shrine') === '1') {
     engine.startNewRun();
-    engine.heroes[0].currentHP = 95;
-    engine.heroes[1].sanity = 42;
+    engine.heroes[0].currentHP = 8;
+    engine.heroes[1].sanity = 4;
     engine.startNode(2);
   } else {
     renderUI();

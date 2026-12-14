@@ -3,8 +3,9 @@
 Opal uses Alchemy's keywords except Mana, with the same ids, labels, colors and effects, plus two of its own: **Sanity** and **Torchlight**. Mana is left out because Opal has no ability costs: abilities use cooldowns only. Opal's older keywords are gone. Composure is now Sanity, Ward is now Block and Lifesteal is now Leech. Strike, Foe, Ally, Marked, Guard, Crit and Execute were removed, along with the Marked, Guard, critical-hit and Execute mechanics.
 
 - **Registry:** `web/src/keywords.ts` holds every definition (label, description, text color, shine pair, optional pill background), the recognized words and inflections, `extractKeywordIds` and `highlightKeywords`. Tooltips, the Profile modal and the Battle Menu all highlight through `formatLines` in `web/src/ui/dom.ts`, so a keyword's color is defined in one place.
-- **Rule stubs:** `web/src/keywordRules.ts` holds pure, engine-independent functions for each effect, covered by `web/src/keywords.test.ts`. Apart from the existing Health, Block, Leech, Sanity and Torchlight behavior, **none of it is wired into combat yet**. Abilities will call these once they are designed for real.
+- **Rules:** `web/src/keywordRules.ts` holds pure, engine-independent functions for each effect, covered by `web/src/keywords.test.ts`. `engine.ts` calls them for every live keyword below. The rest stay stubs until an ability needs them.
 - **Wording:** Alchemy's descriptions mention cards, hands and decks. Opal's wording replaces those with abilities and turns but keeps the effect. Damage over time ticks at the start of the afflicted combatant's turn, because Opal interleaves turns by speed rather than alternating sides.
+- **Ability text:** Damage names its type: `Deal 2 Physical damage.`, `Deal 2 Bleed damage to all enemies.` A status damage type deals that damage and applies the matching status, so there is no separate "Apply N Bleed" line. Keep numbers small; see [Small numbers](CombatDesignPrinciples.md#small-numbers).
 
 ## Status in Opal
 
@@ -12,28 +13,28 @@ Opal uses Alchemy's keywords except Mana, with the same ids, labels, colors and 
 
 | Keyword | Color | Effect | Opal status |
 | --- | --- | --- | --- |
-| Physical | `#cbd5e1` | Physical damage type. | Stub: `DamageType`. All current damage is untyped. |
+| Physical | `#cbd5e1` | Physical damage type. | Live: Lunge, Siphon and every enemy attack. |
 | Holy | `#fde68a` | Holy damage type. | Stub: `DamageType`. |
-| Nature | `#059669` | Nature damage type. | Stub: `DamageType`. |
-| Health | `#f87171` | Health keeps you alive. | Live: `currentHP` and `maxHP`. The Profile shows "Health" (was "Vitality"). |
-| Block | `#7dd3fc` | Absorbs damage before Health. Halves each turn. | Partly live: `shield` absorbs damage but does **not** halve yet. Stub: `decayBlock`, at its owner's turn start. |
-| Leech | `#9f1239` | Restores half the damage dealt as Health. | Partly live: Siphon Leeches 30% (with a minimum heal) and Communion 25% for every hero, through `lifestealRatio`. Stub: `leechHeal` (half). |
-| Dodge | `#bef264` | 5% base chance to avoid each attack damage packet before Block and Armor, preventing its damage and status effects. Hero Dodge is capped at 75%. Damage over time, status-only effects and triggered damage can't be Dodged. Stunned or Frozen targets can't Dodge. | Stub: `dodgeChance`. |
-| Armor | `#9ca3af` | Reduces incoming Physical and Stun damage by 1 per stack. Lose 1 Armor when damaged. | Stub: `resolveHit` (Block first, then Armor). |
-| Forge | `#fdba74` | Adds 1 Physical and Stun damage per stack. | Stub: `forgeBonus`. |
-| Thorns | `#059669` | Consumed when hit, dealing Nature damage to the attacker. | Stub: `triggerThorns` spends every stack for 1 Nature damage each. |
-| Burn | `#fb923c` | Deals damage, then halves. | Stub: `tickBurn`. |
-| Poison | `#15803d` | Deals damage, then loses 20% of its stacks (at least 1). | Stub: `tickPoison`. |
-| Bleed | `#dc2626` | Deals extra damage once, then clears. | Stub: `tickBleed`. |
-| Freeze | `#67e8f9` | Builds toward Frozen, which skips a turn. | Stub: `addCrowdControl` and `ccThreshold`. |
-| Stun | `#fcd34d` | Builds toward Stunned, which skips a turn. | Stub: same as Freeze. |
+| Nature | `#059669` | Nature damage type. | Live: Thorns deal Nature damage. |
+| Health | `#f87171` | Health keeps you alive. | Live: `currentHP` and `maxHP`. Tithe pays Health. |
+| Block | `#7dd3fc` | Absorbs damage before Health. Halves each turn. | Live: `shield`, halved at its owner's turn start. Riposte and Interpose grant it; heroes enter the boss with 2. |
+| Leech | `#9f1239` | Restores half the damage dealt as Health. | Live: half the Health damage dealt, rounded. Siphon heals Crimson; Communion heals every living hero from all of its damage. |
+| Dodge | `#bef264` | 5% base chance to avoid each attack damage packet before Block and Armor, preventing its damage and status effects. Hero Dodge is capped at 75%. Damage over time, status-only effects and triggered damage can't be Dodged. Stunned or Frozen targets can't Dodge. | Stub: `dodgeChance`. No base Dodge is rolled yet. |
+| Armor | `#9ca3af` | Reduces incoming Physical and Stun damage by 1 per stack. Lose 1 Armor when damaged. | Live: `status.armor` through `resolveHit`. Rebuke and Aegis grant it. |
+| Forge | `#fdba74` | Adds 1 Physical and Stun damage per stack. | Live: `status.forge`. The Crown of Gilded Thorns grants every hero 1 at the start of each battle. |
+| Thorns | `#059669` | Consumed when hit, dealing Nature damage to the attacker. | Live: `status.thorns`. Interpose grants it. |
+| Burn | `#fb923c` | Deals damage, then halves. | Live in the engine (`tickBurn`, detonation); no ability applies it yet. |
+| Poison | `#15803d` | Deals damage, then loses 20% of its stacks (at least 1). | Live in the engine (`tickPoison`, detonation); no ability applies it yet. |
+| Bleed | `#dc2626` | Deals extra damage once, then clears. | Live: Tithe, Communion, Sever and the Riposte counter apply it. Sever detonates it. |
+| Freeze | `#67e8f9` | Builds toward Frozen, which skips a turn. | Live in the engine (`addCrowdControl`); no ability deals Freeze yet. |
+| Stun | `#fcd34d` | Builds toward Stunned, which skips a turn. | Live: Rebuke deals Stun damage. |
 | Archery | `#4d7c0f` | Ranged attacks with varied damage types. | Stub: `archeryDamageType`. |
 | Companion | `#78350f` | Summons an allied creature that acts alongside its summoner. | Stub: `CompanionStub` shape only. |
 | Wish | `#f0abfc` | Choose one reward from an offer, normally three choices. | Stub: `wishOffer`. |
 | Consume | `#a78bfa` | Consumed abilities can't be used again this battle. | Stub: `consumeAbility`. |
 | Gold | `#fde047` on a 15% gold pill | Exchanged for goods and services. | Stub: `spendGold`. |
-| Sanity | `#c8a2f7` | A hero's nerve. Low Sanity frays and can break into Affliction; a Resolve check may make the hero Virtuous instead. | Live: `sanity`, tiers and Resolve checks (formerly Composure). |
-| Torchlight | `#ffb464` | The party's shared light. It sets the scene's lighting and gives bonuses or penalties as it rises and falls. | Live. Below 40, hero damage is ×1.06 (replacing the higher crit chance) and enemy damage ×1.2. Below 50, Sanity drain is ×1.25. |
+| Sanity | `#c8a2f7` | A hero's nerve. Low Sanity frays and can break into Affliction; a Resolve check may make the hero Virtuous instead. | Live: 0 to 10. Lucid at 6 or more, Frayed below, Resolve check at 0. Stalwart resets to 5; Frenzied drains each ally 1 per turn. Both add 1 damage. |
+| Torchlight | `#ffb464` | The party's shared light. It sets the scene's lighting and gives bonuses or penalties as it rises and falls. | Live: 1 to 10, starting at 8 and dimming 1 each round. Below 4, enemy hits deal 1 more. Below 5, enemy Sanity drain is 1 more. |
 
 ## Rules in detail
 
@@ -42,9 +43,11 @@ These follow Alchemy's `Docs/GAME_RULES.md`. Use them when wiring a stub into `e
 - **Attack packet order.** Roll Dodge first. If the packet lands, Block absorbs, then Armor reduces Physical and Stun. Armor loses 1 if Health damage got through. Then apply status buildup from the packet, then Leech from the damage actually dealt. A Dodged packet deals nothing and carries no statuses or Leech.
 - **Forge** adds its stacks before Block and Armor, only to Physical and Stun. Stacks persist through hits, Block and Dodge.
 - **Block** halves at its owner's turn start. Ordinary halving rounds down.
-- **Damage over time.** Burn, Poison and Bleed tick at the afflicted combatant's turn start, before it acts, including on skipped turns. They can't be Dodged. A tick that kills ends the combatant's turn.
-- **Freeze and Stun.** Each hit adds buildup equal to its resolved damage. When buildup reaches half the hero's maximum Health, or half the enemy's Health just before the hit, the target skips its next turn and the buildup clears. If both trigger together, Stun goes first and Freeze buildup stays. After a skip, the target is immune to new Freeze and Stun buildup for 3 turns, though those hits still deal damage.
-- **Thorns** fire once at the end of a damaging attack that landed at least one hit, even if Block or Armor absorbed it, spending every stack.
+- **Damage over time.** Burn, Poison and Bleed tick at the afflicted combatant's turn start, in that order and after Block halves, before it acts, including on skipped turns. Ticks go straight to Health, ignoring Block and Armor, and can't be Dodged. A tick that kills ends the combatant's turn.
+- **Status from damage.** A Bleed, Burn or Poison hit adds stacks equal to the Health damage it dealt after Block and Armor. A fully blocked hit adds none.
+- **Detonate** consumes a status and deals every tick it had left at once, using its ordinary decay: 4 Bleed deals 4, 4 Burn deals 7, 4 Poison deals 10. Like a tick, it ignores Block and Armor.
+- **Freeze and Stun.** Each hit adds buildup equal to the Health damage it dealt. When buildup reaches half the hero's maximum Health, or half the enemy's Health just before the hit, the target skips its next turn and the buildup clears. If both trigger together, Stun goes first and Freeze buildup stays. After a skip, the target is immune to new Freeze and Stun buildup for 3 turns, though those hits still deal damage.
+- **Thorns** fire once at the end of a damaging attack that landed at least one hit, even if Block or Armor absorbed it, spending every stack. Each struck hero's Thorns answer separately. A parried attack lands no hit, so Thorns don't fire.
 - **Damage types.** Every damaging effect should eventually name a type. Burn, Poison, Bleed, Freeze and Stun are damage types that also apply their status. Archery rolls its type per attack.
 
 ## Adding or changing a keyword

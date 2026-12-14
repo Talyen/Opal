@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { KEYWORDS, extractKeywordIds, highlightKeywords } from './keywords';
 import {
   addCrowdControl, ccThreshold, decayBlock, dodgeChance, emptyStacks, forgeBonus, leechHeal,
-  resolveHit, tickBleed, tickBurn, tickPoison, triggerThorns, wishOffer
+  remainingDotDamage, resolveHit, tickBleed, tickBurn, tickPoison, triggerThorns, wishOffer
 } from './keywordRules';
 
 describe('keyword registry', () => {
@@ -41,6 +41,13 @@ describe('keyword rule stubs', () => {
     expect(tickBleed(6)).toEqual({ damage: 6, remaining: 0 });
   });
 
+  it('detonates every remaining tick at once', () => {
+    expect(remainingDotDamage('bleed', 4)).toBe(4);
+    expect(remainingDotDamage('burn', 4)).toBe(7);
+    expect(remainingDotDamage('poison', 4)).toBe(10);
+    expect(remainingDotDamage('poison', 0)).toBe(0);
+  });
+
   it('halves Block and caps hero Dodge', () => {
     expect(decayBlock(9)).toBe(4);
     expect(dodgeChance(0, false, false)).toBeCloseTo(0.05);
@@ -58,7 +65,9 @@ describe('keyword rule stubs', () => {
 
   it('spends all Thorns and Leeches half', () => {
     expect(triggerThorns(4)).toEqual({ natureDamage: 4, remaining: 0 });
-    expect(leechHeal(7)).toBe(3);
+    expect(leechHeal(7)).toBe(4);
+    expect(leechHeal(3)).toBe(2);
+    expect(leechHeal(2)).toBe(1);
   });
 
   it('builds Freeze/Stun to a skipped turn, then grants shared immunity', () => {

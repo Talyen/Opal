@@ -1,5 +1,8 @@
 import { sound } from './audio';
-import { makeBossEncounter, makeNode1Enemies, makeStartingParty } from './content';
+import { emptyStatus, makeBossEncounter, makeNode1Enemies, makeStartingParty } from './content';
+import {
+  addCrowdControl, ccThreshold, decayBlock, type DamageType, forgeBonus, leechHeal, remainingDotDamage, resolveHit, tickDot
+} from './keywordRules';
 import type { Rng } from './rng';
 import { pixi } from './palette';
 
@@ -9,6 +12,7 @@ import type {
   AppScreen,
   BattleAnimationEvent,
   Combatant,
+  DotStatus,
   FloatingTextSpec,
   PhaseBannerEvent,
   Relic,
@@ -25,21 +29,50 @@ export const MAX_ENEMIES = 3;
 /** Index of the middle unit in a row (left-middle when even). */
 const middleIndex = (n: number) => Math.floor((n - 1) / 2);
 
+/** Sanity runs 0..SANITY_MAX; at SANITY_LUCID or above a hero is Lucid, below it Frayed, and 0 triggers Resolve. */
+export const SANITY_MAX = 10;
+export const SANITY_LUCID = 6;
+/** At or below this a Frayed hero shows the stronger dread wisps. */
+export const SANITY_DIRE = 3;
+/** Torchlight runs TORCH_MIN..TORCH_MAX. Below TORCH_FAILING enemy hits deal +1; below TORCH_GUTTERING Sanity drain is +1. */
+export const TORCH_MAX = 10;
+export const TORCH_MIN = 1;
+export const TORCH_START = 8;
+export const TORCH_FAILING = 4;
+export const TORCH_GUTTERING = 5;
+/** Block each hero carries into the boss. */
+const BOSS_OPENING_BLOCK = 2;
+
+const DOT_ORDER: readonly DotStatus[] = ['burn', 'poison', 'bleed'];
+const isDot = (t: DamageType): t is DotStatus => t === 'bleed' || t === 'burn' || t === 'poison';
+
 export function getEffectiveSanityTier(c: Combatant): SanityTier {
   if (c.resolveState === 'afflicted' || c.resolveState === 'virtuous') {
     return c.resolveState;
   }
-  return c.sanity >= 60 ? 'lucid' : 'frayed';
+  return c.sanity >= SANITY_LUCID ? 'lucid' : 'frayed';
 }
 
-export function getEffectiveAttack(c: Combatant): number {
-  let mult = 1.0;
-  if (c.atkBuffTurns > 0) mult += 0.25;
-  const tier = getEffectiveSanityTier(c);
-  if (tier === 'frayed') mult += 0.15;
-  else if (tier === 'afflicted') mult += 0.25;
-  else if (tier === 'virtuous') mult += 0.20;
-  return c.attack * mult;
+/** Flat damage a hero adds to every damaging effect: +1 while Stalwart or Frenzied. */
+export function resolveBonus(c: Combatant): number {
+  return c.isHero && c.resolveState !== 'none' ? 1 : 0;
+}
+
+/** Damage a combatant's effect deals before the target's Block and Armor. */
+export function outgoingDamage(c: Combatant, amount: number, type: DamageType): number {
+  return amount + resolveBonus(c) + forgeBonus(type, c.status.forge);
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+/** Mutable state an ability or reaction resolves against: the live battle, or a clone for previews. */
+interface Resolution {
+  heroes: Combatant[];
+  enemies: Combatant[];
+  torchlight: number;
+  floats: FloatingTextSpec[];
+  damageDealt: number;
+  bossPhaseShift: boolean;
 }
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -60,25 +93,20 @@ function emptyPreview(targetId: string): TargetPreview {
     predictedHeal: 0,
     predictedShield: 0,
     restoresSanity: false,
-    boostsAttack: false,
-    reducesCooldown: false,
     torchDelta: 0,
     selfCost: 0
   };
 }
 
-/** Hero damage multiplier below 40 Torchlight (blows land harder on both sides in the dark). */
-const LOW_TORCH_HERO_DAMAGE = 1.06;
-
-/** HP a caster pays for an hpCost effect; never drops them below 1 HP. */
-function hpCostOf(hero: Combatant, ratio: number): number {
-  return Math.min(Math.max(0, hero.currentHP - 1), Math.round(hero.maxHP * ratio));
+/** Health a caster pays for an hpCost effect; never drops them below 1 Health. */
+function hpCostOf(hero: Combatant, amount: number): number {
+  return Math.min(Math.max(0, hero.currentHP - 1), amount);
 }
 
 export class CombatEngine {
   screen: AppScreen = 'title';
   currentNodeIndex = 1;
-  torchlight = 84;
+  torchlight = TORCH_START;
   shrineChoiceMade = false;
   shrineResultText: string | null = null;
   activeRelic: Relic | null = null;
@@ -229,87 +257,45 @@ export class CombatEngine {
     return (multi ? alive[middleIndex(alive.length)] : alive[0]).id;
   }
 
+  /** Predicted outcomes, found by resolving the selected ability against a copy of the battle. */
   get targetPreviews(): Map<string, TargetPreview> {
     const map = new Map<string, TargetPreview>();
     if (!this.isPlayerTurn || !this.activeHero || !this.selectedAbility) return map;
-    const hero = this.activeHero;
     const ability = this.selectedAbility;
     const targets = [...this.highlightedTargetIds];
-    const primary = this.primaryTargetEnemyId;
-    const relicBonus = this.activeRelic ? 1.2 : 1.0;
-
-    const getOrCreate = (id: string) => {
-      let p = map.get(id);
-      if (!p) {
-        p = emptyPreview(id);
-        map.set(id, p);
-      }
-      return p;
+    const sandbox: Resolution = {
+      heroes: structuredClone(this.heroes),
+      enemies: structuredClone(this.enemies),
+      torchlight: this.torchlight,
+      floats: [],
+      damageDealt: 0,
+      bossPhaseShift: false
     };
+    const caster = sandbox.heroes.find((h) => h.id === this.activeHero!.id)!;
+    this.applyAbility(sandbox, caster, ability, targets, this.primaryTargetEnemyId);
 
-    const lowTorch = this.torchlight < 40 ? LOW_TORCH_HERO_DAMAGE : 1.0;
-    const estDmg = (mult: number) => Math.max(5, Math.round(getEffectiveAttack(hero) * mult * relicBonus * lowTorch));
-
-    for (const eff of ability.effects) {
-      switch (eff.type) {
-        case 'damage': {
-          const tier = getEffectiveSanityTier(hero);
-          const frayedMult =
-            eff.frayedBonus && (tier === 'frayed' || tier === 'afflicted') ? eff.frayedBonus : 1.0;
-          let totalPrimaryDmg = 0;
-          let totalDmg = 0;
-          for (const tid of targets) {
-            const e = this.enemies.find((x) => x.id === tid && x.currentHP > 0);
-            if (!e) continue;
-            const dmg = estDmg(eff.multiplier * frayedMult);
-            getOrCreate(tid).predictedDamage += dmg;
-            totalDmg += dmg;
-            if (tid === primary || targets.length === 1) totalPrimaryDmg += dmg;
-          }
-          if (eff.lifestealRatio) {
-            const base = eff.lifestealParty ? totalDmg : totalPrimaryDmg;
-            if (base > 0) {
-              const heal = Math.max(eff.lifestealMin ?? 0, Math.floor(base * eff.lifestealRatio));
-              const healed = eff.lifestealParty ? this.heroes.filter((h) => h.currentHP > 0) : [hero];
-              for (const h of healed) getOrCreate(h.id).predictedHeal += heal;
-            }
-          }
-          break;
-        }
-        case 'heal':
-          for (const tid of targets) getOrCreate(tid).predictedHeal += eff.amount;
-          break;
-        case 'shield':
-          if (eff.target === 'self') {
-            getOrCreate(hero.id).predictedShield += eff.amount;
-          } else {
-            for (const tid of targets) getOrCreate(tid).predictedShield += eff.amount;
-          }
-          break;
-        case 'hpCost':
-          getOrCreate(hero.id).selfCost += hpCostOf(hero, eff.ratio);
-          break;
-        case 'sanity':
-          if (eff.target === 'self') {
-            getOrCreate(hero.id).restoresSanity = true;
-          } else {
-            for (const tid of targets) getOrCreate(tid).restoresSanity = true;
-          }
-          break;
-        case 'atkBuff':
-          for (const tid of targets) getOrCreate(tid).boostsAttack = true;
-          break;
-        case 'reduceCooldown':
-          for (const tid of targets) {
-            if (tid !== hero.id) getOrCreate(tid).reducesCooldown = true;
-          }
-          break;
-        case 'torchlight':
-          getOrCreate(hero.id).torchDelta += eff.delta;
-          break;
+    const before = new Map(this.allUnits.map((u) => [u.id, u]));
+    for (const after of [...sandbox.heroes, ...sandbox.enemies]) {
+      const u = before.get(after.id)!;
+      if (u.currentHP <= 0) continue;
+      const p = emptyPreview(u.id);
+      const hpDelta = after.currentHP - u.currentHP;
+      const blockDelta = after.shield - u.shield;
+      if (!u.isHero) {
+        p.predictedDamage = Math.max(0, -hpDelta) + Math.max(0, -blockDelta);
+      } else {
+        if (hpDelta > 0) p.predictedHeal = hpDelta;
+        else if (hpDelta < 0) p.selfCost = -hpDelta;
+        if (blockDelta > 0) p.predictedShield = blockDelta;
+        p.restoresSanity = after.sanity > u.sanity;
       }
+      if (u.id === caster.id) {
+        p.torchDelta = ability.effects.reduce((s, e) => s + (e.type === 'torchlight' ? e.delta : 0), 0);
+      }
+      const touched =
+        targets.includes(u.id) || u.id === caster.id || p.predictedDamage || p.predictedHeal || p.selfCost || p.predictedShield || p.restoresSanity;
+      if (touched) map.set(u.id, p);
     }
-
     return map;
   }
 
@@ -319,6 +305,8 @@ export class CombatEngine {
       const skill = h.abilities.find((a) => a.kind === 'skill');
       const ult = h.abilities.find((a) => a.kind === 'ultimate');
       h.riposte = false;
+      // Statuses never carry between battles. The Crown of Gilded Thorns grants 1 Forge.
+      h.status = { ...emptyStatus(), forge: this.activeRelic ? 1 : 0 };
       h.skillCooldown = skill?.initialCooldown ?? 0;
       const initCd = ult?.initialCooldown ?? 2;
       // Never usable immediately on turn 1 (minimum initial cooldown of 1 even with relic)
@@ -336,7 +324,7 @@ export class CombatEngine {
   startNewRun() {
     this.runGeneration += 1;
     this.heroes = makeStartingParty();
-    this.torchlight = 84;
+    this.torchlight = TORCH_START;
     this.activeRelic = null;
     this.shrineChoiceMade = false;
     this.shrineResultText = null;
@@ -379,7 +367,7 @@ export class CombatEngine {
       this.roundNumber = 1;
       this.resetBattleCooldowns();
       for (const h of this.heroes) {
-        if (h.currentHP > 0) h.shield = 15;
+        if (h.currentHP > 0) h.shield = BOSS_OPENING_BLOCK;
       }
       this.screen = 'battle';
       this.rebuildTurnQueue();
@@ -390,11 +378,11 @@ export class CombatEngine {
   chooseShrine(choice: 'brazier' | 'rations' | 'reliquary') {
     if (this.shrineChoiceMade) return;
     if (choice === 'brazier') {
-      this.torchlight = Math.min(100, this.torchlight + 38);
+      this.torchlight = Math.min(TORCH_MAX, this.torchlight + 4);
       for (const h of this.heroes) {
         if (h.currentHP > 0) {
-          h.sanity = Math.min(100, h.sanity + 26);
-          if (h.resolveState === 'afflicted' && h.sanity >= 50) {
+          h.sanity = Math.min(SANITY_MAX, h.sanity + 3);
+          if (h.resolveState === 'afflicted' && h.sanity >= 5) {
             h.resolveState = 'none';
           }
         }
@@ -406,7 +394,7 @@ export class CombatEngine {
       for (const h of this.heroes) {
         if (h.currentHP <= 0) {
           h.currentHP = Math.round(h.maxHP * 0.45);
-          h.sanity = Math.max(40, h.sanity);
+          h.sanity = Math.max(4, h.sanity);
           h.resolveState = 'none';
           revived = true;
         } else {
@@ -420,13 +408,13 @@ export class CombatEngine {
     } else if (choice === 'reliquary') {
       for (const h of this.heroes) {
         if (h.currentHP > 0) {
-          h.sanity = Math.max(15, h.sanity - 18);
+          h.sanity = Math.max(1, h.sanity - 2);
         }
       }
       this.activeRelic = {
         id: 'crown_gilded_thorns',
         name: 'Crown of Gilded Thorns',
-        description: '+20% party damage and -1 starting Ultimate cooldown.'
+        description: 'Every hero starts each battle with 1 Forge. Ultimates are ready a turn sooner.'
       };
       this.shrineResultText = 'Whispers claw at your minds, yet the Crown of Gilded Thorns answers your call.';
       this.shrineChoiceMade = true;
@@ -557,9 +545,8 @@ export class CombatEngine {
       if (isVirtuous) {
         this.stats.virtues += 1;
         rh.resolveState = 'virtuous';
-        rh.sanity = 55;
-        rh.atkBuffTurns = 3;
-        this.torchlight = Math.min(100, this.torchlight + 18);
+        rh.sanity = 5;
+        this.torchlight = Math.min(TORCH_MAX, this.torchlight + 2);
         this.activeResolveEvent = {
           heroName: rh.name,
           portraitPath: rh.portraitPath,
@@ -619,7 +606,7 @@ export class CombatEngine {
     if (this.turnQueue.length === 0) {
       this.roundNumber += 1;
       this.stats.totalRounds += 1;
-      this.torchlight = Math.max(10, this.torchlight - 7);
+      this.torchlight = Math.max(TORCH_MIN, this.torchlight - 1);
       this.rebuildTurnQueue();
     }
 
@@ -627,20 +614,32 @@ export class CombatEngine {
     this.activeUnitId = nextId;
     if (!nextId) return;
 
-    const hero = this.heroes.find((h) => h.id === nextId);
-    if (hero) {
-      hero.riposte = false;
-      // Tick down Skill & Ultimate cooldowns on every turn after round 1
-      if (this.roundNumber > 1) {
-        if (hero.skillCooldown > 0) hero.skillCooldown -= 1;
-        if (hero.ultimateCooldown > 0) hero.ultimateCooldown -= 1;
-      }
+    const unit = this.unitById(nextId);
+    if (!unit) return;
+    if (unit.isHero) {
+      // Riposte holds until her next turn begins.
+      unit.riposte = false;
+    }
+    // Skill & Ultimate cooldowns tick on every turn after round 1, including skipped ones.
+    if (this.roundNumber > 1) {
+      if (unit.skillCooldown > 0) unit.skillCooldown -= 1;
+      if (unit.ultimateCooldown > 0) unit.ultimateCooldown -= 1;
+    }
+    const upkeep = this.turnStartUpkeep(unit);
+    if (upkeep.ctx.floats.length > 0 && !(await this.playReaction(upkeep.ctx, unit.id, [unit.id], 'dreadMist', gen))) return;
+    if (!upkeep.acts) {
+      await this.advanceToNextTurn(gen);
+      return;
+    }
+
+    if (unit.isHero) {
+      const hero = unit;
       const pendingResolves: Combatant[] = [];
       if (hero.resolveState === 'afflicted') {
         for (const ally of this.heroes) {
           if (ally.id !== hero.id && ally.currentHP > 0) {
             const prev = ally.sanity;
-            ally.sanity = Math.max(0, ally.sanity - 8);
+            ally.sanity = Math.max(0, ally.sanity - 1);
             if (prev > 0 && ally.sanity === 0 && ally.resolveState === 'none') {
               pendingResolves.push(ally);
             }
@@ -658,16 +657,67 @@ export class CombatEngine {
       this.autoSelectDefaultTarget(hero, 'basic');
       this.emit();
     } else {
-      const enemy = this.enemies.find((e) => e.id === nextId);
-      if (enemy) {
-        if (this.roundNumber > 1) {
-          if (enemy.skillCooldown > 0) enemy.skillCooldown -= 1;
-          if (enemy.ultimateCooldown > 0) enemy.ultimateCooldown -= 1;
-        }
-        // executeEnemyTurn publishes the actor and turn together.
-        await this.executeEnemyTurn(enemy, gen);
-      }
+      // executeEnemyTurn publishes the actor and turn together.
+      await this.executeEnemyTurn(unit, gen);
     }
+  }
+
+  /**
+   * Turn-start upkeep: Block halves, then Burn, Poison and Bleed tick, then
+   * Stun or Freeze may skip the turn. Synchronous so a quiet turn starts at once;
+   * the caller shows any ticks before the unit acts.
+   */
+  private turnStartUpkeep(unit: Combatant): { ctx: Resolution; acts: boolean } {
+    unit.shield = decayBlock(unit.shield);
+    const ctx = this.liveResolution();
+    for (const dot of DOT_ORDER) {
+      const stacks = unit.status[dot];
+      if (stacks <= 0 || unit.currentHP <= 0) continue;
+      const tick = tickDot(dot, stacks);
+      unit.status[dot] = tick.remaining;
+      this.dealDirect(ctx, unit, tick.damage, dot);
+    }
+    let skipped = false;
+    if (unit.currentHP > 0 && unit.status.skipTurns > 0) {
+      unit.status.skipTurns -= 1;
+      skipped = true;
+      ctx.floats.push({ targetId: unit.id, text: 'Stunned', colorHex: pixi('floatHurt'), isLarge: false });
+    } else if (unit.status.ccImmunityTurns > 0) {
+      unit.status.ccImmunityTurns -= 1;
+    }
+    return { ctx, acts: unit.currentHP > 0 && !skipped };
+  }
+
+  private liveResolution(): Resolution {
+    return { heroes: this.heroes, enemies: this.enemies, torchlight: this.torchlight, floats: [], damageDealt: 0, bossPhaseShift: false };
+  }
+
+  /** Commits a live resolution's shared results and shows it as a reaction nobody performs. */
+  private async playReaction(ctx: Resolution, actorId: string, targetIds: string[], vfx: VFXStyle, gen: number): Promise<boolean> {
+    const event = this.commit(ctx, {
+      actorId,
+      targetIds,
+      vfx,
+      isUltimate: false,
+      screenShake: 3,
+      tick: true
+    });
+    this.isBusy = true;
+    this.latestAnimationEvent = event;
+    this.emit();
+    if (!(await this.wait(620, gen))) return false;
+    if (!(await this.finishAction(event, gen)) || gen !== this.runGeneration) return false;
+    this.isBusy = false;
+    return true;
+  }
+
+  private commit(
+    ctx: Resolution,
+    ev: Omit<BattleAnimationEvent, 'id' | 'floatingTexts' | 'bossPhaseShift'>
+  ): BattleAnimationEvent {
+    this.torchlight = ctx.torchlight;
+    this.stats.totalDamageDealt += ctx.damageDealt;
+    return { id: this.animCounter++, ...ev, floatingTexts: ctx.floats, bossPhaseShift: ctx.bossPhaseShift };
   }
 
   async confirmSelectedAbility() {
@@ -707,14 +757,15 @@ export class CombatEngine {
       this.emit();
     }
 
-    const hadAtkBuff = hero.atkBuffTurns > 0;
-    const buffsSelf =
-      targetIds.includes(hero.id) && ability.effects.some((e) => e.type === 'atkBuff');
-    const event = this.resolveHeroAbility(hero, ability, targetIds);
-    // Decrement existing Attack buff after the hero acts (so a 2-turn buff lasts 2 full actions)
-    if (hadAtkBuff && !buffsSelf && hero.atkBuffTurns > 0) {
-      hero.atkBuffTurns -= 1;
-    }
+    const ctx = this.liveResolution();
+    this.applyAbility(ctx, hero, ability, targetIds, this.primaryTargetEnemyId);
+    const event = this.commit(ctx, {
+      actorId: hero.id,
+      targetIds,
+      vfx: ability.vfx,
+      isUltimate: ability.kind === 'ultimate',
+      screenShake: ability.kind === 'ultimate' ? 14 : ability.kind === 'skill' ? 7 : 4
+    });
     this.latestAnimationEvent = event;
     this.emit();
 
@@ -744,135 +795,126 @@ export class CombatEngine {
     return true;
   }
 
-  private resolveHeroAbility(hero: Combatant, ability: Ability, targetIds: string[]): BattleAnimationEvent {
-    const floats: FloatingTextSpec[] = [];
-    let bossPhaseShift = false;
-    const relicBonus = this.activeRelic ? 1.2 : 1.0;
-    const lowTorch = this.torchlight < 40 ? LOW_TORCH_HERO_DAMAGE : 1.0;
-    const primary = this.primaryTargetEnemyId;
-
-    const calcDmg = (mult: number): number => {
-      const raw = getEffectiveAttack(hero) * mult * relicBonus * lowTorch;
-      const variance = 0.94 + this.rng() * 0.12;
-      return Math.max(5, Math.round(raw * variance));
-    };
-
-    const hitEnemy = (enemy: Combatant, dmg: number) => {
-      enemy.currentHP = Math.max(0, enemy.currentHP - dmg);
-      this.stats.totalDamageDealt += dmg;
-      floats.push({ targetId: enemy.id, text: `${dmg}`, colorHex: pixi('floatDamage'), isLarge: false });
-      if (enemy.isBoss && !enemy.bossPhaseTwo && enemy.currentHP > 0 && enemy.currentHP / enemy.maxHP <= 0.52) {
-        enemy.bossPhaseTwo = true;
-        enemy.ultimateCooldown = 0;
-        enemy.nextIntent = { type: 'seraphJudgment', damage: 24, sanityDrain: 24, kind: 'ultimate' };
-        this.torchlight = Math.max(15, this.torchlight - 20);
-        bossPhaseShift = true;
+  /**
+   * One damage packet: Block, then Armor for Physical and Stun. Health damage adds
+   * Bleed, Burn or Poison stacks of the same amount, or Stun and Freeze buildup.
+   * Returns the Health damage dealt.
+   */
+  private hit(ctx: Resolution, target: Combatant, raw: number, type: DamageType): number {
+    if (target.currentHP <= 0 || raw <= 0) return 0;
+    const res = resolveHit(raw, type, target.shield, target.status.armor);
+    target.shield = res.blockLeft;
+    target.status.armor = res.armorLeft;
+    const hpBefore = target.currentHP;
+    const dealt = this.dealDirect(ctx, target, res.healthDamage, type);
+    if (dealt > 0 && target.currentHP > 0) {
+      if (isDot(type)) {
+        target.status[type] += dealt;
+      } else if (type === 'stun' || type === 'freeze') {
+        const cc = addCrowdControl(target.status, type, dealt, ccThreshold(target.isHero, target.maxHP, hpBefore));
+        target.status = cc.stacks;
+        if (cc.triggered) {
+          ctx.floats.push({ targetId: target.id, text: type === 'stun' ? 'Stunned' : 'Frozen', colorHex: pixi('floatHurt'), isLarge: false });
+        }
       }
-    };
+    }
+    return dealt;
+  }
+
+  /** Health damage that ignores Block and Armor: damage over time and detonations. */
+  private dealDirect(ctx: Resolution, target: Combatant, amount: number, _type: DamageType): number {
+    const dealt = Math.min(target.currentHP, Math.max(0, amount));
+    if (dealt <= 0) return 0;
+    target.currentHP -= dealt;
+    if (target.currentHP <= 0) target.riposte = false;
+    ctx.floats.push({
+      targetId: target.id,
+      text: target.isHero ? `-${dealt}` : `${dealt}`,
+      colorHex: pixi(target.isHero ? 'floatHurt' : 'floatDamage'),
+      isLarge: false
+    });
+    if (!target.isHero) {
+      ctx.damageDealt += dealt;
+      if (target.isBoss && !target.bossPhaseTwo && target.currentHP > 0 && target.currentHP / target.maxHP <= 0.52) {
+        target.bossPhaseTwo = true;
+        target.ultimateCooldown = 0;
+        target.nextIntent = { type: 'seraphJudgment', damage: 2, sanityDrain: 2, kind: 'ultimate' };
+        ctx.torchlight = Math.max(TORCH_MIN, ctx.torchlight - 2);
+        ctx.bossPhaseShift = true;
+      }
+    }
+    return dealt;
+  }
+
+  private heal(ctx: Resolution, h: Combatant, amount: number) {
+    const healed = Math.min(h.maxHP - h.currentHP, amount);
+    if (healed <= 0) return;
+    h.currentHP += healed;
+    ctx.floats.push({ targetId: h.id, text: `+${healed}`, colorHex: pixi('floatHeal'), isLarge: false });
+  }
+
+  /** Resolves a hero ability against `ctx`, the live battle or a preview copy. Uses no randomness. */
+  private applyAbility(ctx: Resolution, hero: Combatant, ability: Ability, targetIds: string[], primary: string | null) {
+    const enemyTargets = () => targetIds.map((id) => ctx.enemies.find((e) => e.id === id && e.currentHP > 0)).filter((e) => e !== undefined);
+    const allyTargets = () => targetIds.map((id) => ctx.heroes.find((h) => h.id === id && h.currentHP > 0)).filter((h) => h !== undefined);
+    const living = () => ctx.heroes.filter((h) => h.currentHP > 0);
 
     for (const eff of ability.effects) {
       switch (eff.type) {
         case 'damage': {
-          const tier = getEffectiveSanityTier(hero);
-          const frayedMult =
-            eff.frayedBonus && (tier === 'frayed' || tier === 'afflicted') ? eff.frayedBonus : 1.0;
           let primaryDealt = 0;
           let totalDealt = 0;
-          for (const tid of targetIds) {
-            const e = this.enemies.find((x) => x.id === tid && x.currentHP > 0);
-            if (!e) continue;
-            const d = calcDmg(eff.multiplier * frayedMult);
-            hitEnemy(e, d);
+          const raw = outgoingDamage(hero, eff.amount, eff.damageType);
+          for (const e of enemyTargets()) {
+            const d = this.hit(ctx, e, raw, eff.damageType);
             totalDealt += d;
-            if (tid === primary || targetIds.length === 1) primaryDealt += d;
+            if (e.id === primary || targetIds.length === 1) primaryDealt += d;
           }
-          if (eff.lifestealRatio) {
-            const base = eff.lifestealParty ? totalDealt : primaryDealt;
-            if (base > 0) {
-              const heal = Math.max(eff.lifestealMin ?? 0, Math.floor(base * eff.lifestealRatio));
-              const healed = eff.lifestealParty ? this.heroes.filter((h) => h.currentHP > 0) : [hero];
-              for (const h of healed) {
-                h.currentHP = Math.min(h.maxHP, h.currentHP + heal);
-                floats.push({ targetId: h.id, text: `+${heal}`, colorHex: pixi('floatHeal'), isLarge: false });
-              }
-            }
-          }
+          if (eff.leech) this.heal(ctx, hero, leechHeal(primaryDealt));
+          if (eff.partyLeech) for (const h of living()) this.heal(ctx, h, leechHeal(totalDealt));
           break;
         }
-        case 'heal':
-          for (const tid of targetIds) {
-            const ally = this.heroes.find((x) => x.id === tid && x.currentHP > 0);
-            if (ally) {
-              ally.currentHP = Math.min(ally.maxHP, ally.currentHP + eff.amount);
-              floats.push({ targetId: ally.id, text: `+${eff.amount}`, colorHex: pixi('floatHeal'), isLarge: false });
-            }
+        case 'detonate':
+          for (const e of enemyTargets()) {
+            const stacks = e.status[eff.status];
+            if (stacks <= 0) continue;
+            e.status[eff.status] = 0;
+            this.dealDirect(ctx, e, remainingDotDamage(eff.status, stacks), eff.status);
           }
+          break;
+        case 'heal':
+          for (const ally of allyTargets()) this.heal(ctx, ally, eff.amount);
           break;
         case 'riposte':
           hero.riposte = true;
           break;
         case 'shield':
-          if (eff.target === 'self') {
-            hero.shield += eff.amount;
-          } else {
-            for (const tid of targetIds) {
-              const ally = this.heroes.find((x) => x.id === tid && x.currentHP > 0);
-              if (ally) {
-                ally.shield += eff.amount;
-              }
-            }
-          }
+          for (const ally of eff.target === 'self' ? [hero] : allyTargets()) ally.shield += eff.amount;
+          break;
+        case 'armor':
+          for (const ally of eff.target === 'self' ? [hero] : allyTargets()) ally.status.armor += eff.amount;
+          break;
+        case 'thorns':
+          for (const ally of eff.target === 'self' ? [hero] : allyTargets()) ally.status.thorns += eff.amount;
           break;
         case 'hpCost': {
-          const cost = hpCostOf(hero, eff.ratio);
+          const cost = hpCostOf(hero, eff.amount);
           if (cost > 0) {
             hero.currentHP -= cost;
-            floats.push({ targetId: hero.id, text: `-${cost}`, colorHex: pixi('floatHurt'), isLarge: false });
+            ctx.floats.push({ targetId: hero.id, text: `-${cost}`, colorHex: pixi('floatHurt'), isLarge: false });
           }
           break;
         }
         case 'sanity':
-          if (eff.target === 'self') {
-            hero.sanity = Math.min(100, hero.sanity + eff.amount);
-          } else {
-            for (const tid of targetIds) {
-              const ally = this.heroes.find((x) => x.id === tid && x.currentHP > 0);
-              if (ally) ally.sanity = Math.min(100, ally.sanity + eff.amount);
-            }
-          }
-          break;
-        case 'atkBuff':
-          for (const tid of targetIds) {
-            const ally = this.heroes.find((x) => x.id === tid && x.currentHP > 0);
-            if (ally) {
-              ally.atkBuffTurns = Math.max(ally.atkBuffTurns, eff.turns);
-            }
-          }
-          break;
-        case 'reduceCooldown':
-          for (const tid of targetIds) {
-            const ally = this.heroes.find((x) => x.id === tid && x.currentHP > 0 && x.id !== hero.id);
-            if (ally && ally.ultimateCooldown > 0) {
-              ally.ultimateCooldown = Math.max(0, ally.ultimateCooldown - eff.turns);
-            }
+          for (const ally of eff.target === 'self' ? [hero] : allyTargets()) {
+            ally.sanity = Math.min(SANITY_MAX, ally.sanity + eff.amount);
           }
           break;
         case 'torchlight':
-          this.torchlight = Math.max(10, Math.min(100, this.torchlight + eff.delta));
+          ctx.torchlight = clamp(ctx.torchlight + eff.delta, TORCH_MIN, TORCH_MAX);
           break;
       }
     }
-
-    return {
-      id: this.animCounter++,
-      actorId: hero.id,
-      targetIds,
-      vfx: ability.vfx,
-      isUltimate: ability.kind === 'ultimate',
-      floatingTexts: floats,
-      screenShake: ability.kind === 'ultimate' ? 14 : ability.kind === 'skill' ? 7 : 4,
-      bossPhaseShift
-    };
   }
 
   private async executeEnemyTurn(enemy: Combatant, gen: number) {
@@ -890,61 +932,43 @@ export class CombatEngine {
 
     if (!(await this.wait(320, gen))) return;
 
-    const darkDmgMult = this.torchlight < 40 ? 1.2 : 1.0;
-    const darkDreadMult = this.torchlight < 50 ? 1.25 : 1.0;
+    const intent = enemy.nextIntent;
+    const damage = intent.damage + (this.torchlight < TORCH_FAILING ? 1 : 0);
+    const baseDrain = intent.type === 'strike' ? 0 : intent.sanityDrain;
+    const drain = baseDrain > 0 && this.torchlight < TORCH_GUTTERING ? baseDrain + 1 : baseDrain;
+    const area = intent.type === 'aoeDread' || intent.type === 'seraphJudgment';
+    const vfx: VFXStyle = intent.type === 'strike' ? 'shadowClaw' : intent.type === 'seraphJudgment' ? 'seraphJudgement' : 'dreadMist';
 
-    let targetIds: string[] = [];
-    const floats: FloatingTextSpec[] = [];
-    let vfx: VFXStyle = 'shadowClaw';
+    let targets: Combatant[];
+    if (area) {
+      targets = aliveHeroes;
+    } else if (intent.type === 'strike') {
+      const bodyguard = aliveHeroes.find((h) => h.id === 'hero_bodyguard');
+      targets = [bodyguard && this.rng() < 0.55 ? bodyguard : aliveHeroes[Math.floor(this.rng() * aliveHeroes.length)]];
+    } else {
+      targets = [aliveHeroes[Math.floor(this.rng() * aliveHeroes.length)]];
+    }
+
+    // Riposte intercepts the whole attack, whoever it was aimed at: no damage, no drain.
+    const parry = aliveHeroes.find((h) => h.riposte);
+    const ctx = this.liveResolution();
     const pendingResolves: Combatant[] = [];
-
-    const hitHero = (h: Combatant, dmg: number, san: number) => {
-      let rem = dmg;
-      if (h.shield > 0) {
-        const abs = Math.min(h.shield, rem);
-        h.shield -= abs;
-        rem -= abs;
-      }
-      h.currentHP = Math.max(0, h.currentHP - rem);
-      if (!h.currentHP) h.riposte = false;
-      if (rem > 0) {
-        floats.push({ targetId: h.id, text: `-${rem}`, colorHex: pixi('floatHurt'), isLarge: false });
-      }
-      if (san > 0 && h.currentHP > 0) {
-        const prev = h.sanity;
-        h.sanity = Math.max(0, h.sanity - san);
-        if (prev > 0 && h.sanity === 0 && h.resolveState === 'none') {
-          pendingResolves.push(h);
+    const struck: Combatant[] = [];
+    if (parry) {
+      targets = [parry];
+      ctx.floats.push({ targetId: parry.id, text: 'Parry', colorHex: pixi('floatHeal'), isLarge: false });
+    } else {
+      for (const h of targets) {
+        this.hit(ctx, h, damage, 'physical');
+        struck.push(h);
+        if (drain > 0 && h.currentHP > 0) {
+          const prev = h.sanity;
+          h.sanity = Math.max(0, h.sanity - drain);
+          if (prev > 0 && h.sanity === 0 && h.resolveState === 'none') pendingResolves.push(h);
         }
       }
-    };
-
-    const intent = enemy.nextIntent;
-    if (intent.type === 'strike') {
-      const bodyguard = aliveHeroes.find((h) => h.id === 'hero_bodyguard');
-      const target =
-        bodyguard && this.rng() < 0.55 ? bodyguard : aliveHeroes[Math.floor(this.rng() * aliveHeroes.length)];
-      targetIds = [target.id];
-      vfx = 'shadowClaw';
-      hitHero(target, Math.round(intent.damage * darkDmgMult), 0);
-    } else if (intent.type === 'dread') {
-      const target = aliveHeroes[Math.floor(this.rng() * aliveHeroes.length)];
-      targetIds = [target.id];
-      vfx = 'dreadMist';
-      hitHero(target, Math.round(intent.damage * darkDmgMult), Math.round(intent.sanityDrain * darkDreadMult));
-    } else if (intent.type === 'aoeDread') {
-      targetIds = aliveHeroes.map((h) => h.id);
-      vfx = 'dreadMist';
-      for (const h of aliveHeroes) {
-        hitHero(h, Math.round(intent.damage * darkDmgMult), Math.round(intent.sanityDrain * darkDreadMult));
-      }
-    } else {
-      targetIds = aliveHeroes.map((h) => h.id);
-      vfx = 'seraphJudgement';
-      for (const h of aliveHeroes) {
-        hitHero(h, Math.round(intent.damage * darkDmgMult), Math.round(intent.sanityDrain * darkDreadMult));
-      }
     }
+    const targetIds = targets.map((h) => h.id);
 
     // Put the ability this intent cast on cooldown, then queue next turn's ability. The kind
     // comes from the intent itself: inferring it from cooldowns that ticked since the roll
@@ -961,32 +985,50 @@ export class CombatEngine {
 
     this.activeActionActorId = enemy.id;
     this.activeActionTargetIds = [...targetIds];
-    this.latestAnimationEvent = {
-      id: this.animCounter++,
+    this.latestAnimationEvent = this.commit(ctx, {
       actorId: enemy.id,
       targetIds,
       vfx,
       isUltimate: enemy.isBoss && enemy.bossPhaseTwo,
-      floatingTexts: floats,
-      screenShake: enemy.isBoss ? 12 : 6,
-      bossPhaseShift: false
-    };
+      screenShake: enemy.isBoss ? 12 : 6
+    });
     this.emit();
 
     if (!(await this.wait(800, gen))) return;
 
-    // React once after the entire attack, including a fully blocked or area hit.
-    const responder = aliveHeroes.find(h => h.riposte && h.currentHP > 0);
-    const basic = responder?.abilities.find(a => a.kind === 'basic');
-    if (responder && basic && enemy.currentHP > 0) {
-      responder.riposte = false;
-      this.activeActionActorId = responder.id;
+    if (parry && enemy.currentHP > 0) {
+      // The parried blow returns as Bleed damage of the same size.
+      parry.riposte = false;
+      const counter = this.liveResolution();
+      this.hit(counter, enemy, damage, 'bleed');
+      const basic = parry.abilities.find((a) => a.kind === 'basic');
+      this.activeActionActorId = parry.id;
       this.activeActionTargetIds = [enemy.id];
-      const response = this.resolveHeroAbility(responder, basic, [enemy.id]);
+      const response = this.commit(counter, {
+        actorId: parry.id,
+        targetIds: [enemy.id],
+        vfx: basic?.vfx ?? 'rapierLunge',
+        isUltimate: false,
+        screenShake: 5
+      });
       this.latestAnimationEvent = response;
       this.emit();
       if (!(await this.wait(this.actionMs[response.vfx] ?? 740, gen))) return;
       if (!(await this.finishAction(response, gen)) || gen !== this.runGeneration) return;
+    }
+
+    // Thorns: each struck hero spends every stack on the attacker, even if Block absorbed the hit.
+    const thorns = struck.filter((h) => h.status.thorns > 0);
+    if (thorns.length > 0 && enemy.currentHP > 0) {
+      const reaction = this.liveResolution();
+      for (const h of thorns) {
+        const spent = h.status.thorns;
+        h.status.thorns = 0;
+        this.hit(reaction, enemy, spent, 'nature');
+      }
+      this.activeActionTargetIds = [enemy.id];
+      if (!(await this.playReaction(reaction, enemy.id, [enemy.id], 'swornWard', gen))) return;
+      this.isBusy = true;
     }
 
     this.activeActionActorId = null;
@@ -1013,13 +1055,13 @@ export class CombatEngine {
           ? skill
           : basic ?? skill ?? ult;
 
-    if (!chosen) {
-      enemy.nextIntent = { type: 'strike', damage: Math.round(enemy.attack) };
+    const dmgEff = chosen?.effects.find((e) => e.type === 'damage');
+    if (!chosen || !dmgEff) {
+      enemy.nextIntent = { type: 'strike', damage: 1 };
       return;
     }
-    const dmgEff = chosen.effects.find((e) => e.type === 'damage');
-    const damage = Math.max(5, Math.round(enemy.attack * (dmgEff?.multiplier ?? 1.0)));
-    const sanityDrain = dmgEff?.sanityDrain ?? 0;
+    const damage = dmgEff.amount;
+    const sanityDrain = dmgEff.sanityDrain ?? 0;
     const kind = chosen.kind;
 
     if (chosen.vfx === 'seraphJudgement') {

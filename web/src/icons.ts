@@ -19,6 +19,13 @@ import bowlFoodSvg from '@phosphor-icons/core/assets/fill/bowl-food-fill.svg?raw
 import gearSvg from '@phosphor-icons/core/assets/fill/gear-six-fill.svg?raw';
 import bookSvg from '@phosphor-icons/core/assets/fill/book-open-text-fill.svg?raw';
 import doorSvg from '@phosphor-icons/core/assets/fill/door-open-fill.svg?raw';
+import cactusSvg from '@phosphor-icons/core/assets/fill/cactus-fill.svg?raw';
+import dropSvg from '@phosphor-icons/core/assets/fill/drop-fill.svg?raw';
+import flaskSvg from '@phosphor-icons/core/assets/fill/flask-fill.svg?raw';
+import hammerSvg from '@phosphor-icons/core/assets/fill/hammer-fill.svg?raw';
+import shieldChevronSvg from '@phosphor-icons/core/assets/fill/shield-chevron-fill.svg?raw';
+import snowflakeSvg from '@phosphor-icons/core/assets/fill/snowflake-fill.svg?raw';
+import spiralSvg from '@phosphor-icons/core/assets/fill/spiral-fill.svg?raw';
 
 const RAW_ICONS = {
   arrowUp: arrowUpSvg,
@@ -41,7 +48,14 @@ const RAW_ICONS = {
   gear: gearSvg,
   book: bookSvg,
   door: doorSvg,
-  zap: lightningSvg
+  zap: lightningSvg,
+  cactus: cactusSvg,
+  drop: dropSvg,
+  flask: flaskSvg,
+  hammer: hammerSvg,
+  shieldChevron: shieldChevronSvg,
+  snowflake: snowflakeSvg,
+  spiral: spiralSvg
 } as const;
 
 export type IconName = keyof typeof RAW_ICONS;

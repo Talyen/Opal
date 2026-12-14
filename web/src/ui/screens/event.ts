@@ -2,7 +2,7 @@
 // from with a spotlight on the hovered one. The Shrine is the only event so far; its
 // offers are defined below so new events can reuse the same screen.
 import { sound } from '../../audio';
-import { type CombatEngine, getEffectiveSanityTier } from '../../engine';
+import { type CombatEngine, getEffectiveSanityTier, TORCH_FAILING, TORCH_GUTTERING } from '../../engine';
 import { iconSvg, type IconName } from '../../icons';
 import { ICON_LG, ICON_MD, pct } from '../dom';
 import { PALETTE } from '../../palette';
@@ -58,7 +58,7 @@ const SHRINE: EventDefinition<ShrineChoice> = {
 
 /** Visual-only party strip: portraits, health and the Torchlight flame. */
 function partyStrip(engine: CombatEngine): string {
-  const torchColor = engine.torchlight < 40 ? PALETTE.torchFailHi : engine.torchlight < 50 ? PALETTE.torchLowHi : KEYWORDS.torchlight.color;
+  const torchColor = engine.torchlight < TORCH_FAILING ? PALETTE.torchFailHi : engine.torchlight < TORCH_GUTTERING ? PALETTE.torchLowHi : KEYWORDS.torchlight.color;
   return `<div class="shrine-party obj z">
     ${engine.heroes
       .map((h) => {

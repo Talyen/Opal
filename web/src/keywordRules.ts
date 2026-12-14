@@ -1,9 +1,8 @@
 /**
- * Pure rule stubs for each keyword's effect, following Alchemy's rules and
- * Docs/Keywords.md. Nothing here touches the engine, Pixi or the DOM, and
- * none of it is wired into combat yet: abilities will call these once they
- * are designed for real. Health and Sanity already exist on Combatant;
- * Torchlight already lives in the engine.
+ * Pure rules for each keyword's effect, following Alchemy's rules and
+ * Docs/Keywords.md. Nothing here touches the engine, Pixi or the DOM. The
+ * engine calls these for Block, Armor, Forge, Thorns, Bleed, Burn, Poison,
+ * Stun, Freeze and Leech; the rest are stubs until an ability needs them.
  */
 import type { KeywordId } from './keywords';
 
@@ -11,7 +10,7 @@ import type { KeywordId } from './keywords';
 export type DamageType = Extract<KeywordId, 'physical' | 'holy' | 'nature' | 'burn' | 'poison' | 'bleed' | 'freeze' | 'stun'>;
 export const DAMAGE_TYPES: readonly DamageType[] = ['physical', 'holy', 'nature', 'burn', 'poison', 'bleed', 'freeze', 'stun'];
 
-/** Stackable keyword state a combatant could carry. Not on Combatant yet. */
+/** Stackable keyword state. Combatants carry all of it except Block, which lives on `shield`. */
 export interface KeywordStacks {
   block: number;
   armor: number;
@@ -46,6 +45,21 @@ export const tickPoison = (stacks: number): Tick =>
 
 /** Bleed: deal the stacks once, then clear. */
 export const tickBleed = (stacks: number): Tick => ({ damage: stacks, remaining: 0 });
+
+export const tickDot = (status: 'burn' | 'poison' | 'bleed', stacks: number): Tick =>
+  status === 'burn' ? tickBurn(stacks) : status === 'poison' ? tickPoison(stacks) : tickBleed(stacks);
+
+/** Detonate: every tick the stacks have left, dealt at once with ordinary decay. */
+export function remainingDotDamage(status: 'burn' | 'poison' | 'bleed', stacks: number): number {
+  let total = 0;
+  let left = stacks;
+  while (left > 0) {
+    const t = tickDot(status, left);
+    total += t.damage;
+    left = t.remaining;
+  }
+  return total;
+}
 
 // ---------- Defense ----------
 
@@ -111,12 +125,14 @@ export const ccThreshold = (isHero: boolean, maxHP: number, hpBeforeHit: number)
  * turn, the buildup clears and a shared immunity starts. Immune targets gain
  * no buildup.
  */
-export function addCrowdControl(
-  stacks: KeywordStacks,
+export type CrowdControlState = Pick<KeywordStacks, 'freezeBuildup' | 'stunBuildup' | 'skipTurns' | 'ccImmunityTurns'>;
+
+export function addCrowdControl<S extends CrowdControlState>(
+  stacks: S,
   kind: 'freeze' | 'stun',
   amount: number,
   threshold: number
-): { stacks: KeywordStacks; triggered: boolean } {
+): { stacks: S; triggered: boolean } {
   if (stacks.ccImmunityTurns > 0 || stacks.skipTurns > 0) return { stacks, triggered: false };
   const key = kind === 'freeze' ? 'freezeBuildup' : 'stunBuildup';
   const buildup = stacks[key] + amount;
@@ -126,8 +142,8 @@ export function addCrowdControl(
 
 // ---------- Healing ----------
 
-/** Leech restores half the Health damage dealt. */
-export const leechHeal = (damageDealt: number): number => Math.floor(damageDealt / 2);
+/** Leech restores half the Health damage dealt, rounded to the nearest Health. */
+export const leechHeal = (damageDealt: number): number => Math.round(damageDealt / 2);
 
 // ---------- Not yet designed for Opal ----------
 

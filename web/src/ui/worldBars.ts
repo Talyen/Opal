@@ -16,8 +16,8 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
 
   const statusIcons = (u: Combatant) =>
     statuses(engine, u)
-      .filter((st) => !st.name.startsWith('Block'))
-      .map((st) => `<span title="${st.name}">${iconSvg(st.icon, { size: ICON_SM, color: st.color })}${st.turns ? `<b>${st.turns}</b>` : ''}</span>`)
+      .filter((st) => st.name !== 'Block')
+      .map((st) => `<span title="${st.name}">${iconSvg(st.icon, { size: ICON_SM, color: st.color })}${st.count ? `<b>${st.count}</b>` : ''}</span>`)
       .join('');
 
   function render() {

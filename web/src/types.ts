@@ -1,6 +1,11 @@
+import type { DamageType, KeywordStacks } from './keywordRules';
+
 export type AppScreen = 'title' | 'battle' | 'shrine' | 'victory' | 'defeat';
 
 export type SanityTier = 'lucid' | 'frayed' | 'afflicted' | 'virtuous';
+
+/** Damage-over-time statuses that tick and can be detonated. */
+export type DotStatus = 'bleed' | 'burn' | 'poison';
 
 export type AbilityKind = 'basic' | 'skill' | 'ultimate';
 
@@ -28,23 +33,26 @@ export type VFXStyle =
 export type AbilityEffect =
   | {
       type: 'damage';
-      multiplier: number;
-      frayedBonus?: number;
-      lifestealRatio?: number;
-      lifestealMin?: number;
-      /** Leech heals every living ally from all damage dealt, not just the caster from the primary hit. */
-      lifestealParty?: boolean;
-      /** Optional sanity drain inflicted on damaged targets (used by enemy abilities). */
+      /** Flat damage before Forge and Resolve bonuses. Bleed, Burn and Poison add stacks equal to Health damage; Stun and Freeze add buildup. */
+      amount: number;
+      damageType: DamageType;
+      /** The caster Leeches half the Health damage dealt to the primary target. */
+      leech?: boolean;
+      /** Every living hero Leeches half the Health damage dealt to all targets. */
+      partyLeech?: boolean;
+      /** Sanity drained from each hero hit (enemy abilities). */
       sanityDrain?: number;
     }
+  /** Consume the targets' stacks and deal all of their remaining ticks at once. */
+  | { type: 'detonate'; status: DotStatus }
   | { type: 'riposte' }
   | { type: 'heal'; amount: number }
   | { type: 'shield'; amount: number; target?: 'targets' | 'self' }
-  /** Caster pays this fraction of max HP (never below 1 HP). */
-  | { type: 'hpCost'; ratio: number }
+  /** Caster pays this much Health (never below 1). */
+  | { type: 'hpCost'; amount: number }
   | { type: 'sanity'; amount: number; target: 'targets' | 'self' }
-  | { type: 'atkBuff'; turns: number }
-  | { type: 'reduceCooldown'; turns: number }
+  | { type: 'armor'; amount: number; target: 'targets' | 'self' }
+  | { type: 'thorns'; amount: number; target: 'targets' | 'self' }
   | { type: 'torchlight'; delta: number };
 
 export interface Ability {
@@ -85,16 +93,17 @@ export interface Combatant {
 
   maxHP: number;
   currentHP: number;
+  /** Block: absorbs damage before Health and halves at its owner's turn start. */
   shield: number;
-  attack: number;
   speed: number;
+  /** Armor, Forge, Thorns, damage over time and crowd control. */
+  status: CombatantStatus;
 
-  sanity: number; // 0..100 (communicated diegetically, no bar)
+  sanity: number; // 0..SANITY_MAX (communicated diegetically, no bar)
   resolveState: 'none' | 'afflicted' | 'virtuous';
   skillCooldown: number; // 0 = ready; >0 = turns remaining
   ultimateCooldown: number; // 0 = ready; >0 = turns remaining
   riposte?: boolean;
-  atkBuffTurns: number;
 
   nextIntent: EnemyIntent;
   intentRevealed?: boolean;
@@ -103,6 +112,9 @@ export interface Combatant {
 
   abilities: Ability[];
 }
+
+/** Keyword stacks a combatant carries. Block lives on `shield`. */
+export type CombatantStatus = Omit<KeywordStacks, 'block'>;
 
 export interface Relic {
   id: string;
@@ -116,8 +128,6 @@ export interface TargetPreview {
   predictedHeal: number;
   predictedShield: number;
   restoresSanity: boolean;
-  boostsAttack: boolean;
-  reducesCooldown: boolean;
   torchDelta: number;
   selfCost: number;
 }
@@ -138,6 +148,8 @@ export interface BattleAnimationEvent {
   floatingTexts: FloatingTextSpec[];
   screenShake: number;
   bossPhaseShift: boolean;
+  /** Damage over time or a passive reaction: show numbers and flinches without an actor performing. */
+  tick?: boolean;
 }
 
 export interface UltimateBannerEvent {

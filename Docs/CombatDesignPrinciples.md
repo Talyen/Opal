@@ -35,16 +35,20 @@ Give each player question one home on screen. Limit persistent controls to the t
   - **Ultimate abilities** have a longer turn cooldown (typically 3–4 turns, never usable on Turn 1). While charging, colour rises up the circular artwork; hovering reveals remaining turns with an hourglass icon. When ready, the medallion softly breathes golden light.
   - **Enemies play by the same rules:** Every enemy has its own Basic, Skill, and Ultimate kit governed by the same turn cooldowns (with enemy intent still hidden by default unless `intentRevealed === true`).
   - **Single-target or area only:** Every ability targets either a single combatant or all combatants on a side (no "adjacent" / cleave-splash targeting, which becomes ambiguous when foreground staging shifts positions).
-  - **Concise sentence lines & one-word names:** Ability names are kept to a single evocative word wherever possible (`Lunge`, `Riposte`, `Sever`, `Siphon`, `Tithe`, `Communion`, `Rebuke`, `Interpose`, `Aegis`). Descriptions use short, direct mechanical sentences on separate lines (e.g. `Hit an enemy.` / `Gain 12 Block.`) with color-coded bold keywords from the [keyword set](Keywords.md). Say "enemy", "hero" and "every hero" in plain words; Strike, Foe and Ally are not keywords.
+  - **Concise sentence lines & one-word names:** Ability names are kept to a single evocative word wherever possible (`Lunge`, `Riposte`, `Sever`, `Siphon`, `Tithe`, `Communion`, `Rebuke`, `Interpose`, `Aegis`). Descriptions use short, direct mechanical sentences on separate lines (e.g. `Deal 2 Physical damage.` / `Gain 2 Block.`) with color-coded bold keywords from the [keyword set](Keywords.md). Say "enemy", "hero" and "every hero" in plain words; Strike, Foe and Ally are not keywords.
   - **No middle dots (`·`) anywhere:** Never use middle-dot separators (`·`) anywhere in UI copy, tooltips, modals, or docs; use separate lines, clean spacing, or natural punctuation instead.
   - **Generous, flicker-free character hover:** Hit-testing fills interior transparent gaps and pads outward around each combatant's silhouette; character hover highlights hold for a minimum of `240 ms` with smooth lighting interpolation so sweeping the pointer never flickers.
   - **HP costs** (such as Tithe) never drop the caster below 1 HP, so a skill cannot kill its own caster.
 - **Predicted outcomes are visual bar chunks, not numbers or prose:** Targets show expected damage, healing, Block, and self-cost directly as pulsing segments on their health bars (plus a skull icon *only* when an attack is lethal). Avoid floating HP numbers or damage preview numbers on the battlefield.
-- **Keywords:** Opal uses Alchemy's keywords except Mana, plus Sanity and Torchlight, with Alchemy's colors and effects. See [Keywords](Keywords.md) for each effect and which are live. Marked, Guard, Crit and Execute were removed as mechanics; there are no critical hits.
+- **Keywords:** Opal uses Alchemy's keywords except Mana, plus Sanity and Torchlight, with Alchemy's colors and effects. See [Keywords](Keywords.md) for each effect and which are live. Marked, Guard, Crit and Execute were removed as mechanics; there are no critical hits. Status stacks show as an icon with a small count above the health bar; the Profile lists each with its description.
 - **No glowing outlines around combatants:** Selection, hover, and foreground prominence are communicated through **2.5D directional lighting, spotlight lift, and atmospheric depth**, never cartoon/neon rim borders.
 - **No incoming status effect previews on combatants:** Status lists reflect *active* effects only—do not preview incoming statuses (such as debuffs on enemies or buff indicators on foreground heroes) before an ability is cast.
 - **No target indicator on foreground party combatants:** The active hero in the foreground is already framed by staging, spotlighting, and the turn ribbon and does not need a target/arrow indicator.
 - **Materials:** Matte obsidian/charcoal ink surfaces with razor-thin antique-gold hairlines and warm candlelit serif typography that harmonize with the inked dark-fantasy illustrations. No glass, blur, heavy 3D bevels, or translucent panels.
+
+### Small numbers
+
+Every number starts low so a player can do the arithmetic at a glance. Ability amounts stay between 1 and 4. Normal combatants have about 10 to 16 Health, and the boss 40. Sanity and Torchlight run from 0 or 1 to 10. Hero damage is flat, with no variance and no Attack stat: an ability deals its number, plus Forge for Physical and Stun, plus 1 while Stalwart or Frenzied. Express new bonuses as flat additions or keyword stacks rather than percentages, which round away at this scale. Shrine Health restoration and the boss's phase threshold remain ratios because they apply to whole Health pools.
 
 ## 3. Style System & Readability Standards
 Follow the existing Reliquary interface design. All HUD elements share tokens (colors in `web/src/palette.ts`, mirrored as CSS variables in `web/src/styles.css`; see [Palette](Palette.md); icon sizes in `web/src/ui/dom.ts`) to keep legibility and craft consistent:
@@ -65,7 +69,9 @@ Keep silhouettes separate and foreground actors clear of the action bar through 
 
 Cinematic bars enter when an enemy begins acting. Keep them through immediate counters and consecutive enemy actions. Clear them as soon as the exchange ends. A normal hero cast hides the action bar briefly and keeps the framing open, including between friendly turns.
 
-Riposte targets the Duelist. It grants 12 Block and arms one Lunge against the next enemy to attack any hero before her next turn. Resolve the entire attack first. A fully blocked hit counts, an area attack triggers once, and a fallen Duelist cannot respond. The reaction uses the normal Basic damage rules and spends no turn. The two-turn cooldown applies to the stance. Show only the Block preview before casting and the sword status while armed.
+Riposte targets the Duelist. It grants 2 Block and arms a parry until her next turn. The next enemy attack on any hero is drawn to her and deals no damage and no Sanity drain; an area attack is parried whole. She answers with a Lunge carrying the damage one hero would have taken from that attack, dealt as Bleed, so it applies Bleed stacks. The answer spends no turn and uses no Forge or Resolve bonus. Thorns don't fire on a parried attack. The two-turn cooldown applies to the stance. Show only the Block preview before casting and the sword status while armed.
+
+Damage over time, Thorns and skipped turns play as reactions: numbers and a flinch, with no actor performing.
 
 ### Footing and landscape light
 

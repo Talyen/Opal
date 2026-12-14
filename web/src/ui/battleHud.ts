@@ -1,6 +1,7 @@
 // Battle HUD: turn ribbon with the Torchlight bar, top-right Battle Menu and Sound buttons,
 // the action bar, on-stage bars, and the stage's tap / hold / right-click hooks.
 import { sound } from '../audio';
+import { TORCH_FAILING, TORCH_GUTTERING, TORCH_MAX } from '../engine';
 import { iconSvg } from '../icons';
 import { createActionBar } from './actionBar';
 import { torchCopy } from './combatantInfo';
@@ -140,9 +141,9 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     const t = engine.torchlight;
     const tc = torchCopy(t);
     const r = engine.activeRelic;
-    torchFill.style.width = `${t}%`;
-    torchWrap.classList.toggle('low', t >= 40 && t < 50);
-    torchWrap.classList.toggle('fail', t < 40);
+    torchFill.style.width = `${(t / TORCH_MAX) * 100}%`;
+    torchWrap.classList.toggle('low', t >= TORCH_FAILING && t < TORCH_GUTTERING);
+    torchWrap.classList.toggle('fail', t < TORCH_FAILING);
     torchTip.innerHTML = `<h4>Torchlight: ${tc.name}</h4><p>${tc.desc}</p>${
       r ? `<div class="relic-note">${r.name}</div>` : ''
     }`;
@@ -150,7 +151,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
 
   function render() {
     const player = engine.isPlayerTurn;
-    root.style.setProperty('--lamp', (0.76 + (engine.torchlight / 100) * 0.32).toFixed(2));
+    root.style.setProperty('--lamp', (0.76 + (engine.torchlight / TORCH_MAX) * 0.32).toFixed(2));
     renderRail();
     syncTorchBar();
     actionBar.render(engine.activeHero, player, !player || modals().anyOpen);

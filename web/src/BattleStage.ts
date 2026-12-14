@@ -538,6 +538,10 @@ export class BattleStage {
   }
 
   private playAnimationEvent(ev: BattleAnimationEvent) {
+    if (ev.tick) {
+      this.playTick(ev);
+      return;
+    }
     const actor = this.actors.get(ev.actorId);
     if (!actor) return;
 
@@ -602,6 +606,24 @@ export class BattleStage {
     this.scheduleBeat(ev.isUltimate ? 0.425 : 0.355, () => {
       if (!this.actors.has(ev.actorId)) return;
       actor.lungeX = 0;
+    });
+  }
+
+  /** Damage over time, Thorns and skipped turns: numbers and a flinch, with nobody performing. */
+  private playTick(ev: BattleAnimationEvent) {
+    this.scheduleBeat(0.12, () => {
+      for (const tid of ev.targetIds) {
+        const tActor = this.actors.get(tid);
+        if (!tActor) continue;
+        tActor.hitFlash = 0.12;
+        tActor.sprite.tint = 0xffffff;
+      }
+      this.shakeIntensity = ev.screenShake;
+      this.shakeTime = 0.16;
+      for (const spec of ev.floatingTexts) {
+        this.spawnFloatingNumber(spec.targetId, spec.text, spec.colorHex, spec.isLarge);
+      }
+      if (ev.bossPhaseShift) this.phaseFlash.alpha = 0.55;
     });
   }
 

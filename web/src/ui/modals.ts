@@ -67,9 +67,8 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
         <div class="profile-hp ${u.isHero ? '' : 'foe'}"><i style="width:${pct(u)}%"></i></div>
         <div class="profile-stats">
           <div class="kv-row"><span>Health</span><b>${u.currentHP} / ${u.maxHP}</b></div>
-          ${u.shield > 0 ? `<div class="kv-row"><span>Block</span><b>${u.shield}</b></div>` : ''}
           <div class="kv-row"><span>Speed</span><b>${u.speed}</b></div>
-          ${u.isHero ? `<div class="kv-row"><span>Sanity</span><b>${cap(tier)}</b></div>` : `<div class="kv-row"><span>Attack</span><b>${u.attack}</b></div>`}
+          ${u.isHero ? `<div class="kv-row"><span>Sanity</span><b>${cap(tier)}</b></div>` : ''}
         </div>
       </div>
       <div class="profile-right">
@@ -79,7 +78,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
             ? `<div class="sec-title">Statuses</div>${st
                 .map(
                   (s) =>
-                    `<div class="st-row">${iconSvg(s.icon, { size: ICON_SM, color: s.color })}<div><b>${s.name}${s.turns ? ` (${s.turns}t)` : ''}</b><br/><em>${s.desc}</em></div></div>`
+                    `<div class="st-row">${iconSvg(s.icon, { size: ICON_SM, color: s.color })}<div><b>${s.name}${s.count ? ` ${s.count}` : ''}</b><br/><em>${s.desc}</em></div></div>`
                 )
                 .join('')}`
             : ''
