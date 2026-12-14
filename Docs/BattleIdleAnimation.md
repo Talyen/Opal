@@ -4,7 +4,7 @@
 
 ## Try it
 
-From `web/` run `npm run dev`. Open [the orchard trial](http://127.0.0.1:5173/?battle=1&idle=1&seed=8) or [the pale salt flat](http://127.0.0.1:5173/?battle=1&idle=1&seed=2). Remove `idle=1` to compare the static sprite. The trial also works from the title and boss entry points. Press Enter for Lunge. On a fresh battle, press 2 then Enter for Riposte and play the next hero’s turn to see the automatic response. Only the Duelist has clips. All modes use the revised shadows.
+From `web/` run `npm run dev`. Animations play by default in every battle. Open [the orchard](http://127.0.0.1:5173/?battle=1&seed=8) or [the pale salt flat](http://127.0.0.1:5173/?battle=1&seed=2). Press Enter for Lunge. On a fresh battle, press 2 then Enter for Riposte and play the next hero’s turn to see the automatic response. Only the Duelist has clips. If they fail to load, she falls back to the static sprite.
 
 ## 1. Make a key frame
 

@@ -34,10 +34,9 @@ async function bootstrap() {
   const params = new URLSearchParams(window.location.search);
   // ?seed=<int> replays the same variance and enemy targeting.
   const seed = seedFromQuery(window.location.search);
-  const preview = params.get('idle') === '1';
   const engine = new CombatEngine({
     rng: seed === null ? undefined : seededRng(seed),
-    actionMs: preview ? duelistActionMs : undefined
+    actionMs: duelistActionMs
   });
   // Independent scenery rolls keep combat replays unchanged.
   const sceneryRng = seed === null ? Math.random : seededRng(seed ^ 0x5343454e);
@@ -51,7 +50,7 @@ async function bootstrap() {
   await Promise.all([
     document.fonts.load('700 28px "EB Garamond Variable"').catch(() => undefined),
     sound.prepareBattle(),
-    stage.mount(stageHost, preview)
+    stage.mount(stageHost)
   ]);
 
   stageHost.addEventListener('contextmenu', (ev) => ev.preventDefault());

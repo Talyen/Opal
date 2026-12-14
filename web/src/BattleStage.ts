@@ -128,7 +128,7 @@ export class BattleStage {
     tex.source.updateMipmaps();
   }
 
-  async mount(host: HTMLElement, previewIdle = false) {
+  async mount(host: HTMLElement) {
     await this.app.init({
       resizeTo: host,
       backgroundColor: pixi('inkPage'),
@@ -155,10 +155,10 @@ export class BattleStage {
       image.src = path;
       await image.decode().catch(() => console.warn('Could not prepare', path));
     }));
-    const idle = previewIdle ? loadDuelistMotion().catch((error) => {
+    const idle = loadDuelistMotion().catch((error) => {
       console.warn('Using static Duelist artwork', error);
       return null;
-    }) : null;
+    });
     const [, clip] = await Promise.all([Assets.load(assetPaths), idle, hudArt]);
     if (clip) {
       if (clip.opening) this.app.renderer.texture.initSource(clip.opening.frames[0].source);

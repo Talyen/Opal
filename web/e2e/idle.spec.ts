@@ -1,7 +1,7 @@
 import { expect, open, test, unitPoint, waitForPlayerTurn } from './fixtures';
 
 test('the Duelist idle loops with a matching cast texture, hit mask and planted feet', async ({ page }) => {
-  await open(page, '?battle=1&seed=2&idle=1');
+  await open(page, '?battle=1&seed=2');
   const result = await page.evaluate(async () => {
     const actor = window.__VEIL_STAGE__['actors'].get('hero_duelist')!;
     const frames = new Set();
@@ -43,16 +43,8 @@ test('the Duelist idle loops with a matching cast texture, hit mask and planted 
   })).toBe(true);
 });
 
-test('standard battles use the static sprite and skip the trial sheets', async ({ page }) => {
-  const sheets: string[] = [];
-  page.on('request', r => { if (r.url().includes('/assets/animations/')) sheets.push(r.url()); });
-  await open(page, '?battle=1');
-  expect(sheets).toEqual([]);
-  expect(await page.evaluate(() => window.__VEIL_STAGE__['actors'].get('hero_duelist')!['motionFrame'])).toBe(-1);
-});
-
 test('Riposte holds a wide stance, then returns through Lunge with bounded decoded strips', async ({ page }) => {
-  await open(page, '?battle=1&seed=8&idle=1');
+  await open(page, '?battle=1&seed=8');
   const bar = page.locator('.lb.b');
   await page.locator('.card.skill').click();
   await expect(bar).toHaveCSS('height', '0px');

@@ -61,7 +61,7 @@ The [Playwright suite](../web/e2e/) checks console errors, page errors and missi
 
 ## Battle preparation
 
-Startup prepares sound, fonts, the selected backdrop, the prototype roster's sprites, HUD artwork, Ultimate stills and effect textures in parallel. The loading label appears only if preparation takes long enough. The animation trial also prepares its first idle strip. Keep the two-strip limit in [battle animation](BattleIdleAnimation.md). As the roster grows, scope preparation to the participants and start fetching the next encounter during transitions.
+Startup prepares sound, fonts, the selected backdrop, the prototype roster's sprites, HUD artwork, Ultimate stills and effect textures in parallel. The loading label appears only if preparation takes long enough. Every battle also prepares the Duelist's first idle strip. Keep the two-strip limit in [battle animation](BattleIdleAnimation.md). As the roster grows, scope preparation to the participants and start fetching the next encounter during transitions.
 
 [Sound](../web/src/audio.ts) prepares the short effects once and shares each decoded buffer across plays. The first player gesture unlocks playback and starts the live ambience. To replace an effect, add the recording under `web/public/audio/` and map its cue in `files` to a relative path such as `audio/hit.ogg`. The loader decodes the recording during preparation and falls back to synthesis on failure. The duration table only sizes the offline synth render. Long music tracks should stream separately.
 
