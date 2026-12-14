@@ -18,7 +18,7 @@ My first mixed party would be **C1, C2, B3**. Try a cracked porcelain dome on th
 
 ## Exact subject briefs
 
-Insert each paragraph into the [enemy template](EnemyDesign.md#enemy-prompt) with the settings recorded there. All were text-only. The names above are review labels.
+Insert each paragraph into the [enemy template](../EnemyDesign.md#enemy-prompt) with the settings recorded there. All were text-only. The names above are review labels.
 
 **A1** A graveyard wolfhound with a lean black body and a high broken ridge of ivory hackles. It has caught a familiar scent and gone very still. A torn garnet velvet collar is the last trace of its pampered life.
 

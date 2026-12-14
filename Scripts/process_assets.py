@@ -28,7 +28,6 @@ BATTLE_BACKGROUNDS = {
 
 SOURCE_MAP = {
     **BATTLE_BACKGROUNDS,
-    "bg_nave": "Gothic_cathedral_game_battle_bac__89332799.jpg",
     "bg_shrine": "Ruined_gothic_chapel_altar_lighting_0e91b7cd.jpg",
     "hero_duelist": "Duelist.png",
     "hero_crimson": "Crimson.png",

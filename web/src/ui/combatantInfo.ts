@@ -19,7 +19,7 @@ const STACKS: Array<{ key: 'armor' | 'forge' | 'thorns' | 'bleed' | 'burn' | 'po
 ];
 
 /** Active statuses only. */
-export function statuses(_engine: CombatEngine, u: Combatant): Status[] {
+export function statuses(u: Combatant): Status[] {
   const out: Status[] = [];
   if (u.riposte) out.push({ icon: 'swords', color: PALETTE.goldLight, name: 'Riposte', desc: 'Counters the next enemy attack as Bleed. The attack deals no damage.' });
   if (u.shield > 0) out.push({ icon: 'shield', color: KEYWORDS.block.color, name: 'Block', desc: KEYWORDS.block.description, count: u.shield });

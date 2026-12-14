@@ -16,7 +16,7 @@ test('the same seed replays the same opening exchange', async ({ page }) => {
 });
 
 test('scenery stays fixed through a turn and resize, then rolls again on restart and at the Shrine', async ({ page }) => {
-  const backdrop = () => page.evaluate(() => window.__VEIL_STAGE__['backdropPath']);
+  const backdrop = () => page.evaluate(() => window.__VEIL_STAGE__.currentBackdrop);
   await open(page, '?battle=1&seed=4');
   expect(await backdrop()).toBe('assets/bg/bg_ash_toll.webp');
   await page.setViewportSize({ width: 1024, height: 768 });

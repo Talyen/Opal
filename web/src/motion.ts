@@ -116,6 +116,10 @@ export class MotionWindow {
     return page.frames[index % clip.cells];
   }
 
+  get decodedStripCount() {
+    return this.pages.size;
+  }
+
   clear() {
     this.wanted = this.current = undefined;
     for (const page of this.pages.values()) page.destroy();

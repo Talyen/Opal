@@ -20,12 +20,11 @@ export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const pct = (u: Combatant) => Math.max(0, Math.min(100, (u.currentHP / Math.max(1, u.maxHP)) * 100));
 
 /** Bold and color-code combat keywords (keywords.ts) across tooltips, Profile modal, and Battle Menu. */
-export const formatKeywords = highlightKeywords;
 export function formatLines(desc: string): string {
   return desc
     .split('\n')
     .filter(Boolean)
-    .map((line) => `<div class="tip-line">${formatKeywords(line)}</div>`)
+    .map((line) => `<div class="tip-line">${highlightKeywords(line)}</div>`)
     .join('');
 }
 

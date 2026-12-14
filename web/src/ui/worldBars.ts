@@ -15,7 +15,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
   const uiScale = () => parseFloat(getComputedStyle(root).getPropertyValue('--ui')) || 1;
 
   const statusIcons = (u: Combatant) =>
-    statuses(engine, u)
+    statuses(u)
       .filter((st) => st.name !== 'Block')
       .map((st) => `<span title="${st.name}">${iconSvg(st.icon, { size: ICON_SM, color: st.color })}${st.count ? `<b>${st.count}</b>` : ''}</span>`)
       .join('');

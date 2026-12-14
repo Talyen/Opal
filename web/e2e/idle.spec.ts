@@ -3,7 +3,7 @@ import { expect, open, test, unitPoint, waitForPlayerTurn } from './fixtures';
 test('the Duelist idle loops with a matching cast texture, hit mask and planted feet', async ({ page }) => {
   await open(page, '?battle=1&seed=2');
   const result = await page.evaluate(async () => {
-    const actor = window.__VEIL_STAGE__['actors'].get('hero_duelist')!;
+    const actor = window.__VEIL_STAGE__.actor('hero_duelist')!;
     const frames = new Set();
     const masks = new Set();
     const anchors = new Set();
@@ -12,13 +12,14 @@ test('the Duelist idle loops with a matching cast texture, hit mask and planted 
     let previous = -1;
     while (!wrapped && performance.now() < deadline) {
       await new Promise(requestAnimationFrame);
-      if (actor.sprite.texture !== actor['cast'].texture || !actor.mask || actor.sprite.hitArea !== actor.mask) {
+      const info = actor.inspectMotion();
+      if (actor.sprite.texture !== info.castTexture || !actor.mask || actor.sprite.hitArea !== actor.mask) {
         throw new Error('Animation layers out of sync');
       }
       frames.add(actor.sprite.texture);
       masks.add(actor.mask);
-      anchors.add(actor['contacts'].map(c => [c.x, c.y]).join());
-      const index = actor['motionFrame'];
+      anchors.add(info.contacts.join());
+      const index = info.frame;
       wrapped = previous > index;
       previous = index;
     }
@@ -38,8 +39,9 @@ test('the Duelist idle loops with a matching cast texture, hit mask and planted 
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_bodyguard');
   expect(await page.evaluate(() => {
-    const actor = window.__VEIL_STAGE__['actors'].get('hero_duelist')!;
-    return actor.sprite.texture === actor['cast'].texture && actor['motionFrame'] >= 0;
+    const actor = window.__VEIL_STAGE__.actor('hero_duelist')!;
+    const info = actor.inspectMotion();
+    return actor.sprite.texture === info.castTexture && info.frame >= 0;
   })).toBe(true);
 });
 
@@ -53,12 +55,12 @@ test('Riposte holds a wide stance, then returns through Lunge with bounded decod
   await expect(bar).toHaveCSS('height', '0px');
   await waitForPlayerTurn(page, 'hero_crimson');
   await page.waitForFunction(() => {
-    const a = window.__VEIL_STAGE__['actors'].get('hero_duelist')!;
-    return a['motion'] === 'riposte' && a['motionFrame'] === 47;
+    const info = window.__VEIL_STAGE__.actor('hero_duelist')!.inspectMotion();
+    return info.motion === 'riposte' && info.frame === 47;
   });
   await page.keyboard.press('Enter');
   const result = await page.evaluate(async () => {
-    const a = window.__VEIL_STAGE__['actors'].get('hero_duelist')!;
+    const a = window.__VEIL_STAGE__.actor('hero_duelist')!;
     const oldTexture = a.sprite.texture;
     let attack = false;
     let enemyBars = false;
@@ -72,10 +74,10 @@ test('Riposte holds a wide stance, then returns through Lunge with bounded decod
       if (id?.startsWith('enemy_') && bars) enemyBars = true;
       if (id === 'hero_crimson' && bars) heroBars = true;
       if (id === 'hero_duelist' && bars) counterBars = true;
-      const pages = a['playback']!['pages'];
-      peak = Math.max(pages.size, peak);
-      if (a['motion'] === 'lunge' && a['motionFrame'] >= 0) attack = true;
-      if (a.sprite.texture !== a['cast'].texture || a.mask !== a.sprite.hitArea) throw new Error('stale frame');
+      const info = a.inspectMotion();
+      peak = Math.max(info.decodedStrips, peak);
+      if (info.motion === 'lunge' && info.frame >= 0) attack = true;
+      if (a.sprite.texture !== info.castTexture || a.mask !== a.sprite.hitArea) throw new Error('stale frame');
     }
     return { peak, attack, enemyBars, heroBars, counterBars, released: oldTexture.destroyed };
   });
@@ -87,7 +89,7 @@ test('Riposte holds a wide stance, then returns through Lunge with bounded decod
   // The engine hands over on a fixed timer, but the Lunge clock starts only once
   // its first strip decodes, so a busy machine can finish the follow-through
   // a few frames into the next turn.
-  await page.waitForFunction(() => window.__VEIL_STAGE__['actors'].get('hero_duelist')!['motion'] === 'idle', null, { timeout: 1000 });
+  await page.waitForFunction(() => window.__VEIL_STAGE__.actor('hero_duelist')!.inspectMotion().motion === 'idle', null, { timeout: 1000 });
   await expect(bar).toHaveCSS('height', '0px');
 });
 

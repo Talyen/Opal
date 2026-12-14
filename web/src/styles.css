@@ -1,7 +1,7 @@
 /* =====================================================================
    VEIL OF EMBERS — DESIGN & STYLE SYSTEM
-   - Minimum font size: 14px (--fs-xs) everywhere across the UI.
-   - Rounded corners everywhere: --r-sm (8px), --r-md (12px), --r-lg (16px),
+   - Minimum font size: 18px (--fs-xs) everywhere across the UI.
+   - Rounded corners everywhere: --r-sm (10px), --r-md (14px), --r-lg (18px),
      --r-pill (9999px). Zero sharp corners.
    - Minimum thumbnail size: >= 46px for portraits so art is readable.
    - Semantic keyword colors for instant mechanical scanning.

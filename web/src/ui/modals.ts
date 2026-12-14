@@ -28,7 +28,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     if (!u) return;
     closeProfile();
     const tier = getEffectiveSanityTier(u);
-    const st = statuses(engine, u);
+    const st = statuses(u);
 
     profileWrap = el('div', 'backdrop');
     profileWrap.setAttribute('role', 'dialog');

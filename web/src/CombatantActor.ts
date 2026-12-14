@@ -11,8 +11,7 @@ import {
 } from './shaders';
 import { type Motion, type MotionSet, MotionWindow } from './motion';
 import { STEP_LIFT, StageTravel, stageOrder } from './staging';
-import type { VFXStyle } from './types';
-import type { AbilityKind, Combatant, SanityTier } from './types';
+import type { AbilityKind, Combatant, SanityTier, VFXStyle } from './types';
 import type { StylisedVFXTextures } from './vfxTextures';
 
 export interface VFXSpriteParticle {
@@ -251,6 +250,16 @@ export class CombatantActor {
     return {
       ready: () => this.motionFrame >= impact,
       deadline: impact / clip.fps + 0.08
+    };
+  }
+
+  inspectMotion() {
+    return {
+      motion: this.motion,
+      frame: this.motionFrame,
+      castTexture: this.cast.texture,
+      contacts: this.contacts.map(c => [c.x, c.y] as const),
+      decodedStrips: this.playback?.decodedStripCount ?? 0
     };
   }
 

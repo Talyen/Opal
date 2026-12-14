@@ -89,6 +89,14 @@ export class BattleStage {
     this.backdropPath = this.pickBackdrop();
   }
 
+  get currentBackdrop() {
+    return this.backdropPath;
+  }
+
+  actor(id: string) {
+    return this.actors.get(id);
+  }
+
   private pickBackdrop() {
     return BATTLE_BACKGROUNDS[Math.floor(this.sceneryRng() * BATTLE_BACKGROUNDS.length)];
   }

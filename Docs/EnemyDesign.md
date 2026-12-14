@@ -2,11 +2,11 @@
 
 ## Default batch · three thematic packs of three
 
-Design most enemies as members of an encounter. A normal review batch is **three distinct packs, each with one larger leader and two different minion designs**. A returning leader counts toward the nine. Keep its chosen render and generate only the missing members. See [The Bridal Court, Order of the Last Sun and The Drowned Chapel](EnemyPacks-2026-12-13.md).
+Design most enemies as members of an encounter. A normal review batch is **three distinct packs, each with one larger leader and two different minion designs**. A returning leader counts toward the nine. Keep its chosen render and generate only the missing members. See [The Bridal Court, Order of the Last Sun and The Drowned Chapel](Studies/EnemyPacks-2026-12-13.md).
 
 1. Give each pack a one-sentence premise and a shared palette. Pick a material, shape or custom to repeat. Let the leader own the largest silhouette and strongest expression of that idea.
 2. Make both minions smaller and thinner than the elite. Give each a different job, posture and outline. Favor lean bodies and open space around the limbs. Keep bulky layers and large props for the elite. Change the purpose of the motif each time. A moth wears the silk, a caterpillar steals it and a spider weaves it. Check that the two minions remain distinguishable without color.
-3. Generate each member separately in [Opal on Flow](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1). Use Image, 4:3 landscape, [the latest Nano Banana](ArtStylePromptGuide.md#generation-model-and-limits), 1k, Medium, x1. Leave attachments empty. Use the [pack prompt recipe](EnemyPacks-2026-12-13.md#prompt-recipe) with the full hero style paragraph. Carry family traits forward in prose. Keep individual corrections local.
+3. Generate each member separately in [Opal on Flow](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1). Use Image, 4:3 landscape, [the latest Nano Banana](ArtStylePromptGuide.md#generation-model-and-limits), 1k, Medium, x1. Leave attachments empty. Use the [pack prompt recipe](Studies/EnemyPacks-2026-12-13.md#prompt-recipe) with the full hero style paragraph. Carry family traits forward in prose. Keep individual corrections local.
 4. Assemble one row per pack on a common ground line, leader first and visibly larger. Check the silhouettes at thumbnail size. Cover the leader and see whether the minions still belong together. Try swapping a minion into another row. If it fits equally well, strengthen the shared idea.
 5. Record the briefs, links, exceptions and one review question per pack. Keep feedback on the whole group separate from changes to individual members. These are concept studies. Production scale, combat rules and roster selection remain open.
 
@@ -39,9 +39,9 @@ Draw one full-body enemy in a sustained battle idle, feet planted. Level three-q
 
 ## Cel shading comparison · 13 December 2026
 
-![Hero references on the left, cel studies in the middle, original enemies on the right](EnemyCelPass.jpg)
+![Hero references on the left, cel studies in the middle, original enemies on the right](Studies/EnemyCelPass.jpg)
 
-Compare the middle figure with the hero on its left first. Then check the [original enemy](EnemyStudies-2026-12-13.md) on its right. All nine previews retain their 4:3 framing on the same gray. The three [hero studies](HeroShortlist-2026-12-13-D.md) were used only for review.
+Compare the middle figure with the hero on its left first. Then check the [original enemy](Studies/EnemyStudies-2026-12-13.md) on its right. All nine previews retain their 4:3 framing on the same gray. The three [hero studies](Studies/HeroShortlist-2026-12-13-D.md) were used only for review.
 
 Reuse A2, C1 and B3 with the following paragraph between the subject and STYLE FUSION. Check the saved prompt for “ANIME CEL PASS” before logging a result. Text-only rerolls can change the costume, pose and proportions along with the shading.
 
@@ -59,11 +59,11 @@ For the next trial, reserve the smoke sentence for creatures that emit fumes. Bo
 
 ## Two-tone comparison · 13 December 2026
 
-![Odette, Livia and Vita with the two-tone enemies and previous cel studies](EnemyTwoTone.jpg)
+![Odette, Livia and Vita with the two-tone enemies and previous cel studies](Studies/EnemyTwoTone.jpg)
 
 The center column tests how far we can simplify the enemies while keeping them in the heroes’ world. Compare the shapes under the jaw and around the shoulders first. The right column repeats the previous cel pass. Each image uses its original 4:3 preview at the same size.
 
-For this trial, start with the [original briefs](EnemyStudies-2026-12-13.md#exact-subject-briefs). Append the corresponding sentence group below, then insert this paragraph in place of ANIME CEL PASS. Keep STYLE FUSION and the idle instructions unchanged. These tests change the design details as well as the shading.
+For this trial, start with the [original briefs](Studies/EnemyStudies-2026-12-13.md#exact-subject-briefs). Append the corresponding sentence group below, then insert this paragraph in place of ANIME CEL PASS. Keep STYLE FUSION and the idle instructions unchanged. These tests change the design details as well as the shading.
 
 ```text
 TWO-TONE ANIME CEL: A final hand-inked frame from a fast-moving 2D anime, economical enough to redraw on every frame. Flood-fill every shape with perfectly flat opaque color. Exactly two values per material: a large unbroken lit shape and a single dark cut-paper shadow. Join the shadow under the chin, chest and limbs into bold pools of pitch black. Thick tapered outer contour, sparse interior marks. Reserve one crisp white glint for the focal point. Leave broad areas completely blank inside the contour. No modeled volume, gradients, soft highlights, hatching, grain, brushwork or surface texture.
@@ -81,7 +81,7 @@ TWO-TONE ANIME CEL: A final hand-inked frame from a fast-moving 2D anime, econom
 
 ## Creature design comparison · 13 December 2026
 
-![Livia and Vita beside two new creatures and two returning creatures](EnemyCreatureStudy.jpg)
+![Livia and Vita beside two new creatures and two returning creatures](Studies/EnemyCreatureStudy.jpg)
 
 This trial keeps the [hero rendering paragraph](ArtStylePromptGuide.md#character-prompt) verbatim. The original enemies already used that paragraph. The change here is to give anatomy the same design attention as hero fashion. Remove both experimental shading instructions. Compare each creature against the hero’s silhouette, the transitions between materials and the distribution of detail.
 
@@ -91,7 +91,7 @@ Start with `Original Opal dark-fantasy character concept.` and the subject brief
 CHARACTER DESIGN: Give this creature the charisma and distinctive anatomy of a flagship anime fantasy RPG character. Design at three scales. Establish a bold silhouette and clear color blocks. Sculpt the layers between them with overlapping lengths, fitted and voluminous forms, and deliberate openings. Cluster exquisite small details where materials meet and leave quieter areas for contrast. Carry a related shape or secondary hue from the face through the body to the feet, varying its scale and purpose. Let posture and the fit of natural and crafted layers convey individual temperament. Invent the finishing touches freely. No bells.
 ```
 
-The Orchard Mastiff and Incense Toad repeat [C1 and B3](EnemyStudies-2026-12-13.md#exact-subject-briefs) exactly. The new briefs give each creature a second paragraph like the hero wardrobe brief.
+The Orchard Mastiff and Incense Toad repeat [C1 and B3](Studies/EnemyStudies-2026-12-13.md#exact-subject-briefs) exactly. The new briefs give each creature a second paragraph like the hero wardrobe brief.
 
 **Ferry Crane**
 

@@ -2,7 +2,7 @@
 
 Opal design study · December 2026 · Exploratory, with light story spoilers
 
-The [art guide](ArtStylePromptGuide.md) names Hades. Darkest Dungeon and Honkai: Star Rail are comparisons for party attachment and turn-based combat respectively. Fire Emblem and Genshin Impact offer unusually useful evidence about how artists translate characterization into costume.
+The [art guide](../ArtStylePromptGuide.md) names Hades. Darkest Dungeon and Honkai: Star Rail are comparisons for party attachment and turn-based combat respectively. Fire Emblem and Genshin Impact offer unusually useful evidence about how artists translate characterization into costume.
 
 Polls identify favorites within a particular audience. Interviews document intent. Comments give examples of player reactions, including disagreement. None isolates the effect of the illustration from writing, performance, strength, availability, or time on screen.
 
@@ -36,4 +36,4 @@ For a comparison, show images at equal height with names hidden. Ask who someone
 
 ## Testing the hero and weapon together
 
-Follow the [signature weapon workflow](ArtStylePromptGuide.md#signature-weapons-and-hero-selection) for new batches. For a lineup review, show the heroes and their signature items separately with names hidden. Ask which belong together and what gave it away. Then show the complete figures and ask what the pairing suggests about each person. Record whether viewers remember a personality, a striking object, or both. A surprising match can work beautifully if the full figure makes the relationship clear.
+Follow the [signature weapon workflow](../ArtStylePromptGuide.md#signature-weapons-and-hero-selection) for new batches. For a lineup review, show the heroes and their signature items separately with names hidden. Ask which belong together and what gave it away. Then show the complete figures and ask what the pairing suggests about each person. Record whether viewers remember a personality, a striking object, or both. A surprising match can work beautifully if the full figure makes the relationship clear.

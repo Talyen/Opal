@@ -49,7 +49,7 @@ Check the briefs together before generating a cast. If everyone is teasing the v
 
 Pitch the hero and weapon together. What would a player remember about the pair after one turn? Give the weapon a recognizable outline and one visual idea that belongs to this person. A name can help the team remember it. The drawing should communicate the idea without a label.
 
-Use the [signature weapon studies](HeroShortlist-2026-12-13-C.md) to compare three ways to make that connection.
+Use the [signature weapon studies](Studies/HeroShortlist-2026-12-13-C.md) to compare three ways to make that connection.
 
 - **Shared shapes.** Juno’s gilded harp bow echoes the fine gold lines across her waist. Carry the resemblance through a few details and give the rest of the outfit room to surprise us.
 - **Personality contrast.** Bess looks stern enough for two. The grinning porcelain face on Bad Penny makes her restraint funny. Their shared cobalt and ivory palette holds the pair together.

@@ -11,3 +11,8 @@ web/dist/
 # Test output
 web/test-results/
 web/playwright-report/
+
+# Python scripts
+__pycache__/
+*.pyc
+.venv/

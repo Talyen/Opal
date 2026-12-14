@@ -1,6 +1,6 @@
 # Opal hero studies · December 12, 2026
 
-Seven candidates for the playable cast. Each name opens the original Flow study. The combat ideas below are exploratory. For variants, use the [character template](ArtStylePromptGuide.md#character-design) with an empty attachment field.
+Seven candidates for the playable cast. Each name opens the original Flow study. The combat ideas below are exploratory. For variants, use the [character template](../ArtStylePromptGuide.md#character-design) with an empty attachment field.
 
 ## [Nacre — The Drowned Bride](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/05408981-19ad-40b1-9750-7b3c3b9b2fad)
 
