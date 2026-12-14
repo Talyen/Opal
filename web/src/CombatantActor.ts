@@ -10,7 +10,7 @@ import {
   updateCharacterGIFilter
 } from './shaders';
 import { type Motion, type MotionSet, MotionWindow } from './motion';
-import { StageTravel, stageOrder } from './staging';
+import { STEP_LIFT, StageTravel, stageOrder } from './staging';
 import type { VFXStyle } from './types';
 import type { AbilityKind, Combatant, SanityTier } from './types';
 import type { StylisedVFXTextures } from './vfxTextures';
@@ -51,6 +51,10 @@ export class CombatantActor {
   readonly sprite: Sprite;
   readonly giFilter: Filter;
   readonly sanityHalo = new Graphics();
+  /** Contact shadows: stay on the ground and fade a little while a step lifts the body. */
+  private readonly feet = new Container();
+  /** Artwork and halo: lifts and leans around the feet during a depth move. */
+  private readonly body = new Container();
 
   readonly baseSpriteScale: number;
   /** Opacity map of the artwork (hit-testing and health-bar placement). */
@@ -129,13 +133,14 @@ export class CombatantActor {
       const contact = new Sprite(vfxTex.contactShadow);
       contact.anchor.set(0.5);
       this.contacts.push(contact);
-      this.root.addChild(contact);
+      this.feet.addChild(contact);
     }
+    this.root.addChild(this.feet);
 
     // Diegetic Sanity Halo behind head (Afflicted or Virtuous)
     this.sanityHalo.y = -unit.baseHeight * 0.78;
     this.sanityHalo.visible = false;
-    this.root.addChild(this.sanityHalo);
+    this.body.addChild(this.sanityHalo);
 
     // Main Character Sprite — 100% grounded at y = 0, Retina 2.5D GI shader (NO glowing rim borders!)
     this.sprite = new Sprite(tex);
@@ -194,7 +199,8 @@ export class CombatantActor {
     this.sprite.on('pointerupoutside', clearHold);
     this.sprite.on('pointercancel', clearHold);
 
-    this.root.addChild(this.sprite);
+    this.body.addChild(this.sprite);
+    this.root.addChild(this.body);
   }
 
   setLandscapeLight(light: LandscapeLight) {
@@ -401,6 +407,10 @@ export class CombatantActor {
     this.currentScale = at.scale;
     this.root.scale.set(this.currentScale);
     this.root.zIndex = stageOrder(at.y, this.slotZ);
+    const { lift, lean } = this.travel.gait;
+    this.body.y = -lift;
+    this.body.rotation = lean;
+    this.feet.alpha = 1 - 0.35 * (lift / STEP_LIFT);
     this.currentDepth += (this.targetDepth - this.currentDepth) * lerp;
 
     if (this.isHovered) {

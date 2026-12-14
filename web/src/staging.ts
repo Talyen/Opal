@@ -9,6 +9,18 @@ export interface Placement {
 export const STAGE_MOVE_S = 0.42;
 /** Combatants stepping forward wait this long, so whoever they replace is already stepping back. */
 export const ADVANCE_DELAY_S = 0.09;
+/** Peak lift of a footfall, in design pixels at background scale 1. */
+export const STEP_LIFT = 5;
+/** Peak lean into a sideways move, in radians (about 2.6°). */
+export const STEP_LEAN = 0.045;
+/** Design pixels covered per step. */
+const STRIDE = 110;
+
+/** Body offset for one frame of a depth move: lift off the ground and lean into the move. */
+export interface Gait {
+  lift: number;
+  lean: number;
+}
 
 export function easeInOut(t: number) {
   const c = Math.min(1, Math.max(0, t));
@@ -30,6 +42,9 @@ export class StageTravel {
   private now: Placement;
   private elapsed = 0;
   private delay = 0;
+  private depth = 1;
+  private steps = 0;
+  private heading = 0;
 
   constructor(start: Placement) {
     this.from = { ...start };
@@ -53,11 +68,28 @@ export class StageTravel {
     this.to = { ...goal };
     this.elapsed = 0;
     this.delay = goal.scale > this.from.scale + 0.01 ? ADVANCE_DELAY_S : 0;
+    const dx = goal.x - this.from.x;
+    this.steps = Math.max(2, Math.round(Math.hypot(dx, goal.y - this.from.y) / STRIDE));
+    this.heading = Math.sign(dx) * Math.min(1, Math.abs(dx) / STRIDE);
+  }
+
+  /**
+   * Footfalls follow ground covered, so steps land evenly however the move
+   * eases. Each step lifts the body and lands at a footfall, and the lean
+   * peaks mid-move. A settled combatant stands still.
+   */
+  get gait(): Gait {
+    if (this.settled || this.depth <= 0) return { lift: 0, lean: 0 };
+    return {
+      lift: STEP_LIFT * Math.abs(Math.sin(Math.PI * this.steps * this.depth)),
+      lean: STEP_LEAN * this.heading * Math.sin(Math.PI * this.depth)
+    };
   }
 
   step(dt: number): Readonly<Placement> {
     this.elapsed += dt;
     const e = easeInOut((this.elapsed - this.delay) / STAGE_MOVE_S);
+    this.depth = e;
     // Geometric scale growth reads as steady approach; height follows the same depth.
     this.now = {
       x: this.from.x + (this.to.x - this.from.x) * e,
