@@ -10,6 +10,7 @@ import {
   updateCharacterGIFilter
 } from './shaders';
 import { type Motion, type MotionSet, MotionWindow } from './motion';
+import { StageTravel, stageOrder } from './staging';
 import type { VFXStyle } from './types';
 import type { AbilityKind, Combatant, SanityTier } from './types';
 import type { StylisedVFXTextures } from './vfxTextures';
@@ -59,6 +60,10 @@ export class CombatantActor {
   targetY = 0;
   targetScale = 1;
   currentScale = 1;
+  /** The slot's draw order, used to break ties between combatants on one line. */
+  slotZ = 0;
+  private travel: StageTravel | null = null;
+  private offsetX = 0;
 
   lungeX = 0;
   recoilX = 0;
@@ -386,10 +391,16 @@ export class CombatantActor {
     }
 
     const lerp = Math.min(1, dt * 8.0);
-    this.root.x += (this.targetX + this.lungeX + this.recoilX - this.root.x) * lerp;
-    this.root.y += (this.targetY - this.root.y) * lerp;
-    this.currentScale += (this.targetScale - this.currentScale) * lerp;
+    const goal = { x: this.targetX, y: this.targetY, scale: this.targetScale };
+    this.travel ??= new StageTravel(goal);
+    this.travel.aim(goal);
+    const at = this.travel.step(dt);
+    this.offsetX += (this.lungeX + this.recoilX - this.offsetX) * lerp;
+    this.root.x = at.x + this.offsetX;
+    this.root.y = at.y;
+    this.currentScale = at.scale;
     this.root.scale.set(this.currentScale);
+    this.root.zIndex = stageOrder(at.y, this.slotZ);
     this.currentDepth += (this.targetDepth - this.currentDepth) * lerp;
 
     if (this.isHovered) {

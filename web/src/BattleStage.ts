@@ -387,7 +387,7 @@ export class BattleStage {
         actor.targetX = slot.x;
         actor.targetY = slot.y;
         actor.targetScale = slot.scale;
-        actor.root.zIndex = slot.z;
+        actor.slotZ = slot.z;
       }
 
       const recessed =
