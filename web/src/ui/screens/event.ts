@@ -3,11 +3,9 @@
 // battle share it; each defines its offers below. Arrows move between offers and Enter
 // takes the raised one, or continues once it is taken.
 import { sound } from '../../audio';
-import { type CombatEngine, getEffectiveSanityTier, RUN_PATH, TORCH_FAILING, TORCH_GUTTERING } from '../../engine';
+import { type CombatEngine, getEffectiveSanityTier, RUN_PATH, TORCH_FAILING, TORCH_GUTTERING, TORCH_MAX } from '../../engine';
 import { iconSvg, type IconName } from '../../icons';
 import { formatLines, ICON_LG, ICON_MD, pct } from '../dom';
-import { PALETTE } from '../../palette';
-import { KEYWORDS } from '../../keywords';
 import { rewardById } from '../../rewards';
 import type { RewardId } from '../../types';
 
@@ -109,9 +107,10 @@ export function pathMarks(engine: CombatEngine, end?: 'fell' | 'won'): string {
   ).join('')}</div>`;
 }
 
-/** Visual-only party strip: portraits, health and the Torchlight flame. */
+/** Visual-only party strip: portraits, health and the same living Torchlight flame as in battle. */
 function partyStrip(engine: CombatEngine): string {
-  const torchColor = engine.torchlight < TORCH_FAILING ? PALETTE.torchFailHi : engine.torchlight < TORCH_GUTTERING ? PALETTE.torchLowHi : KEYWORDS.torchlight.color;
+  const t = engine.torchlight;
+  const light = t < TORCH_FAILING ? 'fail' : t < TORCH_GUTTERING ? 'low' : '';
   return `<div class="shrine-party obj z">
     ${engine.heroes
       .map((h) => {
@@ -123,7 +122,7 @@ function partyStrip(engine: CombatEngine): string {
         </div>`;
       })
       .join('')}
-    <div class="shrine-flame" title="Torchlight">${iconSvg('flame', { size: ICON_MD, color: torchColor })}</div>
+    <div class="shrine-flame ${light}" style="--t:${(t / TORCH_MAX).toFixed(2)}" title="Torchlight ${t}"><span class="flame-ic">${iconSvg('flame', { size: ICON_MD })}</span></div>
     ${pathMarks(engine)}
   </div>`;
 }
