@@ -3,10 +3,11 @@ import { sound } from '../../audio';
 import type { CombatEngine } from '../../engine';
 import { pathMarks } from './event';
 
-export function renderResult(engine: CombatEngine, host: HTMLElement) {
+/** Defeat falls on the landscape of the battle that was lost; Victory has its own art. */
+export function renderResult(engine: CombatEngine, host: HTMLElement, battleBackdrop: string) {
   const win = engine.screen === 'victory';
   host.innerHTML = `<div class="screen result">
-    <div class="key" style="background-image:url(${win ? 'assets/bg/ult_bodyguard.webp' : 'assets/bg/bg_nave_stage.webp'})"></div>
+    <div class="key" style="background-image:url(${win ? 'assets/bg/ult_bodyguard.webp' : battleBackdrop})"></div>
     <div class="result-center z">
       <b>${win ? 'Victory' : 'Defeat'}</b>
       <div class="result-path">${pathMarks(engine, win ? 'won' : 'fell')}</div>

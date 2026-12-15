@@ -109,7 +109,7 @@ async function bootstrap() {
     if (sig !== current) {
       if (engine.screen === 'title') titleScreen.render();
       else if (atEvent) eventScreen.enter();
-      else renderResult(engine, screens);
+      else renderResult(engine, screens, stage.currentBackdrop);
     }
     current = sig;
   }
