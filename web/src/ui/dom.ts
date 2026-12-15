@@ -5,7 +5,6 @@ import type { Combatant } from '../types';
 /** Standardized icon sizes (at 1280x720 design px, scaled with --ui; 24px strict floor). */
 export const ICON_SM = 24;
 export const ICON_MD = 28;
-export const ICON_LG = 34;
 
 /** How long a press must last before it counts as a hold. */
 export const HOLD_PEEK = 320;

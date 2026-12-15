@@ -43,7 +43,7 @@ Aim for a run that can be lost: the greedy policy should win roughly half the ti
 | Profile, Battle Menu and combatant details | `ui/modals.ts`, `ui/combatantInfo.ts` |
 | Ultimate cut-in, the Resolve verdict over its hero and the phase banner | `ui/overlays.ts` |
 | Keyboard shortcuts, `holdable` and the input gate that prevents casts on release | `ui/keyboard.ts`, `ui/dom.ts` |
-| Title, between-battle offers and results | `ui/screens/title.ts`, `ui/screens/event.ts`, `ui/screens/result.ts`. The engine calls the Shrine screen `shrine` and the spoils screen `reward`; both share the event screen. |
+| Title, between-battle offers and results | `ui/screens/title.ts`, `ui/screens/event.ts`, `ui/screens/result.ts`. The engine calls the Shrine screen `shrine` and the spoils screen `reward`; both share the [Pick 3](CombatDesignPrinciples.md#pick-3) card row and outcome screen. Set `EventOffer.art` to a portrait illustration path when available. |
 | Interface styling and icons | `styles.css`, `icons.ts`, [palette](Palette.md) and [keyword colors](Keywords.md) |
 | Scene, actors, footing, idles and hit testing | `BattleStage.ts`, `CombatantActor.ts`, `grounding.ts`, `motion.ts`, `alphaMask.ts` |
 | Rendering effects and sound | `shaders.ts`, `vfxTextures.ts`, `audio.ts` |

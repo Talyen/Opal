@@ -1,11 +1,8 @@
-// Between-stop event screen: a backdrop, the party strip with the path, and a few offers
-// to choose from with a spotlight on the hovered one. The Shrine and the spoils after a
-// battle share it; each defines its offers below. Arrows move between offers and Enter
-// takes the raised one, or continues once it is taken.
+// Pick 3: the same card row and centered outcome for every three-way event.
 import { sound } from '../../audio';
 import { type CombatEngine, getEffectiveSanityTier, healthAfterOffer, type Offering, restoredLight, RUN_PATH, SANITY_MAX, TORCH_FAILING, TORCH_GUTTERING, TORCH_MAX } from '../../engine';
 import { iconSvg, type IconName } from '../../icons';
-import { formatLines, ICON_LG, ICON_MD, ICON_SM, pct } from '../dom';
+import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
 import { rewardById } from '../../rewards';
 import type { RewardId } from '../../types';
@@ -15,9 +12,7 @@ interface EventOffer {
   icon: IconName;
   title: string;
   cta: string;
-  /** Spotlight centre over the backdrop art. */
-  hx: string;
-  hy: string;
+  art?: string;
   /** What the offer does, in keyword wording: one short sentence per line. */
   detail: string;
 }
@@ -25,6 +20,7 @@ interface EventOffer {
 interface EventDefinition {
   /** Backdrop art; null keeps the landscape of the battle just won. */
   backdrop: string | null;
+  heading: string;
   resultHeading: string;
   continueLabel: string;
   offers: (engine: CombatEngine) => EventOffer[];
@@ -35,13 +31,14 @@ interface EventDefinition {
 
 const SHRINE: EventDefinition = {
   backdrop: 'assets/bg/bg_shrine.webp',
+  heading: 'The Shrine',
   resultHeading: 'Oath Sealed',
   continueLabel: 'Ascend',
   offers: (engine) => {
     const fallenHero = engine.heroes.some((h) => h.currentHP <= 0);
     return [
       {
-        id: 'brazier', icon: 'campfire', title: 'Kindle the Brazier', cta: 'Kindle', hx: '17%', hy: '58%',
+        id: 'brazier', icon: 'campfire', title: 'Kindle the Brazier', cta: 'Kindle',
         detail: 'Gain 4 Torchlight.\nLiving heroes restore 3 Sanity and 3 Health.'
       },
       {
@@ -49,14 +46,12 @@ const SHRINE: EventDefinition = {
         icon: 'bowlFood',
         title: 'Share Rations',
         cta: fallenHero ? 'Revive' : 'Rest',
-        hx: '44%',
-        hy: '55%',
         detail: fallenHero
           ? 'The fallen rise with 45% of their Health.\nEvery other hero restores 40% of their Health.'
           : 'Every hero restores 40% of their Health.'
       },
       {
-        id: 'reliquary', icon: 'crown', title: 'Shatter the Reliquary', cta: 'Claim', hx: '75%', hy: '46%',
+        id: 'reliquary', icon: 'crown', title: 'Shatter the Reliquary', cta: 'Shatter',
         detail: 'Every hero starts each battle with 1 Forge.\nUltimates are ready a turn sooner.\nLiving heroes lose 2 Sanity, down to 1.'
       }
     ];
@@ -66,26 +61,26 @@ const SHRINE: EventDefinition = {
   finish: (engine) => engine.continueFromShrine()
 };
 
-const SPOT_X = ['26%', '50%', '74%'];
 const REWARD_ICONS: Record<RewardId, IconName> = {
   whetstone: 'hammer',
-  bulwark: 'shield',
+  bulwark: 'shieldChevron',
   salts: 'brain',
-  dressing: 'sparkles',
+  dressing: 'firstAid',
   oil: 'flame'
 };
 
 const SPOILS: EventDefinition = {
   backdrop: null,
+  heading: 'Spoils',
   resultHeading: 'Spoils Taken',
   continueLabel: 'Press On',
   offers: (engine) =>
-    engine.rewardOffers.map((id, i) => {
+    engine.rewardOffers.map((id) => {
       const r = rewardById(id);
       const detail = id === 'oil'
         ? engine.torchlight === TORCH_MAX ? 'Torchlight is already full.' : `Torchlight ${engine.torchlight} → ${restoredLight(engine.torchlight)}`
         : r.detail;
-      return { id, icon: REWARD_ICONS[id], title: r.title, cta: 'Take', hx: SPOT_X[i] ?? '50%', hy: '52%', detail };
+      return { id, icon: REWARD_ICONS[id], title: r.title, cta: `Take ${r.title}`, detail };
     }),
   choose: (engine, id) => engine.chooseReward(id as Parameters<CombatEngine['chooseReward']>[0]),
   resultText: (engine) => engine.rewardResultText,
@@ -111,7 +106,7 @@ export function pathMarks(engine: CombatEngine, end?: 'fell' | 'won'): string {
   ).join('')}</div>`;
 }
 
-function partyStrip(engine: CombatEngine, offer?: Offering): string {
+function partyStrip(engine: CombatEngine): string {
   const t = engine.torchlight;
   const light = t < TORCH_FAILING ? 'fail' : t < TORCH_GUTTERING ? 'low' : '';
   return `<div class="shrine-party obj z">
@@ -119,11 +114,10 @@ function partyStrip(engine: CombatEngine, offer?: Offering): string {
       .map((h) => {
         const dead = h.currentHP <= 0;
         const tier = getEffectiveSanityTier(h);
-        const gain = offer ? healthAfterOffer(h, offer) - h.currentHP : 0;
         const condition = dead ? 'Fallen' : `Health ${h.currentHP}/${h.maxHP}\nSanity ${h.sanity}/${SANITY_MAX}`;
         return `<button type="button" class="shrine-hero ${dead ? 'fallen' : tier}">
           <img src="${h.portraitPath}" alt="${h.name}"/>
-          <span class="bar"><i style="width:${pct(h)}%"></i><i class="recovery" style="width:${100 * gain / h.maxHP}%"></i></span>
+          <span class="bar"><i style="width:${pct(h)}%"></i><i class="recovery"></i></span>
           <span class="condition"><strong>${h.name}</strong>${highlightKeywords(condition)}</span>
         </button>`;
       })
@@ -133,133 +127,112 @@ function partyStrip(engine: CombatEngine, offer?: Offering): string {
   </div>`;
 }
 
+function cardFace(offer: EventOffer) {
+  const face = offer.art
+    ? `<img src="${offer.art}" alt=""/>`
+    : `<span class="offer-seal"><span class="finials"></span>${iconSvg(offer.icon, { size: 84 })}</span>`;
+  return `<span class="offer-face" aria-hidden="true">${face}</span><span class="offer-name">${offer.title}</span>`;
+}
+
 export function createEventScreen(engine: CombatEngine, host: HTMLElement, battleBackdrop: () => string) {
   let event = SHRINE;
-  let pick = '';
-  // Taken on entry: the stage starts loading the next landscape while the spoils are open.
+  let offers: EventOffer[] = [];
+  let selected = 0;
   let scene = '';
-  const backdrop = () => event.backdrop ?? scene;
+
+  function select(index: number) {
+    selected = index;
+    const offer = offers[index];
+    host.querySelectorAll<HTMLButtonElement>('.offer').forEach((card, i) => {
+      card.classList.toggle('sel', index === i);
+      card.setAttribute('aria-pressed', String(index === i));
+      if (index === i) card.setAttribute('aria-describedby', 'offer-detail');
+      else card.removeAttribute('aria-describedby');
+    });
+    const detail = host.querySelector<HTMLElement>('#offer-detail')!;
+    detail.style.setProperty('--slot', String(index - 1));
+    detail.innerHTML = formatLines(offer.detail);
+    host.querySelector('#s-confirm')!.textContent = offer.cta;
+    host.querySelectorAll<HTMLElement>('.recovery').forEach((bar, i) => {
+      const h = engine.heroes[i];
+      bar.style.width = `${100 * (healthAfterOffer(h, offer.id) - h.currentHP) / h.maxHP}%`;
+    });
+  }
 
   function render() {
     const result = event.resultText(engine);
-    if (result) {
-      // The chosen offering stays lit after it is taken.
-      const chosen = event.offers(engine).find((x) => x.id === engine.takenOffer);
-      host.innerHTML = `<div class="screen shrine">
-        <div class="key" style="background-image:url(${backdrop()})"></div>
-        <div class="dark" style="--hx:${chosen?.hx ?? '50%'};--hy:${chosen?.hy ?? '50%'}"></div>
-        ${partyStrip(engine)}
-        <div class="shrine-dock obj z">
-          <div class="shrine-cap">
-            ${chosen ? iconSvg(chosen.icon, { size: 58, className: 'taken' }) : ''}
-            <h2>${event.resultHeading}</h2><p>${result}</p></div>
-          <button type="button" class="btn" id="s-go">${event.continueLabel}</button>
-        </div>
-      </div>`;
-      host.querySelector('#s-go')!.addEventListener('click', () => {
-        sound.playCardSelect();
-        event.finish(engine);
-      });
-      return;
-    }
-
-    const offers = event.offers(engine);
-    const byId = (id: string) => offers.find((x) => x.id === id) ?? offers[0];
-    const o = byId(pick);
+    const chosen = offers.find((o) => o.id === engine.takenOffer);
+    const cards = chosen
+      ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${offers.indexOf(chosen) - 1}">${cardFace(chosen)}</div>`
+      : offers.map((o) => `<button type="button" class="offer" data-id="${o.id}">${cardFace(o)}</button>`).join('');
     host.innerHTML = `<div class="screen shrine">
-      <div class="key" style="background-image:url(${backdrop()})"></div>
-      <div class="dark" style="--hx:${o.hx};--hy:${o.hy}"></div>
-      ${partyStrip(engine, o.id)}
-      <div class="shrine-dock obj z">
-        <div class="shrine-cap"><h2>${o.title}</h2><div class="detail">${formatLines(o.detail)}</div></div>
-        <div class="shrine-emblems">
-          ${offers
-            .map(
-              (x) => `<button type="button" class="offer ${x.id === pick ? 'sel' : ''}" data-id="${x.id}" aria-label="${x.title}">
-                ${iconSvg(x.icon, { size: ICON_LG })}
-              </button>`
-            )
-            .join('')}
-        </div>
-        <button type="button" class="btn" id="s-confirm">${o.cta}</button>
+      <div class="key" style="background-image:url(${scene})"></div>
+      <div class="dark"></div>
+      ${partyStrip(engine)}
+      <div class="shrine-cap obj z">
+        <h2>${result ? event.resultHeading : event.heading}</h2>
+        <div class="offer-row">${cards}</div>
+        ${result
+          ? `${event === SPOILS && chosen
+              ? `<div class="detail" style="--slot:0">${formatLines(chosen.detail)}</div>`
+              : `<p>${result}</p>`}
+             <button type="button" class="btn" id="s-go">${event.continueLabel}</button>`
+          : `<div class="detail" id="offer-detail" role="tooltip" aria-live="polite"></div>
+             <button type="button" class="btn" id="s-confirm"></button>`}
       </div>
     </div>`;
 
-    const darkEl = host.querySelector<HTMLElement>('.dark')!;
-    const capH = host.querySelector<HTMLElement>('.shrine-cap h2')!;
-    const capP = host.querySelector<HTMLElement>('.shrine-cap .detail')!;
-    const spotlight = (x: EventOffer) => {
-      darkEl.style.setProperty('--hx', x.hx);
-      darkEl.style.setProperty('--hy', x.hy);
-      capH.textContent = x.title;
-      capP.innerHTML = formatLines(x.detail);
-      host.querySelectorAll<HTMLElement>('.recovery').forEach((bar, index) => {
-        const h = engine.heroes[index];
-        bar.style.width = `${100 * (healthAfterOffer(h, x.id) - h.currentHP) / h.maxHP}%`;
-      });
-    };
-    host.querySelector('#s-confirm')!.addEventListener('click', () => {
+    host.querySelector('.btn')!.addEventListener('click', () => {
       sound.playCardSelect();
-      event.choose(engine, pick);
+      if (result) event.finish(engine);
+      else event.choose(engine, offers[selected].id);
     });
-    for (const btn of host.querySelectorAll<HTMLElement>('.offer')) {
-      const id = btn.dataset.id!;
-      btn.addEventListener('pointerenter', () => spotlight(byId(id)));
-      btn.addEventListener('pointerleave', () => spotlight(byId(pick)));
-      btn.addEventListener('click', () => {
-        sound.playCardSelect();
-        if (pick === id) event.choose(engine, id);
-        else {
-          pick = id;
-          render();
-        }
+    if (result) return;
+
+    select(0);
+    host.querySelectorAll<HTMLButtonElement>('.offer').forEach((card, i) => {
+      // A tap always inspects, even on the initial card. Only the named action commits.
+      card.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'mouse' && selected !== i) select(i);
       });
-    }
+      card.addEventListener('focus', () => { if (selected !== i) select(i); });
+      card.addEventListener('click', () => {
+        sound.playCardSelect();
+        if (selected !== i) select(i);
+      });
+    });
   }
 
-  const atEvent = () => (engine.screen === 'shrine' || engine.screen === 'reward') && host.querySelector('.screen.shrine');
   window.addEventListener('keydown', (e) => {
-    if (!atEvent()) return;
+    if (engine.screen !== 'shrine' && engine.screen !== 'reward') return;
     if (e.key === 'Enter' || e.key === ' ') {
-      if (e.repeat || (e.target instanceof Element && e.target.closest('.shrine-hero'))) {
-        e.preventDefault();
-        return;
-      }
-      if (e.target instanceof Element && e.target.closest('.offer')) return;
-    }
-    if (event.resultText(engine)) {
-      if (e.key === 'Enter' || e.key === ' ') {
-        // Stop here so the battle that starts cannot read the same key as a cast.
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        sound.playCardSelect();
-        event.finish(engine);
-      }
+      // The same key must never continue through the outcome or cast in the next battle.
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.repeat || (e.target instanceof Element && e.target.closest('.shrine-hero'))) return;
+      host.querySelector<HTMLButtonElement>('.shrine-cap .btn')?.click();
       return;
     }
-    const ids: string[] = event.offers(engine).map((x) => x.id);
-    const step = e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D' ? 1 : e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' ? -1 : 0;
+    if (event.resultText(engine)) return;
+    const key = e.key.toLowerCase();
+    const step = key === 'arrowright' || key === 'd' ? 1 : key === 'arrowleft' || key === 'a' ? -1 : 0;
     if (step) {
       e.preventDefault();
-      pick = ids[(ids.indexOf(pick) + step + ids.length) % ids.length];
+      const next = (selected + step + offers.length) % offers.length;
       sound.playCardSelect();
-      render();
-    } else if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      sound.playCardSelect();
-      event.choose(engine, pick);
+      select(next);
+      host.querySelector<HTMLButtonElement>('.offer.sel')!.focus({ preventScroll: true });
     }
   });
 
   return {
-    /** Signature of what is shown, so the screen only re-renders when it changes. */
     signature: () => `event:${engine.screen}:${engine.currentNodeIndex}:${definitionFor(engine).resultText(engine) ?? ''}`,
-    /** Fresh entry into the event: preselect the first offer. */
     enter() {
       event = definitionFor(engine);
       if (!event.resultText(engine)) {
-        scene = battleBackdrop();
-        pick = event.offers(engine)[0]?.id ?? '';
+        // Preserve the won battlefield and the original offers as the next battle loads.
+        scene = event.backdrop ?? battleBackdrop();
+        offers = event.offers(engine);
       }
       render();
     }

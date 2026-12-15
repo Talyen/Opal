@@ -57,7 +57,10 @@ async function bootstrap() {
 
   const fit = () => {
     const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
-    root.style.setProperty('--ui', Math.max(0.62, Math.min(1.5, s)).toFixed(3));
+    const ui = Math.max(0.62, Math.min(1.5, s));
+    root.style.setProperty('--ui', ui.toFixed(3));
+    // The choice row can compress horizontally, but its action must fit short landscapes.
+    root.style.setProperty('--pick-scale', Math.min(ui, window.innerHeight / 720, window.innerWidth / 610).toFixed(3));
   };
   fit();
   window.addEventListener('resize', fit);

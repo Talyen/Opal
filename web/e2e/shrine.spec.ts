@@ -28,7 +28,8 @@ test('taking spoils keeps a relic and presses on to the next battle', async ({ p
   await expect(page.locator('.path-marks i')).toHaveCount(7);
   await expect(page.locator('.path-marks i.here')).toHaveCount(1);
 
-  await page.getByRole('button', { name: 'Bulwark Charm' }).click();
+  await page.getByRole('button', { name: 'Bulwark Charm', exact: true }).click();
+  await page.getByRole('button', { name: 'Take Bulwark Charm' }).click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Spoils Taken');
   await page.locator('#s-go').click();
   await waitForPlayerTurn(page);
@@ -54,16 +55,20 @@ test('arrows move between offerings, and Enter takes one and presses on without 
   expect(s.busy).toBe(false);
 });
 
-test('Rations preview matches revival and the chosen spotlight persists', async ({ page }) => {
-  await open(page, '?shrine=1');
-  await page.evaluate(() => { window.__OPAL_ENGINE__.heroes[1].currentHP = 0; });
+test('Rations preview matches revival and the chosen card persists', async ({ page }) => {
+  await open(page, '?battle=1');
+  await page.evaluate(() => {
+    const engine = window.__OPAL_ENGINE__;
+    engine.heroes[1].currentHP = 0;
+    engine.startNode(4);
+  });
   await page.keyboard.press('ArrowRight');
   const fallen = page.locator('.shrine-hero').nth(1);
   await fallen.hover();
   await expect(fallen.locator('.condition')).toContainText('Fallen');
   const preview = await fallen.locator('.recovery').evaluate((bar: HTMLElement) => bar.style.width);
   await page.keyboard.press('Enter');
-  await expect(page.locator('.shrine > .dark')).toHaveCSS('--hx', '44%');
+  await expect(page.locator('.offer-result')).toHaveAttribute('data-id', 'rations');
   expect(await fallen.locator('.bar i').first().evaluate((bar: HTMLElement) => bar.style.width)).toBe(preview);
 });
 
@@ -75,4 +80,40 @@ test('spoils keep the won landscape and show capped Lamp Oil', async ({ page }) 
   await page.keyboard.press('Enter');
   await expect(scene).toHaveAttribute('style', initial!);
   expect((await state(page)).torchlight).toBe(10);
+});
+
+test('hover selects one card and moves its tooltip without committing', async ({ page }) => {
+  await open(page, '?spoils=1&seed=1');
+  const oil = page.locator('.offer[data-id="oil"]');
+  await oil.hover();
+  await expect(oil).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('tooltip')).toHaveText('Torchlight 8 → 10');
+  await expect(page.locator('#s-confirm')).toHaveText('Take Lamp Oil');
+  await page.mouse.move(5, 5);
+  await expect(oil).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.offer-face')).toHaveCount(1);
+  await expect(page.locator('.offer-result')).toHaveAttribute('data-id', 'oil');
+  await expect(page.locator('.detail')).toHaveText('Torchlight 8 → 10');
+});
+
+test.describe('touch choices', () => {
+  test.use({ hasTouch: true });
+
+  test('taps inspect and only the action commits, even after resizing', async ({ page }) => {
+    await open(page, '?shrine=1');
+    const crown = page.locator('.offer[data-id="reliquary"]');
+    for (const [width, height] of [[844, 390], [390, 844], [1280, 720]]) {
+      await page.setViewportSize({ width, height });
+      await crown.tap();
+      const tip = await page.getByRole('tooltip').boundingBox();
+      const action = await page.locator('#s-confirm').boundingBox();
+      expect(tip!.x).toBeGreaterThanOrEqual(0);
+      expect(tip!.x + tip!.width).toBeLessThanOrEqual(width);
+      expect(tip!.y + tip!.height).toBeLessThan(action!.y);
+      expect(action!.y + action!.height).toBeLessThanOrEqual(height);
+    }
+    await page.locator('#s-confirm').tap();
+    await expect(page.locator('.offer-result')).toHaveAttribute('data-id', 'reliquary');
+  });
 });

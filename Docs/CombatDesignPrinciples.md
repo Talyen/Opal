@@ -39,7 +39,19 @@ Afflictions last until the Brazier restores Sanity to 5 or more, Smelling Salts 
 
 ## 1c. The run
 
-The run follows one fixed path of seven stops (`RUN_PATH` in `engine.ts`): a battle, spoils, a battle, the Shrine, a battle, spoils and the boss. Health, Sanity and Torchlight carry from stop to stop. Spoils offer three of the five rewards in `rewards.ts`, never a relic already held. Every offer states its numbers in keyword wording, and is shown as a bare glyph: the raised one lit, the others in shadow. Spoils are taken on the landscape of the battle just won. The event screens show the path as a row of marks beside the party, with the same living Torchlight flame as in battle and no divider lines. Once taken, the chosen offering stays in the spotlight. Arrows move between offers and Enter takes the raised one. The Victory and Defeat screens tell the run with the same marks instead of totals: every stop passed is gold, and the stop where the party fell is marked in red. Defeat shows the darkened landscape of the battle that was lost. Victory and Defeat sit bottom left, where the title does, clear of the art. Enter or Space presses Begin on the title and Descend Again on a result.
+The run follows one fixed path of seven stops (`RUN_PATH` in `engine.ts`): a battle, spoils, a battle, the Shrine, a battle, spoils and the boss. Health, Sanity and Torchlight carry from stop to stop. Spoils offer three of the five rewards in `rewards.ts`, never a relic already held.
+
+### Pick 3
+
+Use the same interaction for spoils, Shrine offerings and any future three-way event or outcome. The party, route and flame stay visible above the choices. Dim the entire landscape evenly. Spoils keep the battlefield just won through confirmation. Events keep their own backdrop.
+
+- Present three 3:4 portrait cards with names beneath the art. Until an illustration is ready, use a colored seal in its place. Raise and light the selected face and show only its effect, in a keyword-colored tooltip directly beneath its name. On narrow phones center that tooltip below the row.
+- Start with the first choice. Hover, focus, tap, left/right arrows or A/D select and update the party preview. Keep the selection when the pointer leaves. Tapping a card always inspects it, including a second tap. Commit only with the named action button, Enter or Space.
+- Center the chosen card alone on confirmation. Retain the effect for spoils or show the event's outcome text. A fresh press continues to the next battle.
+
+### Run results
+
+The Victory and Defeat screens tell the run with the same marks instead of totals: every stop passed is gold, and the stop where the party fell is marked in red. Defeat shows the darkened landscape of the battle that was lost. Victory and Defeat sit bottom left, where the title does, clear of the art. Enter or Space presses Begin on the title and Descend Again on a result.
 
 ## 2. HUD Information Architecture
 Give each player question one home on screen. Limit persistent controls to the turn ribbon with its Torchlight flame, the player-turn action bar and the top-right Battle Menu glyph. Sound lives in the Battle Menu and on `M`, never as its own button.
@@ -81,7 +93,7 @@ Every number starts low so a player can do the arithmetic at a glance. Ability a
 ## 3. Style System & Readability Standards
 Follow the existing Reliquary interface design. All HUD elements share tokens (colors in `web/src/palette.ts`, mirrored as CSS variables in `web/src/styles.css`; see [Palette](Palette.md); icon sizes in `web/src/ui/dom.ts`) to keep legibility and craft consistent:
 - **Minimum font size:** `18px` (`--fs-xs`) is the strict floor across the entire app (at `1280×720` design scale, scaling cleanly with `--ui`) so players never squint at fine print.
-- **Minimum button & icon sizes (resolution-scaled with `--ui`):** `24px` (`ICON_SM` in `web/src/ui/dom.ts`) is the strict minimum icon size across the entire UI (status icons, Torchlight flame, cooldown hourglass, lethal markers); `28px` (`ICON_MD`) for the top-right Battle Menu glyph (a bare engraved icon on a `56×56px` target, no plate) and Shrine flame; `34px` (`ICON_LG`) for Shrine offering emblems (`72×72px`); `54px` height for text buttons.
+- **Minimum button & icon sizes (resolution-scaled with `--ui`):** `24px` (`ICON_SM` in `web/src/ui/dom.ts`) is the strict minimum icon size across the entire UI (status icons, Torchlight flame, cooldown hourglass, lethal markers); `28px` (`ICON_MD`) for the top-right Battle Menu glyph (a bare engraved icon on a `56×56px` target, no plate) and Shrine flame; `84px` for placeholder seals inside the Pick 3 cards; `54px` height for text buttons.
 - **Standardized rounded corners (zero sharp corners):** Every UI surface uses the shared radius scale — `--r-sm: 10px`, `--r-md: 14px`, `--r-lg: 18px`, and `--r-pill: 9999px` (health bars, circular ability medallions, cooldown pills). Selected medallions use a single bright border + soft ambient glow (no double border).
 - **Minimum artwork & thumbnail sizes:** Portrait thumbnails must be large enough to read faces at a glance — `46px` upcoming / `62px` active on the turn ribbon, `48px` on the Shrine party strip, `72×90px`+ in modals/drawers, and `96px` / `108px` for circular ability medallions.
 - **Instant, anchored tooltips:** Ability tooltips appear immediately on hover (zero delay, zero intro slide/fade animation), centered directly above the hovered medallion with a pointer caret, left-aligned short sentences on separate lines, `25px` titles, `18px` body copy, and keyword colors defined once in `web/src/keywords.ts` (Alchemy's palette, plus Sanity violet and Torchlight amber).
@@ -126,5 +138,5 @@ Solid characters use 25% stronger cast shadows, 10% stronger contact shadows and
 - Browse living combatants with the arrows beside the Profile portrait or the left and right keys. Keep the battle target unchanged.
 - The flame explains the current penalty on hover. The Battle Menu shows the seven stops above relics and actions. Its speaker icon and action follow M immediately.
 - Use a sword for battle, a sparkle for spoils, a fire for the Shrine and a skull for the boss. Passed stops are gold. A diamond marks the current stop and turns red on defeat. On results, shade the landscape most strongly behind the words.
-- Between battles, inspect a portrait for Health and Sanity or fallen state. Pale bar segments preview recovery from the displayed offer, including the 45% revival from Rations. Lamp Oil shows the capped outcome. Keep the selected glyph, spotlight and original landscape through confirmation.
+- Between battles, inspect a portrait for Health and Sanity or fallen state. Pale bar segments preview recovery from the displayed offer, including the 45% revival from Rations. Lamp Oil shows the capped outcome. Keep the chosen card and original landscape through confirmation.
 - On the title, center Begin beneath the gold wordmark in the lower left.
