@@ -72,9 +72,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
         <h3>${u.name}</h3>
         <div class="sub">${u.title}</div>
         <div class="profile-hp ${u.isHero ? '' : 'foe'}"><i style="width:${pct(u)}%"></i></div>
-        <div class="profile-stats">
-          <div class="kv-row"><span>Health</span><b>${u.currentHP} / ${u.maxHP}</b></div>
-        </div>
+        <div class="profile-hp-n" aria-label="Health">${u.currentHP} / ${u.maxHP}</div>
       </div>
       <div class="profile-right">
         ${

@@ -853,28 +853,6 @@ button:focus-visible {
   animation: breathe .85s infinite;
 }
 
-.kv-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 10px;
-  padding: 3px 0;
-}
-
-.kv-row span {
-  font-family: var(--serif);
-  font-size: var(--fs-md);
-  color: var(--text-2);
-}
-
-.kv-row b {
-  font-family: var(--sans);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
 .st-row {
   display: flex;
   gap: 8px;
@@ -981,11 +959,13 @@ button:focus-visible {
   background: linear-gradient(90deg, var(--foe-mid), var(--foe-hi));
 }
 
-.profile-stats {
-  width: 100%;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--hairline);
+/* Health is said once: the bar, with its count beneath it. */
+.profile-hp-n {
+  margin-top: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
 }
 
 .profile-right {
