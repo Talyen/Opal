@@ -23,7 +23,8 @@ interface EventOffer {
 }
 
 interface EventDefinition {
-  backdrop: string;
+  /** Backdrop art; null keeps the landscape of the battle just won. */
+  backdrop: string | null;
   resultHeading: string;
   continueLabel: string;
   offers: (engine: CombatEngine) => EventOffer[];
@@ -76,7 +77,7 @@ const REWARD_ICONS: Record<RewardId, IconName> = {
 };
 
 const SPOILS: EventDefinition = {
-  backdrop: 'assets/bg/bg_nave_stage.webp',
+  backdrop: null,
   resultHeading: 'Spoils Taken',
   continueLabel: 'Press On',
   offers: (engine) =>
@@ -121,15 +122,18 @@ function partyStrip(engine: CombatEngine): string {
   </div>`;
 }
 
-export function createEventScreen(engine: CombatEngine, host: HTMLElement) {
+export function createEventScreen(engine: CombatEngine, host: HTMLElement, battleBackdrop: () => string) {
   let event = SHRINE;
   let pick = '';
+  // Taken on entry: the stage starts loading the next landscape while the spoils are open.
+  let scene = '';
+  const backdrop = () => event.backdrop ?? scene;
 
   function render() {
     const result = event.resultText(engine);
     if (result) {
       host.innerHTML = `<div class="screen shrine">
-        <div class="key" style="background-image:url(${event.backdrop})"></div>
+        <div class="key" style="background-image:url(${backdrop()})"></div>
         <div class="dark" style="--hx:50%;--hy:50%"></div>
         ${partyStrip(engine)}
         <div class="shrine-dock obj z">
@@ -148,7 +152,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement) {
     const byId = (id: string) => offers.find((x) => x.id === id) ?? offers[0];
     const o = byId(pick);
     host.innerHTML = `<div class="screen shrine">
-      <div class="key" style="background-image:url(${event.backdrop})"></div>
+      <div class="key" style="background-image:url(${backdrop()})"></div>
       <div class="dark" style="--hx:${o.hx};--hy:${o.hy}"></div>
       ${partyStrip(engine)}
       <div class="shrine-dock obj z">
@@ -200,6 +204,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement) {
     /** Fresh entry into the event: preselect the first offer. */
     enter() {
       event = definitionFor(engine);
+      scene = battleBackdrop();
       pick = event.offers(engine)[0]?.id ?? '';
       render();
     }

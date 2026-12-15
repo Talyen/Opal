@@ -81,7 +81,7 @@ async function bootstrap() {
   });
   const renderOverlays = createOverlays(engine, overlay);
   const titleScreen = createTitleScreen(engine, screens);
-  const eventScreen = createEventScreen(engine, screens);
+  const eventScreen = createEventScreen(engine, screens, () => stage.currentBackdrop);
 
   // ---------- Frame sync ----------
   let current: string | null = null;
