@@ -61,6 +61,10 @@ For input or staging changes, repeat at 1280×720 and a resized viewport.
 
 The [Playwright suite](../web/e2e/) checks console errors, page errors and missing same-origin assets. Tests drive `window.__OPALESCENT_ENGINE__` and locate combatants through `window.__OPALESCENT_STAGE__.unitAnchor`. Run the suite alongside manual play for the changes listed in [AGENTS.md](../AGENTS.md).
 
+Run `CI=1 npm run e2e` to reproduce the hosted Playwright settings. CI runs one Chrome worker at half pixel density to reduce software rendering load. The CSS viewports and pointer coordinates stay the same. Local runs use full density. Neither configuration retries failures.
+
+For moving targets, wait for the actor to reach its destination before tapping. Observe brief UI changes inside the page during the action. A browser round trip can outlast a turn, and the animation can keep playing after the engine returns control.
+
 ## Battle preparation
 
 Startup prepares sound, fonts, the selected backdrop, the prototype roster's sprites, HUD artwork, Ultimate stills and effect textures in parallel. The loading label appears only if preparation takes long enough. Every battle also prepares the Duelist's first idle strip. Keep the two-strip limit in [battle animation](BattleIdleAnimation.md). As the roster grows, scope preparation to the participants and start fetching the next encounter during transitions.

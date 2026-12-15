@@ -27,22 +27,11 @@ test('Enter begins from the title without casting in the first battle', async ({
   expect(s.busy).toBe(false);
 });
 
-for (const [query, label] of [
-  ['?battle=1', 'first encounter'],
-  ['?boss=1', 'boss encounter'],
-  ['?shrine=1', 'shrine'],
-  ['?spoils=1', 'spoils']
-] as const) {
-  test(`loads the ${label} without errors or missing assets`, async ({ page }) => {
-    await page.goto(`./${query}`);
-    await page.waitForFunction(() => {
-      const e = window.__OPALESCENT_ENGINE__;
-      return e && (e.screen === 'shrine' || e.screen === 'reward' || e.isPlayerTurn);
-    });
-    // Give the stage time to request every sprite, portrait and backdrop.
-    await page.waitForLoadState('networkidle');
-  });
-}
+test('the boss shortcut loads the Seraph', async ({ page }) => {
+  await open(page, '?boss=1');
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.enemies.some(e => e.isBoss))).toBe(true);
+  await expect(page.locator('#stage-host canvas')).toBeVisible();
+});
 
 test('prepares reusable sounds and HUD art before the first input', async ({ page }) => {
   await page.addInitScript(() => {

@@ -34,13 +34,10 @@ export { expect };
 /** Load a page and wait until the engine is up and, in battle, the player can act. */
 export async function open(page: Page, query = '') {
   await page.goto(`./${query}`);
-  await page.waitForFunction(() => !!window.__OPALESCENT_ENGINE__);
-  if (query) {
-    await page.waitForFunction(() => {
-      const e = window.__OPALESCENT_ENGINE__;
-      return e.screen === 'shrine' || e.screen === 'reward' || (e.screen === 'battle' && e.isPlayerTurn);
-    });
-  }
+  await page.waitForFunction((fromTitle) => {
+    const e = window.__OPALESCENT_ENGINE__;
+    return e && (fromTitle ? e.screen === 'title' : e.screen === 'shrine' || e.screen === 'reward' || e.isPlayerTurn);
+  }, !query);
 }
 
 export function waitForPlayerTurn(page: Page, heroId?: string) {
@@ -79,8 +76,16 @@ export const state = (page: Page) =>
  * at ~0.1 stays clear of a larger foreground combatant standing in front).
  */
 export async function unitPoint(page: Page, id: string, depth = 0.4) {
-  // Let staging tweens settle before reading positions.
-  await page.waitForTimeout(700);
+  // A fixed delay can expire before the actor finishes moving on a slow renderer.
+  await page.waitForFunction((uid) => {
+    // After a viewport resize the CSS box can update before Pixi's drawing buffer.
+    const canvas = document.querySelector<HTMLCanvasElement>('#stage-host canvas')!;
+    const density = Math.min(window.devicePixelRatio, 2);
+    if (canvas.width !== Math.round(innerWidth * density) || canvas.height !== Math.round(innerHeight * density)) return false;
+    const a = window.__OPALESCENT_STAGE__.actor(uid);
+    return a && Math.abs(a.root.x - a.targetX) < 1 && Math.abs(a.root.y - a.targetY) < 1 &&
+      Math.abs(a.currentScale - a.targetScale) < 0.01;
+  }, id);
   const p = await page.evaluate(([uid, d]) => {
     const a = window.__OPALESCENT_STAGE__.unitAnchor(uid);
     const box = document.querySelector('#stage-host canvas')!.getBoundingClientRect();

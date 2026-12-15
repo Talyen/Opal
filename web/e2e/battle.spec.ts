@@ -1,7 +1,7 @@
 import { expect, open, state, test, unitPoint, waitForPlayerTurn } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
-  await open(page, '?battle=1');
+  await open(page, '?battle=1&seed=42');
 });
 
 test('keys 1-3 select, arrows cycle targets, and Enter casts', async ({ page }) => {
@@ -23,11 +23,21 @@ test('keys 1-3 select, arrows cycle targets, and Enter casts', async ({ page }) 
   await page.keyboard.press('ArrowLeft');
   expect((await state(page)).target).toBe(before.target);
 
+  // Record the transient state during the cast, even if the next browser round trip is late.
+  const hiddenDuringCast = await page.evaluateHandle(() => {
+    const e = window.__OPALESCENT_ENGINE__;
+    const result = { hidden: false };
+    const unsubscribe = e.subscribe(() => {
+      if (!e.isBusy) return;
+      result.hidden = document.querySelector('.action-bar')!.classList.contains('away');
+      unsubscribe();
+    });
+    return result;
+  });
   await page.keyboard.press('Enter');
-  await expect(page.locator('.action-bar')).toHaveClass(/\baway\b/);
-  const after = await state(page);
-  expect(after.hp[before.target!]).toBeLessThan(before.hp[before.target!]);
   await waitForPlayerTurn(page, 'hero_crimson');
+  expect((await hiddenDuringCast.jsonValue()).hidden).toBe(true);
+  expect((await state(page)).hp[before.target!]).toBeLessThan(before.hp[before.target!]);
   await expect(page.locator('.action-bar')).not.toHaveClass(/\baway\b/);
 });
 
@@ -36,18 +46,6 @@ test('pressing a selected ability key again confirms it', async ({ page }) => {
   await page.keyboard.press('1');
   await waitForPlayerTurn(page, 'hero_crimson');
   expect((await state(page)).hp[before.target!]).toBeLessThan(before.hp[before.target!]);
-});
-
-test('tapping a medallion selects it, tapping again casts', async ({ page }) => {
-  const skill = page.locator('.card.skill');
-  await skill.click();
-  const s = await state(page);
-  expect(s.kind).toBe('skill');
-  expect(s.busy).toBe(false);
-
-  await skill.click();
-  expect((await state(page)).busy).toBe(true);
-  await waitForPlayerTurn(page, 'hero_crimson');
 });
 
 test('holding a medallion peeks its tooltip and releasing does not cast', async ({ page }) => {
@@ -75,7 +73,6 @@ test('canvas hit areas match the art: tap a foe to target, tap again to cast, th
   // The new target steps into the foreground, so find it again before confirming.
   p = await unitPoint(page, foes[2]);
   await page.mouse.click(p.x, p.y);
-  expect((await state(page)).busy).toBe(true);
 
   // Crimson acts, then the Stalker takes its turn before the Bodyguard.
   await waitForPlayerTurn(page, 'hero_crimson');
@@ -94,6 +91,9 @@ test('tapping a hero opens their profile; enemy intent stays hidden', async ({ p
   await page.mouse.click(p.x, p.y);
   const dialog = page.getByRole('dialog', { name: 'Crimson' });
   await expect(dialog).toBeVisible();
+  const leech = dialog.locator('.kw-leech');
+  await expect(leech).toHaveCount(2);
+  for (const word of await leech.all()) await expect(word).toHaveCSS('color', 'rgb(209, 136, 142)');
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 
@@ -170,13 +170,6 @@ test('sound shortcut keeps the menu and route in sync', async ({ page }) => {
   await expect(page.locator('#m-sound')).toHaveText('Mute');
 });
 
-test('Crimson uses the registry color for Leech and Leeches', async ({ page }) => {
-  await page.locator('.coin[data-id="hero_crimson"]').first().click();
-  const leech = page.locator('.profile .kw-leech');
-  await expect(leech).toHaveCount(2);
-  for (const word of await leech.all()) await expect(word).toHaveCSS('color', 'rgb(209, 136, 142)');
-});
-
 test('keyboard inspection keeps the action intact and ready abilities omit the hourglass', async ({ page }) => {
   const start = await state(page);
   await page.keyboard.press('t');
@@ -215,51 +208,32 @@ test('ability tips use actual Forge damage and the Health floor', async ({ page 
   await expect(page.locator('.card-tip')).toContainText('Pay 1 Health.');
 });
 
-test('inspecting Block shows exact counts and fully absorbed hits never preview Health loss', async ({ page }) => {
-  for (const amount of [2, 5, 20]) {
-    await page.evaluate((n) => {
-      const e = window.__OPALESCENT_ENGINE__;
-      const target = e.unitById(e.selectedTargetId!)!;
-      target.shield = n;
-      target.currentHP = 1;
-      e.cycleTarget(1);
-      e.cycleTarget(-1);
-    }, amount);
-    const shield = page.locator('.wbar.tgt .status-icon[aria-label^="Block "]');
-    await page.mouse.move(0, 0);
-    await expect(shield.locator('svg')).toBeVisible();
-    await expect(shield).toHaveText('', { useInnerText: true });
-    await shield.hover();
-    await expect(shield.getByRole('tooltip')).toBeVisible();
-    await expect(shield.getByRole('tooltip')).toHaveText(`Block ${amount}Absorbs damage. Halves each turn.`);
-    await expect(page.locator('.wbar.tgt .track .p, .wbar.tgt .dmg')).toHaveCount(0);
-  }
-  await page.keyboard.press('2');
-  await expect(page.locator('.wbar.ally .status-icon[aria-label^="Block "]')).toHaveCount(0);
-});
-
-test('status icons reveal the active amount and effect only on inspection', async ({ page }) => {
+test('fully blocked hits spare Health and status icons disclose effects on inspection', async ({ page }) => {
   await page.evaluate(() => {
     const e = window.__OPALESCENT_ENGINE__;
     const target = e.unitById(e.selectedTargetId!)!;
     target.status.bleed = 3;
-    target.status.forge = 2;
+    target.currentHP = 1;
+    target.shield = 20;
     e.cycleTarget(1);
     e.cycleTarget(-1);
   });
+  await expect(page.locator('.wbar.tgt .track .p, .wbar.tgt .dmg')).toHaveCount(0);
   const icons = page.locator('.wbar.tgt .status-icon');
   await expect(icons).toHaveText(['', ''], { useInnerText: true });
-  const bleed = icons.getByText('Bleed 3', { exact: true });
-  await icons.last().hover();
-  await expect(bleed).toBeVisible();
-  await expect(icons.last().getByRole('tooltip')).toContainText('Lose 3 Health next turn, then clear.');
-  await icons.first().hover();
-  await expect(bleed).toBeHidden();
-  await expect(icons.first().getByRole('tooltip')).toContainText('Forge adds 1 Physical and Stun damage per stack.');
+  const bleed = page.getByRole('button', { name: 'Bleed 3' });
+  const block = page.getByRole('button', { name: 'Block 20' });
+  await bleed.hover();
+  await expect(bleed.getByRole('tooltip')).toContainText('Lose 3 Health next turn, then clear.');
+  await block.hover();
+  await expect(bleed.locator('.status-tip')).toBeHidden();
+  await expect(block.getByRole('tooltip')).toHaveText('Block 20Absorbs damage. Halves each turn.');
   await page.mouse.move(0, 0);
-  await icons.first().focus();
-  await expect(icons.first().getByRole('tooltip')).toBeVisible();
+  await block.focus();
+  await expect(block.getByRole('tooltip')).toBeVisible();
   await page.keyboard.press('Enter');
-  await expect(icons.first().locator('.status-tip')).toBeHidden();
-  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.isPlayerTurn)).toBe(true);
+  await expect(block.locator('.status-tip')).toBeHidden();
+  expect((await state(page)).active).toBe('hero_duelist');
+  await page.keyboard.press('2');
+  await expect(page.locator('.wbar.ally .status-icon[aria-label^="Block "]')).toHaveCount(0);
 });

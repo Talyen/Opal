@@ -7,10 +7,11 @@ test('the Duelist idle loops with a matching cast texture, hit mask and planted 
     const frames = new Set();
     const masks = new Set();
     const anchors = new Set();
-    const deadline = performance.now() + 12000;
+    // Measure a full loop from the first rendered frame. Decode speed varies by GPU.
+    const start = actor.inspectMotion().frame;
     let wrapped = false;
     let previous = -1;
-    while (!wrapped && performance.now() < deadline) {
+    while (!wrapped || previous < start) {
       await new Promise(requestAnimationFrame);
       const info = actor.inspectMotion();
       if (actor.sprite.texture !== info.castTexture || !actor.mask || actor.sprite.hitArea !== actor.mask) {
@@ -20,12 +21,11 @@ test('the Duelist idle loops with a matching cast texture, hit mask and planted 
       masks.add(actor.mask);
       anchors.add(info.contacts.join());
       const index = info.frame;
-      wrapped = previous > index;
+      if (previous > index) wrapped = true;
       previous = index;
     }
-    return { wrapped, frames: frames.size, masks: masks.size, anchors: anchors.size };
+    return { frames: frames.size, masks: masks.size, anchors: anchors.size };
   });
-  expect(result.wrapped).toBe(true);
   expect(result.frames).toBeGreaterThan(36);
   expect(result.masks).toBe(result.frames);
   expect(result.anchors).toBe(1);
@@ -48,28 +48,32 @@ test('the Duelist idle loops with a matching cast texture, hit mask and planted 
 test('Riposte holds a wide stance, then returns through Lunge with bounded decoded strips', async ({ page }) => {
   await open(page, '?battle=1&seed=8');
   const bar = page.locator('.lb.b');
-  await page.locator('.card.skill').click();
+  const skill = page.locator('.card.skill');
+  await skill.click();
+  await expect(skill).toHaveAttribute('aria-pressed', 'true');
   await expect(bar).toHaveCSS('height', '0px');
-  await page.locator('.card.skill').click();
-  await page.waitForTimeout(350);
-  await expect(bar).toHaveCSS('height', '0px');
+  await skill.click();
   await waitForPlayerTurn(page, 'hero_crimson');
   await page.waitForFunction(() => {
     const info = window.__OPALESCENT_STAGE__.actor('hero_duelist')!.inspectMotion();
     return info.motion === 'riposte' && info.frame === 47;
   });
-  await page.keyboard.press('Enter');
+  await expect(bar).toHaveCSS('height', '0px');
   const result = await page.evaluate(async () => {
+    const e = window.__OPALESCENT_ENGINE__;
     const a = window.__OPALESCENT_STAGE__.actor('hero_duelist')!;
     const oldTexture = a.sprite.texture;
+    // Begin sampling in the same task as the cast. Control can return before
+    // the Lunge follow-through has finished decoding and evicted the guard.
+    const cast = e.confirmSelectedAbility();
     let attack = false;
     let enemyBars = false;
     let heroBars = false;
     let counterBars = false;
     let peak = 0;
-    while (window.__OPALESCENT_ENGINE__.activeUnitId !== 'hero_bodyguard') {
+    while (e.activeUnitId !== 'hero_bodyguard' || a.inspectMotion().motion !== 'idle') {
       await new Promise(requestAnimationFrame);
-      const id = window.__OPALESCENT_ENGINE__.activeActionActorId;
+      const id = e.activeActionActorId;
       const bars = document.querySelector('.lb.b')!.getBoundingClientRect().height > 0;
       if (id?.startsWith('enemy_') && bars) enemyBars = true;
       if (id === 'hero_crimson' && bars) heroBars = true;
@@ -79,6 +83,7 @@ test('Riposte holds a wide stance, then returns through Lunge with bounded decod
       if (info.motion === 'lunge' && info.frame >= 0) attack = true;
       if (a.sprite.texture !== info.castTexture || a.mask !== a.sprite.hitArea) throw new Error('stale frame');
     }
+    await cast;
     return { peak, attack, enemyBars, heroBars, counterBars, released: oldTexture.destroyed };
   });
   // At most two strips stay decoded. A late frame can miss the moment both are held.
@@ -86,10 +91,6 @@ test('Riposte holds a wide stance, then returns through Lunge with bounded decod
   expect(peak).toBeGreaterThanOrEqual(1);
   expect(peak).toBeLessThanOrEqual(2);
   expect(rest).toEqual({ attack: true, enemyBars: true, heroBars: false, counterBars: true, released: true });
-  // The engine hands over on a fixed timer, but the Lunge clock starts only once
-  // its first strip decodes, so a busy machine can finish the follow-through
-  // a few frames into the next turn.
-  await page.waitForFunction(() => window.__OPALESCENT_STAGE__.actor('hero_duelist')!.inspectMotion().motion === 'idle', null, { timeout: 1000 });
   await expect(bar).toHaveCSS('height', '0px');
 });
 

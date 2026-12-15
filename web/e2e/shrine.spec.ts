@@ -72,18 +72,10 @@ test('Rations preview matches revival and the chosen card persists', async ({ pa
   expect(await fallen.locator('.bar i').first().evaluate((bar: HTMLElement) => bar.style.width)).toBe(preview);
 });
 
-test('spoils keep the won landscape and show capped Lamp Oil', async ({ page }) => {
-  await open(page, '?spoils=1&seed=42');
-  const scene = page.locator('.shrine .key');
-  const initial = await scene.getAttribute('style');
-  await expect(page.locator('.detail')).toContainText('8 → 10');
-  await page.keyboard.press('Enter');
-  await expect(scene).toHaveAttribute('style', initial!);
-  expect((await state(page)).torchlight).toBe(10);
-});
-
 test('hover selects one card and moves its tooltip without committing', async ({ page }) => {
   await open(page, '?spoils=1&seed=1');
+  const scene = page.locator('.shrine .key');
+  const initial = await scene.getAttribute('style');
   const oil = page.locator('.offer[data-id="oil"]');
   await oil.hover();
   await expect(oil).toHaveAttribute('aria-pressed', 'true');
@@ -92,6 +84,8 @@ test('hover selects one card and moves its tooltip without committing', async ({
   await page.mouse.move(5, 5);
   await expect(oil).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Enter');
+  await expect(scene).toHaveAttribute('style', initial!);
+  expect((await state(page)).torchlight).toBe(10);
   await expect(page.locator('.offer-face')).toHaveCount(1);
   await expect(page.locator('.offer-result')).toHaveAttribute('data-id', 'oil');
   await expect(page.locator('.detail')).toContainText('Torchlight 8 → 10');
