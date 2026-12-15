@@ -51,6 +51,8 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     modals().openProfile(id);
   };
   stage.onRightClickUnit = inspect;
+  // Hovering a combatant peeks at its health without opening the Profile.
+  stage.onHoverUnit = (id, hovered) => worldBars.peek(hovered ? id : null);
   stage.onHoldUnit = inspect;
   stage.onHoldEndUnit = () => {
     gate.suppressUntil = performance.now() + 300;
@@ -109,8 +111,8 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
 
     for (const c of rail.querySelectorAll<HTMLElement>('.coin')) {
       const id = c.dataset.id!;
-      c.addEventListener('pointerenter', () => stage.setHoveredUnit(id));
-      c.addEventListener('pointerleave', () => stage.setHoveredUnit(null));
+      c.addEventListener('pointerenter', () => { stage.setHoveredUnit(id); worldBars.peek(id); });
+      c.addEventListener('pointerleave', () => { stage.setHoveredUnit(null); worldBars.peek(null); });
       holdable(
         c,
         {

@@ -12,6 +12,8 @@ export type WorldBars = ReturnType<typeof createWorldBars>;
 export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLElement, modalOpen: () => boolean) {
   const flash = new Map<string, number>();
   let lastEventId = -1;
+  /** A hovered combatant (on stage or on the turn ribbon) shows its bar while hovered. */
+  let peeked: string | null = null;
   const uiScale = () => parseFloat(getComputedStyle(root).getPropertyValue('--ui')) || 1;
 
   const statusIcons = (u: Combatant) =>
@@ -42,7 +44,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       );
       const isAnimated = flash.has(id);
       const isInjured = u.currentHP / Math.max(1, u.maxHP) < 0.5;
-      const showBar = isPreviewed || isAnimated || isInjured;
+      const showBar = isPreviewed || isAnimated || isInjured || peeked === id;
       const stHtml = statusIcons(u);
       if (!showBar && !stHtml) continue;
 
@@ -96,7 +98,9 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
     for (const a of layer.querySelectorAll<HTMLElement>('.anchor[data-tube]')) {
       const p = stage.unitAnchor(a.dataset.tube!, 118 * s);
       if (!p) continue;
-      a.style.left = `${p.x}px`;
+      // Keep a bar for a combatant at the frame's edge fully on screen.
+      const half = 66 * s;
+      a.style.left = `${Math.min(window.innerWidth - half, Math.max(half, p.x))}px`;
       a.style.top = `${Math.max(62 * s, p.artTop - 20 * s)}px`;
     }
   }
@@ -123,5 +127,11 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
     }, 235);
   }
 
-  return { render, trackAnimationEvent, clearFlash: () => flash.clear() };
+  function peek(id: string | null) {
+    if (peeked === id) return;
+    peeked = id;
+    render();
+  }
+
+  return { render, trackAnimationEvent, peek, clearFlash: () => { flash.clear(); peeked = null; } };
 }
