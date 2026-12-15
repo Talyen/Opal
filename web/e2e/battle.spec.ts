@@ -196,6 +196,8 @@ test('ability tips use actual Forge damage and the Health floor', async ({ page 
   });
   await page.locator('.card.basic').hover();
   await expect(page.locator('.card-tip')).toContainText('Deal 3 Physical damage.');
+  // Keep the pointer clear when the next hero's medallions slide back in.
+  await page.mouse.move(0, 0);
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('.wbar.tgt .status-icon[aria-label^="Block "]')).toHaveAttribute('aria-label', 'Block 2');

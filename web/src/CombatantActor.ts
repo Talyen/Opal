@@ -46,6 +46,7 @@ export class CombatantActor {
   private motionTime = 0;
   private counter = false;
   private motionFrame = -1;
+  private waitingFrame: number | null = null;
   readonly shadowFilter: Filter;
   readonly sprite: Sprite;
   readonly giFilter: Filter;
@@ -236,6 +237,7 @@ export class CombatantActor {
     this.motion = name;
     this.motionTime = 0;
     this.motionFrame = -1;
+    this.waitingFrame = null;
   }
 
   playAction(style: VFXStyle, counter: boolean) {
@@ -295,7 +297,9 @@ export class CombatantActor {
       clip = window.set.clips.idle;
     }
     // Hold the final Riposte silhouette until the engine consumes the stance.
-    const index = Math.min(clip.cells * clip.paths.length - 1, Math.round(this.motionTime * clip.fps));
+    // If decoding takes longer than a strip, chasing the clock would discard
+    // every bitmap before display. Finish one request, then catch up to time.
+    const index = this.waitingFrame ?? Math.min(clip.cells * clip.paths.length - 1, Math.round(this.motionTime * clip.fps));
     if (index === this.motionFrame) return;
     // Unwind the guard into the matching wide stance instead of snapping
     // straight to the windup or replaying the opening step from idle.
@@ -303,7 +307,11 @@ export class CombatantActor {
     if (reverse) clip = window.set.clips.riposte;
     const cell = reverse ? clip.cells * clip.paths.length - 1 - index : index;
     const texture = window.frame(reverse ? 'riposte' : this.motion, cell, reverse);
-    if (!texture) return;
+    if (!texture) {
+      this.waitingFrame = index;
+      return;
+    }
+    this.waitingFrame = null;
     this.motionFrame = index;
     const pose = clip.poses[cell];
     this.showFrame(texture, clip.bounds ? { ...pose, bounds: clip.bounds } : pose);

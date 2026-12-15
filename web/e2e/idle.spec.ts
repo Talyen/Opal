@@ -1,9 +1,11 @@
+import clips from '../src/duelistMotion.json' with { type: 'json' };
 import { expect, open, test, unitPoint, waitForPlayerTurn } from './fixtures';
 
 test('the Duelist idle loops with a matching cast texture, hit mask and planted feet', async ({ page }) => {
   await open(page, '?battle=1&seed=2');
-  const result = await page.evaluate(async () => {
+  const result = await page.evaluate(async (length) => {
     const actor = window.__OPALESCENT_STAGE__.actor('hero_duelist')!;
+    const quarters = new Set<number>();
     const frames = new Set();
     const masks = new Set();
     const anchors = new Set();
@@ -17,6 +19,8 @@ test('the Duelist idle loops with a matching cast texture, hit mask and planted 
       if (actor.sprite.texture !== info.castTexture || !actor.mask || actor.sprite.hitArea !== actor.mask) {
         throw new Error('Animation layers out of sync');
       }
+      if (info.frame < 0) continue;
+      quarters.add(Math.floor(4 * info.frame / length));
       frames.add(actor.sprite.texture);
       masks.add(actor.mask);
       anchors.add(info.contacts.join());
@@ -24,9 +28,10 @@ test('the Duelist idle loops with a matching cast texture, hit mask and planted 
       if (previous > index) wrapped = true;
       previous = index;
     }
-    return { frames: frames.size, masks: masks.size, anchors: anchors.size };
-  });
-  expect(result.frames).toBeGreaterThan(36);
+    return { quarters: quarters.size, frames: frames.size, masks: masks.size, anchors: anchors.size };
+  }, clips.idle.cells * clips.idle.paths.length);
+  // Check progress across the whole clip independently of the host's frame rate.
+  expect(result.quarters).toBe(4);
   expect(result.masks).toBe(result.frames);
   expect(result.anchors).toBe(1);
   await page.setViewportSize({ width: 1024, height: 768 });
@@ -38,11 +43,30 @@ test('the Duelist idle loops with a matching cast texture, hit mask and planted 
   await waitForPlayerTurn(page, 'hero_crimson');
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_bodyguard');
-  expect(await page.evaluate(() => {
+  await page.waitForFunction(() => {
     const actor = window.__OPALESCENT_STAGE__.actor('hero_duelist')!;
     const info = actor.inspectMotion();
-    return actor.sprite.texture === info.castTexture && info.frame >= 0;
-  })).toBe(true);
+    return info.motion === 'idle' && info.frame >= 0 && actor.sprite.texture === info.castTexture;
+  });
+});
+
+test('idle keeps advancing when decoding takes longer than a strip', async ({ page }) => {
+  await page.addInitScript(() => {
+    const decode = window.createImageBitmap.bind(window);
+    window.createImageBitmap = new Proxy(decode, {
+      async apply(target, receiver, args) {
+        const bitmap = await Reflect.apply(target, receiver, args);
+        // Hold a real decoded strip longer than its two frames at 24 fps.
+        if (args[0] instanceof Blob) await new Promise(resolve => setTimeout(resolve, 180));
+        return bitmap;
+      }
+    });
+  });
+  await open(page, '?battle=1&seed=2');
+  await page.waitForFunction((cells) => {
+    const actor = window.__OPALESCENT_STAGE__.actor('hero_duelist')!;
+    return actor.inspectMotion().frame >= cells * 2;
+  }, clips.idle.cells, { timeout: 10_000 });
 });
 
 test('Riposte holds a wide stance, then returns through Lunge with bounded decoded strips', async ({ page }) => {
@@ -71,7 +95,7 @@ test('Riposte holds a wide stance, then returns through Lunge with bounded decod
     let heroBars = false;
     let counterBars = false;
     let peak = 0;
-    while (e.activeUnitId !== 'hero_bodyguard' || a.inspectMotion().motion !== 'idle') {
+    while (true) {
       await new Promise(requestAnimationFrame);
       const id = e.activeActionActorId;
       const bars = document.querySelector('.lb.b')!.getBoundingClientRect().height > 0;
@@ -82,6 +106,7 @@ test('Riposte holds a wide stance, then returns through Lunge with bounded decod
       peak = Math.max(info.decodedStrips, peak);
       if (info.motion === 'lunge' && info.frame >= 0) attack = true;
       if (a.sprite.texture !== info.castTexture || a.mask !== a.sprite.hitArea) throw new Error('stale frame');
+      if (e.activeUnitId === 'hero_bodyguard' && info.motion === 'idle' && info.frame >= 0) break;
     }
     await cast;
     return { peak, attack, enemyBars, heroBars, counterBars, released: oldTexture.destroyed };
