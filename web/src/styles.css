@@ -851,8 +851,6 @@ button:focus-visible {
   margin: -4px;
 }
 
-.block-icon.changing svg { animation: breathe .85s infinite; }
-
 .block-tip {
   display: none;
   position: absolute;
@@ -875,10 +873,6 @@ button:focus-visible {
 
 .block-icon:is(:hover, :focus) .block-tip { display: block; }
 .anchor:has(.block-icon:is(:hover, :focus)) { z-index: 1; }
-
-@media (prefers-reduced-motion: reduce) {
-  .block-icon.changing svg { animation: none; }
-}
 
 .wbar .track .p {
   background: var(--text);

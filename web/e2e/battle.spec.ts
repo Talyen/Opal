@@ -205,7 +205,7 @@ test('ability tips use actual Forge damage and the Health floor', async ({ page 
   await expect(page.locator('.card-tip')).toContainText('Deal 3 Physical damage.');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('.wbar.tgt .block-icon')).toHaveAttribute('aria-label', 'Block 2 → 0');
+  await expect(page.locator('.wbar.tgt .block-icon')).toHaveAttribute('aria-label', 'Block 2');
   const chunk = await page.locator('.wbar.tgt .track .p').evaluate((el: HTMLElement) => parseFloat(el.style.width));
   expect(chunk).toBeCloseTo(100 / 12);
   await expect(page.locator('.wbar.tgt .track .p')).toBeVisible();
@@ -226,11 +226,14 @@ test('inspecting Block shows exact counts and fully absorbed hits never preview 
       e.cycleTarget(-1);
     }, amount);
     const shield = page.locator('.wbar.tgt .block-icon');
+    await page.mouse.move(0, 0);
+    await expect(shield.locator('svg')).toBeVisible();
+    await expect(shield).toHaveText('', { useInnerText: true });
     await shield.hover();
-    await expect(shield.locator('b')).toHaveText(String(amount));
-    await expect(shield.getByRole('tooltip')).toHaveText(`Block ${amount} → ${amount - 2}`);
+    await expect(shield.getByRole('tooltip')).toBeVisible();
+    await expect(shield.getByRole('tooltip')).toHaveText(`Block ${amount}`);
     await expect(page.locator('.wbar.tgt .track .p, .wbar.tgt .dmg')).toHaveCount(0);
   }
   await page.keyboard.press('2');
-  await expect(page.locator('.wbar.ally .block-icon b')).toHaveText('+2');
+  await expect(page.locator('.wbar.ally .block-icon')).toHaveCount(0);
 });

@@ -1,7 +1,7 @@
 // On-stage health bars and status icons, pinned over each combatant's art.
 // Statuses sit ABOVE bars, icons >= 24px. Bars show when previewed, just struck, or injured.
 import { iconSvg } from '../icons';
-import type { Combatant, TargetPreview } from '../types';
+import type { Combatant } from '../types';
 import { statuses } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, ICON_SM, pct } from './dom';
@@ -9,14 +9,11 @@ import { PALETTE } from '../palette';
 
 export type WorldBars = ReturnType<typeof createWorldBars>;
 
-function blockIcon(current: number, preview?: TargetPreview) {
-  const gained = preview?.predictedShield ?? 0;
-  const spent = preview?.blockSpent ?? 0;
-  if (!current && !gained) return '';
-  const next = current + gained - spent;
-  const label = next === current ? `Block ${current}` : `Block ${current} → ${next}`;
-  return `<button type="button" class="block-icon${current !== next ? ' changing' : ''}" aria-label="${label}">
-    ${iconSvg('shield', { size: ICON_SM, color: 'currentColor' })}<b>${current || `+${gained}`}</b>
+function blockIcon(current: number) {
+  if (!current) return '';
+  const label = `Block ${current}`;
+  return `<button type="button" class="block-icon" aria-label="${label}">
+    ${iconSvg('shield', { size: ICON_SM, color: 'currentColor' })}
     <span class="block-tip" role="tooltip">${label}</span>
   </button>`;
 }
@@ -57,12 +54,12 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       // A preview earns a bar only when it changes something or marks a target:
       // the caster's own untouched bar stays hidden.
       const isPreviewed = Boolean(
-        p && (p.predictedDamage || p.predictedHeal || p.selfCost || p.predictedShield || targets.has(id))
+        p && (p.predictedDamage || p.predictedHeal || p.selfCost || targets.has(id))
       );
       const isAnimated = flash.has(id);
       const isInjured = u.currentHP / Math.max(1, u.maxHP) < 0.5;
       const showBar = isPreviewed || isAnimated || isInjured || peeked === id;
-      const stHtml = blockIcon(u.shield, p) + statusIcons(u);
+      const stHtml = blockIcon(u.shield) + statusIcons(u);
       if (!showBar && !stHtml) continue;
 
       keep.add(id);
