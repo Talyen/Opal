@@ -1460,31 +1460,28 @@ button:focus-visible {
   margin-top: 22px;
 }
 
+/* Offerings are bare glyphs: the raised one is lit, the others wait in shadow. */
 .offer {
   width: 72px;
   height: 72px;
-  border-radius: var(--r-md);
   display: grid;
   place-items: center;
-  color: var(--text-2);
-  background: color-mix(in srgb, var(--ink) 80%, transparent);
-  border: 1.5px solid var(--gold-dim);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.82);
-  transition: transform .26s var(--spring), border-color .2s, color .2s, background .2s;
+  color: var(--text-dim);
+  background: none;
+  border: 0;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.9));
+  transition: transform .26s var(--spring), color .2s, filter .3s;
 }
 
 .offer:hover {
   transform: translateY(-4px);
-  border-color: var(--gold-mid);
-  color: var(--text);
+  color: var(--text-muted);
 }
 
 .offer.sel {
-  transform: translateY(-9px);
-  border-color: var(--gold-bright);
+  transform: translateY(-9px) scale(1.12);
   color: var(--gold-bright);
-  background: var(--ink-3);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--flame) 25%, transparent), 0 12px 24px rgba(0, 0, 0, 0.88);
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--flame) 70%, transparent)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.9));
 }
 
 .shrine-dock .btn {
