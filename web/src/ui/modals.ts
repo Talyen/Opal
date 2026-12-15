@@ -1,10 +1,18 @@
 // Centered Combatant Profile modal and the lightweight Battle Menu. One open at a time.
 import { sound } from '../audio';
-import { iconSvg } from '../icons';
+import { type IconName, iconSvg } from '../icons';
 import { cooldownOf, intentLine, statuses } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, formatLines, ICON_SM, pct } from './dom';
 import { PALETTE } from '../palette';
+
+/** Each relic carries the glyph of the offering it came from. */
+const RELIC_ICONS: Record<string, IconName> = {
+  oracle_lens: 'eye',
+  whetstone: 'hammer',
+  bulwark_charm: 'shield',
+  crown_gilded_thorns: 'crown'
+};
 
 export interface ModalHooks {
   /** A modal opened or closed: the battle HUD hides or restores itself. */
@@ -111,7 +119,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     // Like a sheet: tapping outside, Esc or the gear closes it, so it needs no title, Resume or ×.
     const soundLabel = () => (sound.muted ? 'Unmute' : 'Mute');
     menuWrap.innerHTML = `<section class="menu-modal panel z">
-      ${relics.map((r) => `<div class="menu-relic"><b>${r.name}</b><p>${r.description}</p></div>`).join('')}
+      ${relics.map((r) => `<div class="menu-relic">${iconSvg(RELIC_ICONS[r.id] ?? 'sparkles', { size: ICON_SM, color: PALETTE.goldLight })}<div><b>${r.name}</b><p>${r.description}</p></div></div>`).join('')}
       <div class="menu-actions">
         <button type="button" class="btn" id="m-sound">${soundLabel()}</button>
         <button type="button" class="btn" id="m-restart">Restart Run</button>

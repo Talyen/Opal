@@ -1073,10 +1073,14 @@ button:focus-visible {
 }
 
 .menu-modal .menu-relic {
-  padding: 12px 14px;
-  border-radius: var(--r-md);
-  background: color-mix(in srgb, var(--gold-base) 8%, transparent);
-  border: 1px solid var(--gold-dim);
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.menu-modal .menu-relic svg {
+  flex: none;
+  margin-top: 2px;
 }
 
 .menu-modal .menu-relic b {
@@ -1086,10 +1090,15 @@ button:focus-visible {
 }
 
 .menu-modal .menu-relic p {
-  margin: 4px 0 0;
-  font-family: var(--sans);
-  font-size: var(--fs-xs);
+  margin: 2px 0 0;
+  font-style: italic;
+  font-size: var(--fs-sm);
+  line-height: 1.35;
   color: var(--text-2);
+}
+
+.menu-modal .menu-relic + .menu-actions {
+  margin-top: 4px;
 }
 
 /* Actions read as a quiet list, like a sheet: rows divided by hairlines, no buttons within the panel. */
