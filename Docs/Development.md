@@ -38,7 +38,7 @@ Aim for a run that can be lost: the greedy policy should win roughly half the ti
 
 | Area | Files in `web/src/` |
 | --- | --- |
-| Ribbon, Torchlight, top-right buttons and stage taps or holds | `ui/battleHud.ts` |
+| Ribbon, Torchlight flame, the Battle Menu button and stage taps or holds | `ui/battleHud.ts` |
 | Medallions and tooltip, health bars and statuses | `ui/actionBar.ts`, `ui/worldBars.ts` |
 | Profile, Battle Menu and combatant details | `ui/modals.ts`, `ui/combatantInfo.ts` |
 | Ultimate cut-in, resolve and phase banners | `ui/overlays.ts` |
