@@ -14,12 +14,6 @@ export interface RewardDef {
 // Keep the order stable for seeded replays.
 export const REWARDS: readonly RewardDef[] = [
   {
-    id: 'oracle',
-    title: 'Oracle Lens',
-    detail: 'Reveal every enemy’s intent for the rest of the run.',
-    relic: { id: 'oracle_lens', name: 'Oracle Lens', description: 'Enemy intents are revealed.' }
-  },
-  {
     id: 'whetstone',
     title: 'Whetstone',
     detail: 'Every hero’s Basic deals 1 more damage.',

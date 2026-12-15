@@ -2,6 +2,10 @@
 
 Opal is a turn-based dark-fantasy game. The playable project lives in `web/`. Use Node 24 and Git LFS. Run npm commands from `web/`.
 
+## Combat rule
+
+Never reveal enemy intent. Do not show or hint at a chosen move, target or incoming damage before the enemy acts, including through relics, abilities, statuses, tooltips or Profile. Keep enemy decisions private to the engine. See [combat design](Docs/CombatDesignPrinciples.md#1-never-reveal-enemy-intent).
+
 ## Before editing
 
 Read the guides for the work you touch. Preserve existing design decisions unless the task changes them. Update the owning guide when a decision changes.

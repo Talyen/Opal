@@ -79,16 +79,6 @@ export interface Ability {
   effects: AbilityEffect[];
 }
 
-export type EnemyIntent = (
-  | { type: 'strike'; damage: number }
-  | { type: 'dread'; damage: number; sanityDrain: number }
-  | { type: 'aoeDread'; damage: number; sanityDrain: number }
-  | { type: 'seraphJudgment'; damage: number; sanityDrain: number }
-) & {
-  /** Kit ability this intent casts, which goes on cooldown when it resolves. Absent means Basic. */
-  kind?: AbilityKind;
-};
-
 export interface Combatant {
   id: string;
   name: string;
@@ -116,8 +106,6 @@ export interface Combatant {
   ultimateCooldown: number; // 0 = ready; >0 = turns remaining
   riposte?: boolean;
 
-  nextIntent: EnemyIntent;
-  intentRevealed?: boolean;
   /** Enemies only: how single-target abilities choose a hero. Defaults to guarded. */
   targeting?: EnemyTargeting;
   isBoss: boolean;
@@ -197,7 +185,7 @@ export type AfflictionId = 'terrified' | 'wrathful' | 'despairing' | 'paranoid' 
 
 export type EncounterId = 'vigil' | 'hunt' | 'procession';
 
-export type RewardId = 'oracle' | 'whetstone' | 'bulwark' | 'salts' | 'dressing' | 'oil';
+export type RewardId = 'whetstone' | 'bulwark' | 'salts' | 'dressing' | 'oil';
 
 export interface RunStats {
   totalRounds: number;

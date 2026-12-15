@@ -3,14 +3,13 @@ import { abilityFace } from './abilityFace';
 import { pathMarks } from './screens/event';
 import { sound } from '../audio';
 import { type IconName, iconSvg } from '../icons';
-import { cooldownOf, intentLine, statuses } from './combatantInfo';
+import { cooldownOf, statuses } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, formatLines, ICON_SM, pct } from './dom';
 import { PALETTE } from '../palette';
 
 /** Each relic carries the glyph of the offering it came from. */
 const RELIC_ICONS: Record<string, IconName> = {
-  oracle_lens: 'eye',
   whetstone: 'hammer',
   bulwark_charm: 'shield',
   crown_gilded_thorns: 'crown'
@@ -73,10 +72,6 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
           .join('')}`
       : '';
 
-    // A hidden intent is simply absent: the section appears only once something reveals it.
-    const intent = intentLine(engine, u);
-    const intentHtml = intent ? `<div class="sec-title">Intent</div>${intent}` : '';
-
     profileWrap.innerHTML = `<section class="profile panel z">
       <div class="profile-left">
         <div class="profile-browse">
@@ -100,7 +95,6 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
                 .join('')}</div>`
             : ''
         }
-        ${intentHtml}
         ${abilitiesHtml}
       </div>
     </section>`;

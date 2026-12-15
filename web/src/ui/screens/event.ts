@@ -68,7 +68,6 @@ const SHRINE: EventDefinition = {
 
 const SPOT_X = ['26%', '50%', '74%'];
 const REWARD_ICONS: Record<RewardId, IconName> = {
-  oracle: 'eye',
   whetstone: 'hammer',
   bulwark: 'shield',
   salts: 'brain',

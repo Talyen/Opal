@@ -2,7 +2,7 @@
 // Statuses sit ABOVE bars, icons >= 24px. Bars show when previewed, just struck, or injured.
 import { iconSvg } from '../icons';
 import type { Combatant } from '../types';
-import { revealedIntent, statuses } from './combatantInfo';
+import { statuses } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, ICON_SM, pct } from './dom';
 import { PALETTE } from '../palette';
@@ -16,15 +16,11 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
   let peeked: string | null = null;
   const uiScale = () => parseFloat(getComputedStyle(root).getPropertyValue('--ui')) || 1;
 
-  const statusIcons = (u: Combatant) => {
-    const active = statuses(u);
-    const intent = revealedIntent(u, engine.torchlight);
-    if (intent) active.push(intent);
-    return active
+  const statusIcons = (u: Combatant) =>
+    statuses(u)
       .filter((st) => st.name !== 'Block')
       .map((st) => `<span title="${st.name}">${iconSvg(st.icon, { size: ICON_SM, color: st.color })}${st.count ? `<b>${st.count}</b>` : ''}</span>`)
       .join('');
-  };
 
   function render() {
     const player = engine.screen === 'battle' && engine.isPlayerTurn && !modalOpen();

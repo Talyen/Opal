@@ -374,7 +374,6 @@ export class CombatEngine {
     const crown = this.hasRelic('crown_gilded_thorns');
     const relicReduction = crown ? 1 : 0;
     const openingBlock = this.hasRelic('bulwark_charm') ? BULWARK_BLOCK : 0;
-    const reveal = this.hasRelic('oracle_lens');
     for (const h of this.heroes) {
       const skill = h.abilities.find((a) => a.kind === 'skill');
       const ult = h.abilities.find((a) => a.kind === 'ultimate');
@@ -392,8 +391,7 @@ export class CombatEngine {
       const ult = e.abilities.find((a) => a.kind === 'ultimate');
       e.skillCooldown = skill?.initialCooldown ?? 0;
       e.ultimateCooldown = Math.max(1, ult?.initialCooldown ?? 2);
-      e.intentRevealed = reveal;
-      this.rollNextIntent(e);
+      this.queueEnemyAbility(e);
     }
   }
 
@@ -994,7 +992,7 @@ export class CombatEngine {
         target.ultimateCooldown = 0;
         // Unbound: the Seraph hardens and passes Judgment more often (see executeEnemyTurn).
         target.status.armor += BOSS_PHASE_ARMOR;
-        target.nextIntent = { type: 'seraphJudgment', damage: 2, sanityDrain: 2, kind: 'ultimate' };
+        this.enemyActions.set(target, 'ultimate');
         ctx.torchlight = Math.max(TORCH_MIN, ctx.torchlight - 2);
         ctx.bossPhaseShift = true;
       }
@@ -1093,8 +1091,7 @@ export class CombatEngine {
 
     if (!(await this.wait(320, gen))) return;
 
-    const intent = enemy.nextIntent;
-    const chosenKind: AbilityKind = intent.type === 'seraphJudgment' ? 'ultimate' : (intent.kind ?? 'basic');
+    const chosenKind = this.enemyActions.get(enemy) ?? 'basic';
     const ability = enemy.abilities.find((a) => a.kind === chosenKind) ?? enemy.abilities[0];
     const dmgEff = ability.effects.find((e) => e.type === 'damage');
     const area = ability.targetScope === 'allEnemies';
@@ -1137,9 +1134,7 @@ export class CombatEngine {
     }
     const targetIds = targets.map((h) => h.id);
 
-    // Put the ability this intent cast on cooldown, then queue next turn's ability. The kind
-    // comes from the intent itself: inferring it from cooldowns that ticked since the roll
-    // would burn a freshly readied Ultimate without ever casting it.
+    // Only spend the ability that fired. Another cooldown may have expired since selection.
     if (chosenKind === 'ultimate') {
       // Unbound, the Seraph passes Judgment a turn sooner.
       enemy.ultimateCooldown = (ability.cooldownTurns ?? 4) - (enemy.isBoss && enemy.bossPhaseTwo ? 1 : 0);
@@ -1147,7 +1142,7 @@ export class CombatEngine {
       enemy.skillCooldown = ability.cooldownTurns ?? 2;
     }
 
-    this.rollNextIntent(enemy);
+    this.queueEnemyAbility(enemy);
 
     this.activeActionActorId = enemy.id;
     this.activeActionTargetIds = [...targetIds];
@@ -1226,12 +1221,14 @@ export class CombatEngine {
     }
   }
 
-  private rollNextIntent(enemy: Combatant) {
+  // Only the engine knows the selection. Preview copies never share a live unit's entry.
+  private readonly enemyActions = new WeakMap<Combatant, AbilityKind>();
+
+  private queueEnemyAbility(enemy: Combatant) {
     // Enemies play by the same Basic / Skill / Ultimate cooldown rules as heroes.
     const ult = enemy.abilities.find((a) => a.kind === 'ultimate');
     const skill = enemy.abilities.find((a) => a.kind === 'skill');
     const basic = enemy.abilities.find((a) => a.kind === 'basic');
-    // A ready Ultimate always fires. A ready Skill usually does, so a hidden intent stays uncertain.
     const chosen =
       ult && enemy.ultimateCooldown === 0
         ? ult
@@ -1239,23 +1236,6 @@ export class CombatEngine {
           ? skill
           : basic ?? skill ?? ult;
 
-    const dmgEff = chosen?.effects.find((e) => e.type === 'damage');
-    if (!chosen || !dmgEff) {
-      enemy.nextIntent = { type: 'strike', damage: 1 };
-      return;
-    }
-    const damage = dmgEff.amount;
-    const sanityDrain = dmgEff.sanityDrain ?? 0;
-    const kind = chosen.kind;
-
-    if (chosen.vfx === 'seraphJudgement') {
-      enemy.nextIntent = { type: 'seraphJudgment', damage, sanityDrain, kind };
-    } else if (chosen.targetScope === 'allEnemies') {
-      enemy.nextIntent = { type: 'aoeDread', damage, sanityDrain, kind };
-    } else if (sanityDrain > 0) {
-      enemy.nextIntent = { type: 'dread', damage, sanityDrain, kind };
-    } else {
-      enemy.nextIntent = { type: 'strike', damage, kind };
-    }
+    this.enemyActions.set(enemy, chosen?.kind ?? 'basic');
   }
 }

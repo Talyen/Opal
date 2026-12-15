@@ -1,10 +1,9 @@
-// What the HUD says about a combatant: active statuses, revealed intent, cooldowns.
+// What the HUD says about a combatant: active statuses and cooldowns.
 import { afflictionById } from '../afflictions';
-import { type CombatEngine, getEffectiveSanityTier, TORCH_FAILING, TORCH_GUTTERING } from '../engine';
-import { iconSvg, type IconName } from '../icons';
+import { getEffectiveSanityTier, TORCH_FAILING, TORCH_GUTTERING } from '../engine';
+import type { IconName } from '../icons';
 import { KEYWORDS } from '../keywords';
 import type { Ability, AbilityKind, Combatant } from '../types';
-import { formatLines, ICON_SM } from './dom';
 import { PALETTE } from '../palette';
 
 /** `count` is a stack size or remaining turns, shown as a small number beside the icon. */
@@ -45,36 +44,6 @@ export function statuses(u: Combatant): Status[] {
   }
   if (u.isBoss && u.bossPhaseTwo) out.push({ icon: 'zap', color: PALETTE.boss, name: 'Unbound', desc: 'Passes Judgment a turn sooner.' });
   return out;
-}
-
-/** The ability a revealed enemy will use next. */
-export function intendedAbility(u: Combatant): Ability | null {
-  if (u.isHero || !u.intentRevealed) return null;
-  const kind: AbilityKind = u.nextIntent.type === 'seraphJudgment' ? 'ultimate' : (u.nextIntent.kind ?? 'basic');
-  return u.abilities.find((a) => a.kind === kind) ?? null;
-}
-
-/** A revealed intent shows on stage as an eye with the damage it will deal. */
-export function revealedIntent(u: Combatant, torchlight: number): Status | null {
-  const a = intendedAbility(u);
-  if (!a) return null;
-  const dmg = a.effects.find((e) => e.type === 'damage');
-  return {
-    icon: 'eye',
-    color: PALETTE.goldLight,
-    name: `Next: ${a.name}`,
-    desc: a.description,
-    count: dmg?.type === 'damage' ? dmg.amount + Number(torchlight < TORCH_FAILING) : undefined
-  };
-}
-
-/** Enemy intent stays hidden unless `intentRevealed === true`; hidden intent yields ''. */
-export function intentLine(engine: CombatEngine, u: Combatant): string {
-  if (u.isHero) return '';
-  const a = intendedAbility(u);
-  if (!a) return '';
-  const torch = engine.torchlight < TORCH_FAILING ? 'The failing light adds 1 damage.' : '';
-  return `<div class="st-row">${iconSvg('eye', { size: ICON_SM, color: PALETTE.goldBase })}<div><b>${a.name}</b>${formatLines(torch)}</div></div>`;
 }
 
 export const torchCopy = (t: number) =>

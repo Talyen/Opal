@@ -202,10 +202,6 @@ button:focus-visible {
   font-weight: 700;
   color: var(--kw);
 }
-.kw-leech {
-  color: color-mix(in srgb, var(--kw) 48%, var(--text-bright));
-}
-
 .kw-pill {
   padding: 0 4px;
   border-radius: 4px;

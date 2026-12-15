@@ -1,7 +1,7 @@
 /**
  * Combat keywords. The first 20 match Alchemy's keyword set (all but Mana,
  * which conflicts with Opal's cooldown-only design): same ids, labels,
- * colors and effects (descriptions are reworded only where Alchemy talks about
+ * colors (except Leech) and effects (descriptions are reworded only where Alchemy talks about
  * cards, hands or decks). Sanity and Torchlight are Opal's own.
  *
  * Effects are documented in Docs/Keywords.md. Pure rule stubs live in
@@ -95,7 +95,7 @@ const ROWS: Record<KeywordId, Row> = {
   nature: row('Nature damage type.', '#059669', ['#059669', '#064e3b']),
   archery: row('Archery abilities use ranged attacks with varied damage types.', '#4d7c0f', ['#4d7c0f', '#1a2e05']),
   companion: row('Summon an allied creature that acts alongside its summoner.', '#78350f', ['#78350f', '#451a03']),
-  leech: row('Leech restores half the damage dealt as Health.', '#9f1239', ['#9f1239', '#4c0519']),
+  leech: row('Leech restores half the damage dealt as Health.', '#d1888e', ['#d1888e', '#4c0519']),
   wish: row('Choose one reward from a Wish offer, normally three choices.', '#f0abfc', ['#f0abfc', '#c026d3']),
   consume: row('Consumed abilities cannot be used again for the rest of the battle.', '#a78bfa', ['#a78bfa', '#6d28d9']),
   gold: row('Gold is exchanged for goods and services.', '#fde047', ['#fde047', '#ca8a04'], 'rgba(253, 224, 71, 0.15)'),

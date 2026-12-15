@@ -30,4 +30,4 @@ These colors are not part of the interface palette. Don't reuse them as decorati
 
 ## Known follow-ups
 
-- Leech text mixes 48% of its identity color with bright text for readability on ink. The other darker keyword colors (Poison, Archery, Companion) are dim on Opal's ink. If they prove hard to read, give keywords a separate lighter text shade rather than changing their identity color.
+- Leech uses `#d1888e` throughout Opal, set in the keyword registry. The other darker keyword colors (Poison, Archery, Companion) are dim on Opal's ink. If they prove hard to read, give keywords a separate lighter text shade rather than changing their identity color.

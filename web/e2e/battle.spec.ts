@@ -169,3 +169,10 @@ test('sound shortcut keeps the menu and route in sync', async ({ page }) => {
   await page.locator('#m-sound').click();
   await expect(page.locator('#m-sound')).toHaveText('Mute');
 });
+
+test('Crimson uses the registry color for Leech and Leeches', async ({ page }) => {
+  await page.locator('.coin[data-id="hero_crimson"]').first().click();
+  const leech = page.locator('.profile .kw-leech');
+  await expect(leech).toHaveCount(2);
+  for (const word of await leech.all()) await expect(word).toHaveCSS('color', 'rgb(209, 136, 142)');
+});

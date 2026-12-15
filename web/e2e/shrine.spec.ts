@@ -23,22 +23,18 @@ test('choosing an offering at the Shrine and ascending starts the next battle', 
 });
 
 test('taking spoils keeps a relic and presses on to the next battle', async ({ page }) => {
-  await open(page, '?spoils=1&seed=3');
+  await open(page, '?spoils=1&seed=2');
   await expect(page.locator('.shrine .offer')).toHaveCount(3);
   await expect(page.locator('.path-marks i')).toHaveCount(7);
   await expect(page.locator('.path-marks i.here')).toHaveCount(1);
 
-  await page.evaluate(() => {
-    const e = window.__OPAL_ENGINE__;
-    e.rewardOffers = ['oracle', 'oil', 'salts'];
-  });
-  await page.evaluate(() => window.__OPAL_ENGINE__.chooseReward('oracle'));
+  await page.getByRole('button', { name: 'Bulwark Charm' }).click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Spoils Taken');
   await page.locator('#s-go').click();
   await waitForPlayerTurn(page);
   const s = await state(page);
   expect(s.node).toBe(3);
-  expect(await page.evaluate(() => window.__OPAL_ENGINE__.enemies.every((e) => e.intentRevealed))).toBe(true);
+  expect(await page.evaluate(() => window.__OPAL_ENGINE__.heroes.map((h) => h.shield))).toEqual([1, 2, 2]);
 });
 
 test('arrows move between offerings, and Enter takes one and presses on without casting', async ({ page }) => {

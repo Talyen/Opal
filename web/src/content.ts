@@ -41,7 +41,6 @@ export function makeStartingParty(): Combatant[] {
     resolveState: 'none',
     skillCooldown: 0,
     ultimateCooldown: 2,
-    nextIntent: { type: 'strike', damage: 0 },
     isBoss: false,
     bossPhaseTwo: false,
     abilities: [
@@ -110,7 +109,6 @@ export function makeStartingParty(): Combatant[] {
     resolveState: 'none',
     skillCooldown: 0,
     ultimateCooldown: 3,
-    nextIntent: { type: 'strike', damage: 0 },
     isBoss: false,
     bossPhaseTwo: false,
     abilities: [
@@ -176,7 +174,6 @@ export function makeStartingParty(): Combatant[] {
     resolveState: 'none',
     skillCooldown: 0,
     ultimateCooldown: 3,
-    nextIntent: { type: 'strike', damage: 0 },
     isBoss: false,
     bossPhaseTwo: false,
     abilities: [
@@ -307,7 +304,6 @@ function stalker(id: string, slotIndex: number): Combatant {
     status: emptyStatus(),
     skillCooldown: 1,
     ultimateCooldown: 2,
-    nextIntent: { type: 'strike', damage: 2 },
     targeting: 'weakest',
     abilities: enemyKit(
       id.replace('enemy_', ''),
@@ -335,7 +331,6 @@ function acolyte(id: string, slotIndex: number): Combatant {
     status: emptyStatus(),
     skillCooldown: 0,
     ultimateCooldown: 2,
-    nextIntent: { type: 'dread', damage: 2, sanityDrain: 1 },
     targeting: 'frayed',
     abilities: enemyKit(
       id.replace('enemy_', ''),
@@ -366,7 +361,6 @@ function wraith(id: string, slotIndex: number, name = 'Censer Wraith', title = '
     status: emptyStatus(),
     skillCooldown: 0,
     ultimateCooldown: 2,
-    nextIntent: { type: 'aoeDread', damage: 1, sanityDrain: 1 },
     targeting: 'guarded',
     abilities: enemyKit(
       id.replace('enemy_', ''),
@@ -414,7 +408,6 @@ export function makeBossEncounter(): Combatant[] {
       status: emptyStatus(),
       skillCooldown: 0,
       ultimateCooldown: 2,
-      nextIntent: { type: 'dread', damage: 3, sanityDrain: 1 },
       isBoss: true,
       targeting: 'guarded',
       abilities: enemyKit(
