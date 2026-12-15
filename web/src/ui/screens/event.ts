@@ -1,6 +1,7 @@
 // Between-stop event screen: a backdrop, the party strip with the path, and a few offers
 // to choose from with a spotlight on the hovered one. The Shrine and the spoils after a
-// battle share it; each defines its offers below.
+// battle share it; each defines its offers below. Arrows move between offers and Enter
+// takes the raised one, or continues once it is taken.
 import { sound } from '../../audio';
 import { type CombatEngine, getEffectiveSanityTier, RUN_PATH, TORCH_FAILING, TORCH_GUTTERING } from '../../engine';
 import { iconSvg, type IconName } from '../../icons';
@@ -202,6 +203,33 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       });
     }
   }
+
+  const atEvent = () => (engine.screen === 'shrine' || engine.screen === 'reward') && host.querySelector('.screen.shrine');
+  window.addEventListener('keydown', (e) => {
+    if (!atEvent()) return;
+    if (event.resultText(engine)) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        // Stop here so the battle that starts cannot read the same key as a cast.
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        sound.playCardSelect();
+        event.finish(engine);
+      }
+      return;
+    }
+    const ids = event.offers(engine).map((x) => x.id);
+    const step = e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D' ? 1 : e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' ? -1 : 0;
+    if (step) {
+      e.preventDefault();
+      pick = ids[(ids.indexOf(pick) + step + ids.length) % ids.length];
+      sound.playCardSelect();
+      render();
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      sound.playCardSelect();
+      event.choose(engine, pick);
+    }
+  });
 
   return {
     /** Signature of what is shown, so the screen only re-renders when it changes. */

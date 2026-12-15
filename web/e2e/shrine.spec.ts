@@ -40,3 +40,20 @@ test('taking spoils keeps a relic and presses on to the next battle', async ({ p
   expect(s.node).toBe(3);
   expect(await page.evaluate(() => window.__OPAL_ENGINE__.enemies.every((e) => e.intentRevealed))).toBe(true);
 });
+
+test('arrows move between offerings, and Enter takes one and presses on without casting', async ({ page }) => {
+  await open(page, '?shrine=1');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.shrine .offer.sel')).toHaveAttribute('data-id', 'rations');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('.shrine .offer.sel')).toHaveAttribute('data-id', 'reliquary');
+
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Oath Sealed');
+  await page.keyboard.press('Enter');
+  await waitForPlayerTurn(page);
+  const s = await state(page);
+  expect(s.node).toBe(5);
+  expect(s.busy).toBe(false);
+});
