@@ -79,7 +79,7 @@ async function bootstrap() {
     onLayoutChange: () => { if (engine.screen === 'battle') battleHud.render(); },
     onReturnToTitle: () => renderUI()
   });
-  const renderOverlays = createOverlays(engine, overlay);
+  const renderOverlays = createOverlays(engine, stage, overlay);
   const titleScreen = createTitleScreen(engine, screens);
   const eventScreen = createEventScreen(engine, screens, () => stage.currentBackdrop);
 

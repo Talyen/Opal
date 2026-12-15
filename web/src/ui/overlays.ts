@@ -1,8 +1,9 @@
-// Cinematic overlays: Ultimate cut-in, resolve slip and boss phase banner.
+// Cinematic overlays: Ultimate cut-in, the Resolve verdict over its hero and the boss phase banner.
+import type { BattleStage } from '../BattleStage';
 import type { CombatEngine } from '../engine';
 import { cap, el } from './dom';
 
-export function createOverlays(engine: CombatEngine, layer: HTMLElement) {
+export function createOverlays(engine: CombatEngine, stage: BattleStage, layer: HTMLElement) {
   let ultShown = false;
   let slipFor: unknown = null;
   let phaseFor: unknown = null;
@@ -26,15 +27,29 @@ export function createOverlays(engine: CombatEngine, layer: HTMLElement) {
     const res = engine.activeResolveEvent;
     if (res !== slipFor) {
       slipFor = res;
-      for (const n of layer.querySelectorAll('.slip')) n.remove();
-      if (res) {
-        layer.appendChild(
-          el(
-            'div',
-            `slip panel obj z ${res.isVirtuous ? '' : 'is-bad'}`,
-            `<img src="${res.portraitPath}" alt=""/><div><h3>${res.title}</h3><p>${res.subtitle}</p></div>`
-          )
+      for (const n of layer.querySelectorAll('.resolve-at')) n.remove();
+      // The verdict rises over the hero it struck, following them as the stage re-stages:
+      // the hero on stage is the portrait.
+      const hero = res && engine.heroes.find((h) => h.name === res.heroName);
+      if (res && hero) {
+        const a = el(
+          'div',
+          'anchor resolve-at',
+          `<div class="resolve z ${res.isVirtuous ? '' : 'is-bad'}"><h3>${cap(res.title.toLowerCase())}</h3><p>${res.subtitle}</p></div>`
         );
+        layer.appendChild(a);
+        const follow = () => {
+          if (!a.isConnected) return;
+          const at = stage.unitAnchor(hero.id, 120);
+          if (at) {
+            const ui = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1;
+            const margin = 180 * ui;
+            a.style.left = `${Math.min(window.innerWidth - margin, Math.max(margin, at.x))}px`;
+            a.style.top = `${Math.max(150 * ui, at.artTop - 16 * ui)}px`;
+          }
+          requestAnimationFrame(follow);
+        };
+        follow();
       }
     }
     const ph = engine.activePhaseBanner;

@@ -1199,49 +1199,40 @@ button:focus-visible {
   pointer-events: none;
 }
 
-.slip {
-  left: 50%;
-  top: 108px;
-  width: 440px;
-  margin-left: -220px;
-  padding: 14px 18px;
-  border-radius: var(--r-md);
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  pointer-events: none;
-  animation: modalPop .28s var(--ease);
+.resolve {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 340px;
+  padding: 18px 34px;
+  text-align: center;
+  text-shadow: 0 2px 14px #000, 0 0 4px #000;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, color-mix(in srgb, var(--ink-deep) 72%, transparent) 0%, transparent 100%);
+  animation: resolveRise .5s var(--ease) both;
 }
 
-.slip.is-bad {
-  border-color: color-mix(in srgb, var(--foe) 65%, transparent);
-}
+@keyframes resolveRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
-.slip img {
-  width: 52px;
-  height: 52px;
-  border-radius: var(--r-sm);
-  object-fit: cover;
-  object-position: 50% 15%;
-  border: 1px solid var(--gold-mid);
-  flex: none;
-}
-
-.slip h3 {
+.resolve h3 {
   margin: 0;
-  font-size: var(--fs-lg);
-  font-weight: 600;
+  font-size: 34px;
+  font-weight: 500;
+  font-style: italic;
+  line-height: 1.05;
+  color: var(--gold-bright);
 }
 
-.slip.is-bad h3 {
+.resolve.is-bad h3 {
   color: var(--foe-soft);
 }
 
-.slip p {
-  margin: 3px 0 0;
+.resolve p {
+  margin: 4px 0 0;
   font-size: var(--fs-sm);
   font-style: italic;
-  color: var(--text-2);
+  color: var(--text);
 }
 
 .phase {
