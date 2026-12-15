@@ -205,7 +205,7 @@ test('ability tips use actual Forge damage and the Health floor', async ({ page 
   await expect(page.locator('.card-tip')).toContainText('Deal 3 Physical damage.');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('.wbar.tgt .block-icon')).toHaveAttribute('aria-label', 'Block 2');
+  await expect(page.locator('.wbar.tgt .status-icon[aria-label^="Block "]')).toHaveAttribute('aria-label', 'Block 2');
   const chunk = await page.locator('.wbar.tgt .track .p').evaluate((el: HTMLElement) => parseFloat(el.style.width));
   expect(chunk).toBeCloseTo(100 / 12);
   await expect(page.locator('.wbar.tgt .track .p')).toBeVisible();
@@ -225,15 +225,41 @@ test('inspecting Block shows exact counts and fully absorbed hits never preview 
       e.cycleTarget(1);
       e.cycleTarget(-1);
     }, amount);
-    const shield = page.locator('.wbar.tgt .block-icon');
+    const shield = page.locator('.wbar.tgt .status-icon[aria-label^="Block "]');
     await page.mouse.move(0, 0);
     await expect(shield.locator('svg')).toBeVisible();
     await expect(shield).toHaveText('', { useInnerText: true });
     await shield.hover();
     await expect(shield.getByRole('tooltip')).toBeVisible();
-    await expect(shield.getByRole('tooltip')).toHaveText(`Block ${amount}`);
+    await expect(shield.getByRole('tooltip')).toHaveText(`Block ${amount}Absorbs damage. Halves each turn.`);
     await expect(page.locator('.wbar.tgt .track .p, .wbar.tgt .dmg')).toHaveCount(0);
   }
   await page.keyboard.press('2');
-  await expect(page.locator('.wbar.ally .block-icon')).toHaveCount(0);
+  await expect(page.locator('.wbar.ally .status-icon[aria-label^="Block "]')).toHaveCount(0);
+});
+
+test('status icons reveal the active amount and effect only on inspection', async ({ page }) => {
+  await page.evaluate(() => {
+    const e = window.__OPAL_ENGINE__;
+    const target = e.unitById(e.selectedTargetId!)!;
+    target.status.bleed = 3;
+    target.status.forge = 2;
+    e.cycleTarget(1);
+    e.cycleTarget(-1);
+  });
+  const icons = page.locator('.wbar.tgt .status-icon');
+  await expect(icons).toHaveText(['', ''], { useInnerText: true });
+  const bleed = icons.getByText('Bleed 3', { exact: true });
+  await icons.last().hover();
+  await expect(bleed).toBeVisible();
+  await expect(icons.last().getByRole('tooltip')).toContainText('Lose 3 Health next turn, then clear.');
+  await icons.first().hover();
+  await expect(bleed).toBeHidden();
+  await expect(icons.first().getByRole('tooltip')).toContainText('Forge adds 1 Physical and Stun damage per stack.');
+  await page.mouse.move(0, 0);
+  await icons.first().focus();
+  await expect(icons.first().getByRole('tooltip')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(icons.first().locator('.status-tip')).toBeHidden();
+  expect(await page.evaluate(() => window.__OPAL_ENGINE__.isPlayerTurn)).toBe(true);
 });

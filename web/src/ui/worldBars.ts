@@ -2,6 +2,7 @@
 // Statuses sit ABOVE bars, icons >= 24px. Bars show when previewed, just struck, or injured.
 import { iconSvg } from '../icons';
 import type { Combatant } from '../types';
+import { highlightKeywords } from '../keywords';
 import { statuses } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, ICON_SM, pct } from './dom';
@@ -9,18 +10,19 @@ import { PALETTE } from '../palette';
 
 export type WorldBars = ReturnType<typeof createWorldBars>;
 
-function blockIcon(current: number) {
-  if (!current) return '';
-  const label = `Block ${current}`;
-  return `<button type="button" class="block-icon" aria-label="${label}">
-    ${iconSvg('shield', { size: ICON_SM, color: 'currentColor' })}
-    <span class="block-tip" role="tooltip">${label}</span>
-  </button>`;
+function statusIcons(u: Combatant) {
+  return statuses(u).map((st) => {
+    const label = st.count ? `${st.name} ${st.count}` : st.name;
+    return `<button type="button" class="status-icon" aria-label="${label}" aria-description="${st.desc}" style="color:${st.color}">
+      ${iconSvg(st.icon, { size: ICON_SM, color: 'currentColor' })}
+      <span class="status-tip" role="tooltip"><strong>${label}</strong><span>${highlightKeywords(st.desc)}</span></span>
+    </button>`;
+  }).join('');
 }
 
 export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLElement, modalOpen: () => boolean) {
   layer.addEventListener('click', (e) => {
-    if (e.target instanceof Element) e.target.closest<HTMLButtonElement>('.block-icon')?.focus({ preventScroll: true });
+    if (e.target instanceof Element) e.target.closest<HTMLButtonElement>('.status-icon')?.focus({ preventScroll: true });
   });
 
   const views = new WeakMap<HTMLElement, string>();
@@ -29,12 +31,6 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
   /** A hovered combatant (on stage or on the turn ribbon) shows its bar while hovered. */
   let peeked: string | null = null;
   const uiScale = () => parseFloat(getComputedStyle(root).getPropertyValue('--ui')) || 1;
-
-  const statusIcons = (u: Combatant) =>
-    statuses(u)
-      .filter((st) => st.name !== 'Block')
-      .map((st) => `<span title="${st.name}">${iconSvg(st.icon, { size: ICON_SM, color: st.color })}${st.count ? `<b>${st.count}</b>` : ''}</span>`)
-      .join('');
 
   function render() {
     const player = engine.screen === 'battle' && engine.isPlayerTurn && !modalOpen();
@@ -59,7 +55,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       const isAnimated = flash.has(id);
       const isInjured = u.currentHP / Math.max(1, u.maxHP) < 0.5;
       const showBar = isPreviewed || isAnimated || isInjured || peeked === id;
-      const stHtml = blockIcon(u.shield) + statusIcons(u);
+      const stHtml = statusIcons(u);
       if (!showBar && !stHtml) continue;
 
       keep.add(id);
@@ -118,10 +114,15 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       if (!p) continue;
       // Keep a bar for a combatant at the frame's edge fully on screen.
       const half = 76 * s;
-      a.style.left = `${Math.min(window.innerWidth - half, Math.max(half, p.x))}px`;
+      const x = Math.min(window.innerWidth - half, Math.max(half, p.x));
+      a.style.left = `${x}px`;
+      // Center the tooltip on the row, leaving space for its full width at either edge.
+      const inset = 168 * s;
+      const center = Math.min(window.innerWidth - inset, Math.max(inset, x));
+      a.style.setProperty('--tip-offset', `${(center - x) / s}px`);
       const y = Math.max(62 * s, p.artTop - 20 * s);
       a.style.top = `${y}px`;
-      a.classList.toggle('tip-below', y < 90 * s);
+      a.classList.toggle('tip-below', y < 218 * s);
     }
   }
 

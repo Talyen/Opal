@@ -6,7 +6,7 @@ import { KEYWORDS } from '../keywords';
 import type { Ability, AbilityKind, Combatant } from '../types';
 import { PALETTE } from '../palette';
 
-/** `count` is a stack size or remaining turns, shown as a small number beside the icon. */
+/** `count` is a stack size or remaining turns, revealed on inspection. */
 export type Status = { icon: IconName; color: string; name: string; desc: string; count?: number };
 
 const STACKS: Array<{ key: 'armor' | 'forge' | 'thorns' | 'bleed' | 'burn' | 'poison'; icon: IconName }> = [
