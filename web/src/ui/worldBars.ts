@@ -117,7 +117,8 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
     const ev = engine.latestAnimationEvent;
     if (!ev || ev.id === lastEventId) return;
     lastEventId = ev.id;
-    const struck = [...new Set([ev.actorId, ...ev.targetIds, ...ev.floatingTexts.map((f) => f.targetId)])];
+    // Only those the action touches: an attacker's untouched bar stays hidden.
+    const struck = [...new Set([...ev.targetIds, ...ev.floatingTexts.map((f) => f.targetId)])];
     setTimeout(() => {
       if (engine.screen !== 'battle') return;
       const until = performance.now() + 1300;
