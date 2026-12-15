@@ -1459,6 +1459,12 @@ button:focus-visible {
   box-shadow: 0 0 10px color-mix(in srgb, var(--flame) 55%, transparent);
 }
 
+.path-marks i.fell {
+  border-color: var(--foe-bright);
+  background: var(--foe-lo);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--foe) 55%, transparent);
+}
+
 .shrine-emblems {
   display: flex;
   align-items: center;
@@ -1522,9 +1528,22 @@ button:focus-visible {
   text-shadow: 0 6px 36px #000;
 }
 
-.result-center .stats {
-  margin: 12px 0 30px;
-  font-size: 18px;
-  font-style: italic;
-  color: var(--text-2);
+.result-path {
+  margin: 34px 0 36px;
+}
+
+.result-path .path-marks {
+  gap: 16px;
+  padding-left: 0;
+  border-left: 0;
+}
+
+.result-path .path-marks i {
+  width: 14px;
+  height: 14px;
+}
+
+.result-path .path-marks i.boss {
+  width: 20px;
+  height: 20px;
 }

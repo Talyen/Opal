@@ -92,12 +92,17 @@ const SPOILS: EventDefinition = {
 
 const definitionFor = (engine: CombatEngine) => (engine.screen === 'reward' ? SPOILS : SHRINE);
 
-/** One mark per stop: passed stops filled, the current one ringed, the boss larger. */
-function pathMarks(engine: CombatEngine): string {
-  return `<div class="path-marks" role="img" aria-label="Stop ${engine.currentNodeIndex} of ${RUN_PATH.length}">${RUN_PATH.map(
+/**
+ * One mark per stop: passed stops filled, the current one ringed, the boss larger.
+ * At the end of a run the current stop is where the party fell, or every stop is passed.
+ */
+export function pathMarks(engine: CombatEngine, end?: 'fell' | 'won'): string {
+  const at = end === 'won' ? RUN_PATH.length + 1 : engine.currentNodeIndex;
+  const label = end === 'won' ? `All ${RUN_PATH.length} stops` : `Stop ${engine.currentNodeIndex} of ${RUN_PATH.length}`;
+  return `<div class="path-marks" role="img" aria-label="${label}">${RUN_PATH.map(
     (stop, i) => {
       const n = i + 1;
-      const state = n < engine.currentNodeIndex ? 'done' : n === engine.currentNodeIndex ? 'here' : '';
+      const state = n < at ? 'done' : n === at ? (end === 'fell' ? 'fell' : 'here') : '';
       return `<i class="${state} ${stop.kind}"></i>`;
     }
   ).join('')}</div>`;
