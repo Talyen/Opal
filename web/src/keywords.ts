@@ -101,7 +101,7 @@ const ROWS: Record<KeywordId, Row> = {
   gold: row('Gold is exchanged for goods and services.', '#fde047', ['#fde047', '#ca8a04'], 'rgba(253, 224, 71, 0.15)'),
   thorns: row('Thorns are consumed when hit, dealing Nature damage to the attacker.', '#059669', ['#059669', '#064e3b']),
   sanity: row(
-    'Sanity measures a hero’s nerve. Low Sanity frays and can break into Affliction; a Resolve check may instead turn it Virtuous.',
+    'Sanity measures a hero’s nerve. Low Sanity frays and can break into Affliction; a Resolve check may make the hero Stalwart instead.',
     '#c8a2f7',
     ['#c8a2f7', '#7c3aed']
   ),

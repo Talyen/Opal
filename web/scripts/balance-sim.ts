@@ -11,10 +11,24 @@ const { values } = parseArgs({
   }
 });
 
+const POLICIES: readonly PolicyName[] = ['greedy', 'basic'];
+const CHOICES: readonly EventChoice[] = ['brazier', 'rations', 'reliquary'];
+
+function fail(message: string): never {
+  console.error(message);
+  process.exit(1);
+}
+
 const runs = Number(values.runs);
 const firstSeed = Number(values.seed);
+if (!Number.isInteger(runs) || runs < 1) fail(`--runs must be a whole number of at least 1, not "${values.runs}".`);
+if (!Number.isInteger(firstSeed) || firstSeed < 0) fail(`--seed must be a whole number, not "${values.seed}".`);
+if (!POLICIES.includes(values.policy as PolicyName)) fail(`--policy must be ${POLICIES.join(' or ')}, not "${values.policy}".`);
+if (values.choice !== undefined && !CHOICES.includes(values.choice as EventChoice)) {
+  fail(`--choice must be ${CHOICES.join(', ')}, not "${values.choice}".`);
+}
 const policy = values.policy as PolicyName;
-const choices: EventChoice[] = values.choice ? [values.choice as EventChoice] : ['brazier', 'rations', 'reliquary'];
+const choices: EventChoice[] = values.choice ? [values.choice as EventChoice] : [...CHOICES];
 
 const rows = [];
 for (const eventChoice of choices) {

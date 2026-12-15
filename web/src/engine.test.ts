@@ -265,6 +265,52 @@ describe('run flow', () => {
     for (const u of engine.allUnits) expect(u.currentHP).toBe(u.maxHP);
   });
 
+  it('cancels the battle when returning to the title mid enemy turn', async () => {
+    const engine = setup();
+    const stalker = unit(engine, 'enemy_stalker');
+    forceBasic(engine, stalker, 50);
+    for (const e of engine.enemies) if (e !== stalker) e.currentHP = 0;
+    engine.turnQueue = [stalker.id];
+
+    const p = engine.confirmSelectedAbility();
+    await vi.advanceTimersByTimeAsync(800);
+    expect(engine.activeActionActorId).toBe(stalker.id);
+    // Thorns would kill the Stalker after its blow and move the stale run on to the spoils.
+    unit(engine, 'hero_bodyguard').status.thorns = 99;
+
+    engine.returnToTitle();
+    await vi.runAllTimersAsync();
+    await p;
+
+    expect(engine.screen).toBe('title');
+    expect(engine.isPlayerTurn).toBe(false);
+    expect(engine.currentNodeIndex).toBe(1);
+    for (const h of engine.heroes) expect(h.currentHP).toBe(h.maxHP);
+  });
+
+  it('counts the first round of every battle in the run total', async () => {
+    const engine = setup();
+    expect(engine.stats.totalRounds).toBe(1);
+    for (const e of engine.enemies) e.currentHP = 0;
+    engine.enemies[0].currentHP = 1;
+    await castAndFinish(engine);
+    engine.continueFromReward();
+    expect(engine.stats.totalRounds).toBe(2);
+  });
+
+  it('gives no hero the turn outside battle, so nothing can be cast from the spoils', async () => {
+    const engine = setup();
+    for (const e of engine.enemies) e.currentHP = 0;
+    engine.enemies[0].currentHP = 1;
+    await castAndFinish(engine);
+    expect(engine.screen).toBe('reward');
+    expect(engine.isPlayerTurn).toBe(false);
+
+    await castAndFinish(engine);
+    expect(engine.screen).toBe('reward');
+    expect(engine.currentNodeIndex).toBe(2);
+  });
+
   it('cancels a pending Resolve banner when the run restarts', async () => {
     const engine = setup();
     const acolyte = unit(engine, 'enemy_acolyte');
@@ -300,6 +346,21 @@ describe('targeting', () => {
     expect(engine.selectedTargetId).toBe(stalker.id);
     engine.cycleTarget(-1);
     expect(engine.selectedTargetId).toBe(acolyte.id);
+  });
+
+  it('cycles from the target on show when the selection is stale', () => {
+    const engine = setup();
+    const [duelist, crimson, bodyguard] = engine.heroes;
+    // The Duelist's Riposte targets herself; give her an ally ability instead.
+    duelist.abilities.find((a) => a.kind === 'skill')!.targetScope = 'singleAlly';
+    crimson.currentHP = 2;
+    engine.selectAbility('skill', false);
+    // A selection left over from an enemy ability falls back to the most wounded ally.
+    engine.selectedTargetId = 'enemy_stalker';
+    expect([...engine.highlightedTargetIds]).toEqual([crimson.id]);
+
+    engine.cycleTarget(1);
+    expect(engine.selectedTargetId).toBe(bodyguard.id);
   });
 
   it('keeps a chosen foe across ability switches and centres area abilities on the middle foe', async () => {
@@ -833,6 +894,23 @@ describe('shrine', () => {
     expect(engine.screen).toBe('battle');
     expect(engine.heroes.map((h) => h.ultimateCooldown)).toEqual([1, 2, 2]);
     for (const h of engine.heroes) expect(h.status.forge).toBe(1);
+  });
+
+  it('never raises a hero\'s Sanity at the reliquary', () => {
+    const engine = atShrine();
+    const [duelist] = engine.heroes;
+    duelist.sanity = 0;
+    duelist.resolveState = 'afflicted';
+    duelist.affliction = 'wrathful';
+    engine.chooseShrine('reliquary');
+    expect(duelist.sanity).toBe(0);
+  });
+
+  it('takes an offering only at the Shrine', () => {
+    const engine = setup();
+    engine.chooseShrine('brazier');
+    expect(engine.shrineChoiceMade).toBe(false);
+    expect(engine.takenOffer).toBeNull();
   });
 
   it('accepts only one offering per visit', () => {

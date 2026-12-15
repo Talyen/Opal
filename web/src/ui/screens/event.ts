@@ -264,6 +264,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
 
   window.addEventListener('keydown', (e) => {
     if (engine.screen !== 'shrine' && engine.screen !== 'reward') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key.toLowerCase() === 't') {
       const flame = host.querySelector<HTMLButtonElement>('.shrine-flame')!;
       if (!e.repeat) {

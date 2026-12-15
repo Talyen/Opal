@@ -19,8 +19,6 @@ const RELIC_ICONS: Record<string, IconName> = {
 export interface ModalHooks {
   /** A modal opened or closed: the battle HUD hides or restores itself. */
   onLayoutChange: () => void;
-  /** "Return to Title" was chosen. */
-  onReturnToTitle: () => void;
 }
 
 export type Modals = ReturnType<typeof createModals>;
@@ -176,10 +174,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     };
     mSound.addEventListener('click', disarm);
     ending('#m-restart', () => engine.startNewRun());
-    ending('#m-title', () => {
-      engine.screen = 'title';
-      hooks.onReturnToTitle();
-    });
+    ending('#m-title', () => engine.returnToTitle());
     hooks.onLayoutChange();
   }
 

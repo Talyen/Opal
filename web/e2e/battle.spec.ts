@@ -22,6 +22,16 @@ test('keys 1-3 select, arrows cycle targets, and Enter casts', async ({ page }) 
   expect(right.target).not.toBe(before.target);
   await page.keyboard.press('ArrowLeft');
   expect((await state(page)).target).toBe(before.target);
+  // Shift+Tab steps back where Tab steps forward.
+  await page.keyboard.press('Shift+Tab');
+  const back = await state(page);
+  expect(back.target).not.toBe(before.target);
+  expect(back.target).not.toBe(right.target);
+  await page.keyboard.press('Tab');
+  expect((await state(page)).target).toBe(before.target);
+  // Browser shortcuts with a modifier never select or cast.
+  await page.keyboard.press('Control+2');
+  expect((await state(page)).kind).toBe('basic');
 
   // Record the transient state during the cast, even if the next browser round trip is late.
   const hiddenDuringCast = await page.evaluateHandle(() => {

@@ -94,7 +94,8 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     seed,
     outcome,
     node: engine.currentNodeIndex,
-    firstBattleRounds: onBoss ? firstBattleRounds : engine.roundNumber,
+    // Recorded at the first spoils; a run that fell in the first battle is still on it.
+    firstBattleRounds: firstBattleRounds || engine.roundNumber,
     bossRounds: onBoss ? engine.roundNumber : 0,
     heroesAlive: heroes.filter((h) => h.currentHP > 0).length,
     partyHpRatio: heroes.reduce((s, h) => s + h.currentHP, 0) / heroes.reduce((s, h) => s + h.maxHP, 0),
@@ -120,7 +121,7 @@ export function summarize(eventChoice: EventChoice, results: RunResult[]): SimSu
   return {
     eventChoice,
     runs: results.length,
-    winRate: wins.length / results.length,
+    winRate: results.length ? wins.length / results.length : 0,
     stalled: results.filter((r) => r.outcome === 'stalled').length,
     avgFirstBattleRounds: avg((r) => r.firstBattleRounds),
     avgBossRounds: avg((r) => r.bossRounds, reachedBoss),

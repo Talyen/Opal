@@ -79,8 +79,7 @@ async function bootstrap() {
   let modals: Modals | null = null;
   const battleHud = createBattleHud(ctx, { hud, world: worldL }, () => modals!);
   modals = createModals(ctx, modalL, {
-    onLayoutChange: () => { if (engine.screen === 'battle') battleHud.render(); },
-    onReturnToTitle: () => renderUI()
+    onLayoutChange: () => { if (engine.screen === 'battle') battleHud.render(); }
   });
   const renderOverlays = createOverlays(engine, stage, overlay);
   const titleScreen = createTitleScreen(engine, screens);

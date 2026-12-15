@@ -63,7 +63,8 @@ export function sanityAfterOffer(h: Combatant, offer: Offering) {
   }
   if (offer === 'salts') return Math.min(SANITY_MAX, h.sanity + 4);
   if (offer === 'brazier') return Math.min(SANITY_MAX, h.sanity + 3);
-  if (offer === 'reliquary') return Math.max(1, h.sanity - 2);
+  // Down to 1, but never up: an Afflicted hero already at 0 stays there.
+  if (offer === 'reliquary') return Math.min(h.sanity, Math.max(1, h.sanity - 2));
   return h.sanity;
 }
 
@@ -276,6 +277,7 @@ export class CombatEngine {
 
   get isPlayerTurn(): boolean {
     return (
+      this.screen === 'battle' &&
       this.activeHero !== null &&
       !this.isBusy &&
       this.activeResolveEvent === null &&
@@ -439,14 +441,30 @@ export class CombatEngine {
     this.rewardResultText = null;
     this.latestAnimationEvent = null;
     this.stats = {
-      totalRounds: 1,
+      // startNode counts each battle's first round.
+      totalRounds: 0,
       battlesWon: 0,
       totalDamageDealt: 0,
-        resolveChecks: 0,
+      resolveChecks: 0,
       virtues: 0,
       afflictions: 0
     };
     this.startNode(1);
+  }
+
+  /** Leaves the run for the title. Cancels any turn still resolving, so it cannot move the run on. */
+  returnToTitle() {
+    this.runGeneration += 1;
+    this.isBusy = false;
+    this.activeUnitId = null;
+    this.activeActionActorId = null;
+    this.activeActionTargetIds = [];
+    this.activeUltimateBanner = null;
+    this.activeResolveEvent = null;
+    this.activePhaseBanner = null;
+    this.inspectedUnitId = null;
+    this.screen = 'title';
+    this.emit();
   }
 
   startNode(node: number) {
@@ -464,6 +482,7 @@ export class CombatEngine {
     if (stop.kind === 'battle' || stop.kind === 'boss') {
       this.enemies = (stop.kind === 'boss' ? makeBossEncounter() : makeEncounter(stop.encounter)).slice(0, MAX_ENEMIES);
       this.roundNumber = 1;
+      this.stats.totalRounds += 1;
       this.resetBattleCooldowns();
       if (stop.kind === 'boss') {
         for (const h of this.heroes) {
@@ -474,12 +493,14 @@ export class CombatEngine {
       this.rebuildTurnQueue();
       void this.advanceToNextTurn(this.runGeneration);
     } else if (stop.kind === 'shrine') {
+      this.activeUnitId = null;
       this.takenOffer = null;
       this.shrineChoiceMade = false;
       this.shrineResultText = null;
       this.screen = 'shrine';
       this.emit();
     } else {
+      this.activeUnitId = null;
       this.rewardOffers = this.drawRewardOffers();
       this.takenOffer = null;
       this.rewardResultText = null;
@@ -545,7 +566,7 @@ export class CombatEngine {
   }
 
   chooseShrine(choice: 'brazier' | 'rations' | 'reliquary') {
-    if (this.shrineChoiceMade) return;
+    if (this.screen !== 'shrine' || this.shrineChoiceMade) return;
     this.takenOffer = choice;
     if (choice === 'brazier') {
       this.torchlight = restoredLight(this.torchlight);
@@ -627,7 +648,9 @@ export class CombatEngine {
           ? this.heroes.filter((h) => h.currentHP > 0)
           : [];
     if (pool.length <= 1) return;
-    const idx = Math.max(0, pool.findIndex((u) => u.id === this.selectedTargetId));
+    // Step from the target on show, which can differ from a stale selection.
+    const shown = [...this.highlightedTargetIds][0] ?? this.selectedTargetId;
+    const idx = Math.max(0, pool.findIndex((u) => u.id === shown));
     const next = pool[(idx + delta + pool.length) % pool.length];
     this.selectedTargetId = next.id;
     this.inspectedUnitId = null;

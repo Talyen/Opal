@@ -1,4 +1,4 @@
-// Keyboard controls: 1-3 select (again to confirm), arrows / A D / Tab cycle targets,
+// Keyboard controls: 1-3 select (again to confirm), arrows / A D / Tab and Shift+Tab cycle targets,
 // Enter or Space confirm, Esc closes a modal or opens the Battle Menu, M toggles sound.
 import { sound } from '../audio';
 import type { CombatEngine } from '../engine';
@@ -10,6 +10,8 @@ const KEY_KINDS: Record<string, AbilityKind> = { '1': 'basic', '2': 'skill', '3'
 
 export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modals) {
   window.addEventListener('keydown', (e) => {
+    // Leave browser and system shortcuts (Cmd+1, Ctrl+P, Alt+Tab…) alone.
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.repeat && ['Enter', ' ', 'Escape', '1', '2', '3'].includes(e.key)) {
       e.preventDefault();
       return;
@@ -59,12 +61,12 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
     const kind = KEY_KINDS[e.key];
     if (kind) {
       hud.pressKey(kind);
-    } else if (e.key === 'd' || e.key === 'D' || e.key === 'Tab' || e.key === 'ArrowRight') {
+    } else if (e.key === 'd' || e.key === 'D' || (e.key === 'Tab' && !e.shiftKey) || e.key === 'ArrowRight') {
       e.preventDefault();
       // Choosing whom moves the eye to the stage: the ability's tooltip steps aside.
       hud.hideTip();
       engine.cycleTarget(1);
-    } else if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') {
+    } else if (e.key === 'a' || e.key === 'A' || (e.key === 'Tab' && e.shiftKey) || e.key === 'ArrowLeft') {
       e.preventDefault();
       hud.hideTip();
       engine.cycleTarget(-1);
