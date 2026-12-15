@@ -111,7 +111,7 @@ test('tapping a hero opens their profile; enemy intent stays hidden', async ({ p
   expect((await state(page)).player).toBe(true);
 });
 
-test('Escape opens the Battle Menu, and Restart Run starts over', async ({ page }) => {
+test('Escape opens the Battle Menu, and Restart Run asks once, then starts over', async ({ page }) => {
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_crimson');
 
@@ -122,6 +122,10 @@ test('Escape opens the Battle Menu, and Restart Run starts over', async ({ page 
   await page.keyboard.press('Enter');
   expect((await state(page)).busy).toBe(false);
 
+  // The first tap asks; the second ends the run.
+  await page.locator('#m-restart').click();
+  await expect(page.locator('#m-restart')).toHaveText('Abandon this run?');
+  expect((await state(page)).round).toBeGreaterThan(0);
   await page.locator('#m-restart').click();
   await waitForPlayerTurn(page, 'hero_duelist');
   const s = await state(page);

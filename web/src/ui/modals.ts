@@ -135,14 +135,30 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
       sound.toggleMute();
       mSound.textContent = soundLabel();
     });
-    menuWrap.querySelector('#m-restart')!.addEventListener('click', () => {
-      sound.playCardSelect();
-      closeMenu();
-      engine.startNewRun();
-    });
-    menuWrap.querySelector('#m-title')!.addEventListener('click', () => {
-      sound.playCardSelect();
-      closeMenu();
+    // Ending the run asks once, in place: the first tap turns the row into the question.
+    const armed = new Map<HTMLButtonElement, string>();
+    const disarm = () => {
+      for (const [b, label] of armed) { b.textContent = label; b.classList.remove('armed'); }
+      armed.clear();
+    };
+    const ending = (id: string, act: () => void) => {
+      const b = menuWrap!.querySelector<HTMLButtonElement>(id)!;
+      b.addEventListener('click', () => {
+        sound.playCardSelect();
+        if (!armed.has(b)) {
+          disarm();
+          armed.set(b, b.textContent ?? '');
+          b.textContent = 'Abandon this run?';
+          b.classList.add('armed');
+          return;
+        }
+        closeMenu();
+        act();
+      });
+    };
+    mSound.addEventListener('click', disarm);
+    ending('#m-restart', () => engine.startNewRun());
+    ending('#m-title', () => {
       engine.screen = 'title';
       hooks.onReturnToTitle();
     });
