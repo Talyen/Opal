@@ -10,8 +10,6 @@ import { PALETTE } from '../palette';
 export interface ModalHooks {
   /** A modal opened or closed: the battle HUD hides or restores itself. */
   onLayoutChange: () => void;
-  /** Sound was toggled from the menu: keep the HUD's sound button in step. */
-  onSoundToggled: () => void;
   /** "Return to Title" was chosen. */
   onReturnToTitle: () => void;
 }
@@ -135,7 +133,6 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     mSound.addEventListener('click', () => {
       sound.unlock();
       sound.toggleMute();
-      hooks.onSoundToggled();
       mSound.textContent = sound.muted ? 'Sound Off' : 'Sound On';
     });
     menuWrap.querySelector('#m-restart')!.addEventListener('click', () => {

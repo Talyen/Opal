@@ -1,12 +1,10 @@
 // Title screen: pure art + title + Begin.
 import { sound } from '../../audio';
 import type { CombatEngine } from '../../engine';
-import { iconSvg } from '../../icons';
-import { ICON_MD } from '../dom';
 
 const TITLE_KEYS = ['assets/bg/ult_crimson.webp', 'assets/bg/ult_duelist.webp', 'assets/bg/ult_bodyguard.webp'];
 
-export function createTitleScreen(engine: CombatEngine, host: HTMLElement, onSoundToggled: () => void) {
+export function createTitleScreen(engine: CombatEngine, host: HTMLElement) {
   let keyIdx = 0;
   let keyTimer = 0;
 
@@ -14,7 +12,6 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, onSou
     host.innerHTML = `<div class="screen title">
       <div class="key"></div>
       <div class="veil"></div>
-      <div class="util obj z"><button type="button" class="ubtn" id="t-sound" aria-label="Toggle sound">${iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: ICON_MD })}</button></div>
       <div class="title-lockup z">
         <h1>Opal</h1>
         <div class="actions"><button type="button" class="btn" id="t-go">Begin</button></div>
@@ -34,13 +31,6 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, onSou
       sound.unlock();
       sound.playCardSelect();
       engine.startNewRun();
-    });
-    const tSound = host.querySelector<HTMLButtonElement>('#t-sound')!;
-    tSound.addEventListener('click', () => {
-      sound.unlock();
-      sound.toggleMute();
-      onSoundToggled();
-      tSound.innerHTML = iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: ICON_MD });
     });
   }
 

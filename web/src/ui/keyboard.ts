@@ -13,7 +13,6 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
     if (e.key === 'm' || e.key === 'M') {
       sound.unlock();
       sound.toggleMute();
-      hud.syncMute();
       return;
     }
     if (e.key === 'Escape') {

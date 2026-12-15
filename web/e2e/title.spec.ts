@@ -8,7 +8,7 @@ test('title screen begins a run in the first encounter', async ({ page }) => {
   await page.locator('#t-go').click();
   await waitForPlayerTurn(page, 'hero_duelist');
 
-  // Persistent HUD: turn rail (acting unit + next five), three medallions, menu and sound.
+  // Persistent HUD: turn rail (acting unit + next five), three medallions and the menu.
   await expect(page.locator('.rail .coin')).toHaveCount(6);
   await expect(page.locator('.rail .coin.now')).toHaveAttribute('aria-label', 'Duelist');
   await expect(page.locator('.card-row .card')).toHaveCount(3);

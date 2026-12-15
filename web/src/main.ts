@@ -77,11 +77,10 @@ async function bootstrap() {
   const battleHud = createBattleHud(ctx, { hud, world: worldL }, () => modals!);
   modals = createModals(ctx, modalL, {
     onLayoutChange: () => { if (engine.screen === 'battle') battleHud.render(); },
-    onSoundToggled: () => battleHud.syncMute(),
     onReturnToTitle: () => renderUI()
   });
   const renderOverlays = createOverlays(engine, overlay);
-  const titleScreen = createTitleScreen(engine, screens, () => battleHud.syncMute());
+  const titleScreen = createTitleScreen(engine, screens);
   const eventScreen = createEventScreen(engine, screens);
 
   // ---------- Frame sync ----------

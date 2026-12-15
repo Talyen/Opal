@@ -1,4 +1,4 @@
-// Battle HUD: turn ribbon with the Torchlight bar, top-right Battle Menu and Sound buttons,
+// Battle HUD: turn ribbon with the Torchlight flame, the top-right Battle Menu button,
 // the action bar, on-stage bars, and the stage's tap / hold / right-click hooks.
 import { sound } from '../audio';
 import { TORCH_FAILING, TORCH_GUTTERING, TORCH_MAX } from '../engine';
@@ -28,28 +28,16 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   );
   const torchTip = torchWrap.querySelector<HTMLElement>('.torch-tip')!;
 
-  // ---------- Top-right: Menu & Sound icon buttons (56x56px, 28px icons) ----------
+  // ---------- Top-right: Battle Menu (56x56px, 28px icon). Sound lives in the menu and on M. ----------
   const util = el('div', 'util obj z');
   const menuBtn = el('button', 'ubtn', iconSvg('gear', { size: ICON_MD }));
   menuBtn.setAttribute('aria-label', 'Battle Menu');
-  const muteBtn = el('button', 'ubtn', iconSvg('volume2', { size: ICON_MD }));
-  muteBtn.setAttribute('aria-label', 'Toggle sound');
-  util.append(menuBtn, muteBtn);
+  util.append(menuBtn);
 
   const actionBar = createActionBar(ctx);
   const worldBars = createWorldBars(ctx, layers.world, () => modals().anyOpen);
   layers.hud.append(rail, torchWrap, util, actionBar.el);
 
-  function syncMute() {
-    muteBtn.innerHTML = iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: ICON_MD });
-    muteBtn.setAttribute('aria-label', sound.muted ? 'Unmute sound' : 'Mute sound');
-  }
-  syncMute();
-  muteBtn.addEventListener('click', () => {
-    sound.unlock();
-    sound.toggleMute();
-    syncMute();
-  });
   menuBtn.addEventListener('click', () => {
     sound.unlock();
     sound.playCardSelect();
@@ -159,7 +147,6 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
 
   return {
     render,
-    syncMute,
     pressKey: actionBar.pressKey,
     hideTip: actionBar.hideTip,
     /** Called when the battle screen is entered again. */
