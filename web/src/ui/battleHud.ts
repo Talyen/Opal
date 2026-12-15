@@ -6,10 +6,9 @@ import { iconSvg } from '../icons';
 import { createActionBar } from './actionBar';
 import { torchCopy } from './combatantInfo';
 import type { UiContext } from './context';
-import { el, holdable, ICON_MD, ICON_SM } from './dom';
+import { el, holdable, ICON_MD } from './dom';
 import type { Modals } from './modals';
 import { createWorldBars } from './worldBars';
-import { KEYWORDS } from '../keywords';
 
 export type BattleHud = ReturnType<typeof createBattleHud>;
 
@@ -24,11 +23,9 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   const torchWrap = el(
     'div',
     'torch-wrap obj z',
-    `<span class="flame-ic">${iconSvg('flame', { size: ICON_SM, color: KEYWORDS.torchlight.color })}</span>
-     <div class="torch-track"><div class="torch-fill"></div></div>
+    `<span class="flame-ic">${iconSvg('flame', { size: ICON_MD, color: 'currentColor' })}</span>
      <div class="torch-tip" role="tooltip"></div>`
   );
-  const torchFill = torchWrap.querySelector<HTMLElement>('.torch-fill')!;
   const torchTip = torchWrap.querySelector<HTMLElement>('.torch-tip')!;
 
   // ---------- Top-right: Menu & Sound icon buttons (56x56px, 28px icons) ----------
@@ -141,10 +138,11 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     const t = engine.torchlight;
     const tc = torchCopy(t);
     const relics = engine.relics;
-    torchFill.style.width = `${(t / TORCH_MAX) * 100}%`;
+    // The flame itself is the gauge: it shrinks, dims and gutters as the light fades.
+    torchWrap.style.setProperty('--t', (t / TORCH_MAX).toFixed(2));
     torchWrap.classList.toggle('low', t >= TORCH_FAILING && t < TORCH_GUTTERING);
     torchWrap.classList.toggle('fail', t < TORCH_FAILING);
-    torchTip.innerHTML = `<h4>Torchlight: ${tc.name}</h4><p>${tc.desc}</p>${
+    torchTip.innerHTML = `<h4>Torchlight ${t}: ${tc.name}</h4><p>${tc.desc}</p>${
       relics.map((r) => `<div class="relic-note">${r.name}</div>`).join('')
     }`;
   }

@@ -355,60 +355,62 @@ button:focus-visible {
   background: linear-gradient(180deg, transparent, var(--gold-mid) 50%, transparent);
 }
 
-/* ---------- Subtle Horizontal Torchlight Bar (directly below Turn Ribbon) ---------- */
+/* ---------- Torchlight: the lantern flame itself (directly below Turn Ribbon) ---------- */
+/* --t runs 0..1. The flame shrinks, dims and reddens as the light fades, and gutters when low. */
 .torch-wrap {
+  --t: 1;
   left: 50%;
-  top: calc(var(--lb) + 84px);
+  top: calc(var(--lb) + 80px);
   translate: -50% 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 10px;
-  border-radius: var(--r-pill);
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 48px;
+  color: var(--kw-torchlight);
   transition: top .32s var(--ease);
   cursor: default;
 }
 
+.torch-wrap.low { color: var(--torch-low-hi); }
+.torch-wrap.fail { color: var(--torch-fail-hi); }
+
 .torch-wrap .flame-ic {
   display: grid;
   place-items: center;
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--flame) 55%, transparent));
+  transform-origin: 50% 90%;
+  scale: calc(0.6 + var(--t) * 0.75);
+  opacity: calc(0.5 + var(--t) * 0.5);
+  filter: drop-shadow(0 0 calc(1px + var(--t) * 5px) var(--flame)) drop-shadow(0 0 calc(2px + var(--t) * 16px) color-mix(in srgb, var(--flame) 60%, transparent));
+  animation: flame-flicker 2.6s ease-in-out infinite;
+  transition: scale .6s var(--ease), opacity .6s var(--ease), filter .6s var(--ease);
 }
 
-.torch-track {
-  position: relative;
-  width: 176px;
-  height: 7px;
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--ink-well) 85%, transparent);
-  border: 1px solid var(--gold-dim);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.78);
-  overflow: hidden;
+.torch-wrap.low .flame-ic { animation-duration: 1.4s; }
+.torch-wrap.fail .flame-ic { animation: flame-gutter 1.1s steps(1, end) infinite; }
+
+@keyframes flame-flicker {
+  0%, 100% { transform: scale(1, 1); }
+  30% { transform: scale(0.97, 1.05); }
+  55% { transform: scale(1.02, 0.97); }
+  80% { transform: scale(0.99, 1.03); }
 }
 
-.torch-fill {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  border-radius: var(--r-pill);
-  background: linear-gradient(90deg, var(--torch-steady-lo) 0%, var(--torch-steady) 60%, var(--torch-steady-hi) 100%);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--flame) 65%, transparent);
-  transition: width .45s var(--ease), background .45s var(--ease);
+@keyframes flame-gutter {
+  0%, 100% { transform: scale(1, 1); }
+  20% { transform: scale(0.94, 0.86); }
+  45% { transform: scale(1.03, 1.06); }
+  60% { transform: scale(0.9, 0.8); }
+  75% { transform: scale(1, 1.02); }
 }
 
-.torch-wrap.low .torch-fill {
-  background: linear-gradient(90deg, var(--torch-low-lo) 0%, var(--torch-low) 70%, var(--torch-low-hi) 100%);
-}
-
-.torch-wrap.fail .torch-fill {
-  background: linear-gradient(90deg, var(--torch-fail-lo) 0%, var(--torch-fail) 75%, var(--torch-fail-hi) 100%);
+@media (prefers-reduced-motion: reduce) {
+  .torch-wrap .flame-ic { animation: none !important; }
 }
 
 .torch-tip {
   position: absolute;
   left: 50%;
-  top: calc(100% + 12px);
+  top: calc(100% + 4px);
   width: 340px;
   transform: translateX(-50%);
   padding: 16px 20px;
