@@ -1,6 +1,6 @@
 # Why players pick a hero and why they keep them
 
-Opal design study · December 2026 · Exploratory, with light story spoilers
+Opalescent design study · December 2026 · Exploratory, with light story spoilers
 
 The [art guide](../ArtStylePromptGuide.md) names Hades. Darkest Dungeon and Honkai: Star Rail are comparisons for party attachment and turn-based combat respectively. Fire Emblem and Genshin Impact offer unusually useful evidence about how artists translate characterization into costume.
 
@@ -10,7 +10,7 @@ Polls identify favorites within a particular audience. Interviews document inten
 
 **Furina · Genshin Impact** — GameWith separates favorite characters from combat MVPs. Furina topped the favorite category in 2023, 2024 and 2025. Her designers used courtly tailoring and frills for her public grandeur and shorts for playfulness and mobility. Players describe revising their judgment of her theatrics after learning what the performance cost her. The same outfit gains meaning without adding a single detail. [Poll](https://gamewith.jp/genshin/article/show/313763) · [HoYoverse design film](https://www.youtube.com/watch?v=cP_PnRxK-nc) · [Player reactions](https://www.reddit.com/r/Genshin_Impact/comments/1jlagob)
 
-**Dimitri · Fire Emblem** — He won the men's division of the fourth Choose Your Legends vote. Director Toshiyuki Kusakihara wanted the intervening five years legible in the returning cast. Dimitri’s changed face, heavy mantle and disheveled hair make the player wonder what happened to the prince. Opal can show a before and after in a single outfit by preserving one beautiful thing from a former life. [Official vote](https://vote4.campaigns.fire-emblem-heroes.com/en-GB/results) · [Director interview](https://nintendoeverything.com/fire-emblem-three-houses-interview-part-2-byleth-dimitri-eyepatch/3/)
+**Dimitri · Fire Emblem** — He won the men's division of the fourth Choose Your Legends vote. Director Toshiyuki Kusakihara wanted the intervening five years legible in the returning cast. Dimitri’s changed face, heavy mantle and disheveled hair make the player wonder what happened to the prince. Opalescent can show a before and after in a single outfit by preserving one beautiful thing from a former life. [Official vote](https://vote4.campaigns.fire-emblem-heroes.com/en-GB/results) · [Director interview](https://nintendoeverything.com/fire-emblem-three-houses-interview-part-2-byleth-dimitri-eyepatch/3/)
 
 **Lyn · Fire Emblem** — The original women's winner. Fans remember the long green ponytail and the rhythm of her attack animations alongside the experience of meeting her as their first lead. A plain cloth shape that moves beautifully can do more than expensive decoration. [Official vote](https://events.fire-emblem-heroes.com/vote/result?locale=en-US) · [Player discussion](https://www.reddit.com/r/fireemblem/comments/1ntav1t/lyn_is_such_a_popular_character/)
 
@@ -20,7 +20,7 @@ Polls identify favorites within a particular audience. Interviews document inten
 
 **Reynauld and Dismas · Darkest Dungeon** — Players describe identifying the starting pair as leads and going to considerable trouble to bring those exact two heroes to the end. A dangerous shared history can make a familiar crusader and highwayman irreplaceable. [Return discussion](https://www.reddit.com/r/darkestdungeon/comments/14n19vx) · [Player accounts](https://www.reddit.com/r/darkestdungeon/comments/1ku09sa)
 
-## Proposed Opal experiments
+## Proposed Opalescent experiments
 
 Keep the existing full style and battle-idle paragraphs. Change the opening brief. Give the artist a human reason for a bold visual choice and leave the rest open.
 

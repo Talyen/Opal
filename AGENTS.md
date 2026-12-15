@@ -1,6 +1,6 @@
-# Working on Opal
+# Working on Opalescent
 
-Opal is a turn-based dark-fantasy game. The playable project lives in `web/`. Use Node 24 and Git LFS. Run npm commands from `web/`.
+Opalescent is a turn-based dark-fantasy game. The playable project lives in `web/`. Use Node 24 and Git LFS. Run npm commands from `web/`.
 
 ## Interface design
 

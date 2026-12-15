@@ -1,4 +1,4 @@
-# Opal hero studies · December 12, 2026
+# Opalescent hero studies · December 12, 2026
 
 Seven candidates for the playable cast. Each name opens the original Flow study. The combat ideas below are exploratory. For variants, use the [character template](../ArtStylePromptGuide.md#character-design) with an empty attachment field.
 

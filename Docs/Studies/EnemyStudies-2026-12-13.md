@@ -1,4 +1,4 @@
-# Opal enemy studies · 13 December 2026
+# Opalescent enemy studies · 13 December 2026
 
 ![Three approaches to the opening encounter, with eight finished studies and one outstanding brief](EnemyStudies-2026-12-13.jpg)
 

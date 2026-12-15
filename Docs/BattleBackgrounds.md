@@ -1,4 +1,4 @@
-# Battle backgrounds for Opal
+# Battle backgrounds for Opalescent
 
 Judge a location with the party in it. Cover the skyline and look at the soles first. Could the rear hero walk forward to the acting hero’s mark on the same surface? Could the largest enemy stand on the right without straddling a ledge? Then uncover the skyline and check the size of a door, fence or paving stone against the nearest figure at **that depth**.
 
@@ -30,14 +30,14 @@ Use fractions of the **visible 16:9 battle frame**, measured from the top left. 
 
 The horizon is an estimate. For the same upright hero at two depths, projected height scales with distance below the horizon. Using the usual rear feet at 530 and near feet at 716 gives `530 − (716 − 530) × 0.90 / (1.64 − 0.90) ≈ 304` of 720. The alternate rear row gives about 273. Use the range as a drawing aid. A waist-high fence at the rear heroes’ feet would be roughly half their height, smaller farther back. Keep its rails below faces. Let paving joints spread toward the viewer without forming a runway.
 
-Start clear ground halfway down. Use a few small material marks to show distance. Keep both sides light enough for the dimmed rear figures. Opal already draws contact shadows, lighting and a dark wash. Avoid isolated pools of black, bright reflections or roots beneath boots.
+Start clear ground halfway down. Use a few small material marks to show distance. Keep both sides light enough for the dimmed rear figures. Opalescent already draws contact shadows, lighting and a dark wash. Avoid isolated pools of black, bright reflections or roots beneath boots.
 
 ## Generate a pair
 
-In [Opal on Google Flow](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1), use Image, [the latest Nano Banana](ArtStylePromptGuide.md#generation-model-and-limits), 16:9, ×2, empty attachments. For the first tests we used the following opening line with one brief substituted, then the shared paragraphs. Retain the complete environmental style from the [art guide](ArtStylePromptGuide.md#environmental-design).
+In [Opalescent on Google Flow](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1), use Image, [the latest Nano Banana](ArtStylePromptGuide.md#generation-model-and-limits), 16:9, ×2, empty attachments. For the first tests we used the following opening line with one brief substituted, then the shared paragraphs. Retain the complete environmental style from the [art guide](ArtStylePromptGuide.md#environmental-design).
 
 ```text
-Original Opal dark-fantasy environment concept. [Brief]
+Original Opalescent dark-fantasy environment concept. [Brief]
 
 A wide 16:9 empty battle background seen from standing eye height looking ACROSS the space, slight downward framing, normal lens, verticals upright. Perspective horizon 40% down. Imagine a standing adult would fill three fifths of the image height close to camera and one third a few paces back. Leave them out. One continuous level surface spans the entire width from halfway down to the bottom edge, open on both left and right, no steps, obstacles, drops or path leading away. Quiet midtones behind both groups, soft light from upper left, subtle ground texture to receive contact shadows. No people, creatures or painted character shadows.
 

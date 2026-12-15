@@ -1,6 +1,6 @@
 # Palette
 
-`web/src/palette.ts` is the single source for Opal's interface colors. `web/src/styles.css` mirrors every entry in `:root` as a kebab-case custom property (`goldBase` → `--gold-base`), and `content.test.ts` fails if the two drift or if a CSS rule uses a raw color. TypeScript uses `PALETTE.goldLight` for DOM strings and `pixi('floatHeal')` for Pixi color numbers.
+`web/src/palette.ts` is the single source for Opalescent's interface colors. `web/src/styles.css` mirrors every entry in `:root` as a kebab-case custom property (`goldBase` → `--gold-base`), and `content.test.ts` fails if the two drift or if a CSS rule uses a raw color. TypeScript uses `PALETTE.goldLight` for DOM strings and `pixi('floatHeal')` for Pixi color numbers.
 
 The structure follows Alchemy's: one named gold family with fixed jobs, and content-owned colors that stay out of the interface palette. Panels, wells and tooltips use Alchemy-style warm charcoal, so the surface, bronze buttons and gold trim read as one material and the HUD holds up on both warm and cool battle backgrounds. The page and letterbox stay a cool near-black so the edges of the screen still sit in the night.
 
@@ -30,4 +30,4 @@ These colors are not part of the interface palette. Don't reuse them as decorati
 
 ## Known follow-ups
 
-- Leech uses `#d1888e` throughout Opal, set in the keyword registry. The other darker keyword colors (Poison, Archery, Companion) are dim on Opal's ink. If they prove hard to read, give keywords a separate lighter text shade rather than changing their identity color.
+- Leech uses `#d1888e` throughout Opalescent, set in the keyword registry. The other darker keyword colors (Poison, Archery, Companion) are dim on Opalescent's ink. If they prove hard to read, give keywords a separate lighter text shade rather than changing their identity color.

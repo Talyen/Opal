@@ -1,8 +1,8 @@
 /**
  * Combat keywords. The first 20 match Alchemy's keyword set (all but Mana,
- * which conflicts with Opal's cooldown-only design): same ids, labels,
+ * which conflicts with Opalescent's cooldown-only design): same ids, labels,
  * colors (except Leech) and effects (descriptions are reworded only where Alchemy talks about
- * cards, hands or decks). Sanity and Torchlight are Opal's own.
+ * cards, hands or decks). Sanity and Torchlight are Opalescent's own.
  *
  * Effects are documented in Docs/Keywords.md. Pure rule stubs live in
  * keywordRules.ts; most are not wired into the engine yet.

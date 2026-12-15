@@ -145,7 +145,7 @@ export function addCrowdControl<S extends CrowdControlState>(
 /** Leech restores half the Health damage dealt, rounded to the nearest Health. */
 export const leechHeal = (damageDealt: number): number => Math.round(damageDealt / 2);
 
-// ---------- Not yet designed for Opal ----------
+// ---------- Not yet designed for Opalescent ----------
 
 /** Gold: spend if affordable, otherwise null. */
 export const spendGold = (gold: number, price: number): number | null => (gold >= price ? gold - price : null);

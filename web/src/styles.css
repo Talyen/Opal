@@ -1,5 +1,5 @@
 /* =====================================================================
-   OPAL — DESIGN & STYLE SYSTEM
+   OPALESCENT — DESIGN & STYLE SYSTEM
    - Minimum font size: 18px (--fs-xs) everywhere across the UI.
    - Rounded corners everywhere: --r-sm (10px), --r-md (14px), --r-lg (18px),
      --r-pill (9999px). Zero sharp corners.
@@ -1352,17 +1352,17 @@ button:focus-visible {
 
 .title-lockup {
   position: absolute;
-  left: 82px;
+  left: min(82px, calc(6vw / var(--ui)));
   bottom: 138px;
   text-align: center;
 }
 
 .title-lockup h1 {
   margin: 0;
-  font-size: 122px;
+  font-size: min(80px, calc(10vw / var(--ui)));
   text-transform: uppercase;
-  letter-spacing: .13em;
-  padding-left: .13em;
+  letter-spacing: .07em;
+  padding-left: .07em;
   background: linear-gradient(180deg, var(--text-bright) 25%, var(--gold-light) 70%, var(--gold-deep));
   background-clip: text;
   -webkit-text-fill-color: transparent;

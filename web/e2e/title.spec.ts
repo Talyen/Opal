@@ -3,6 +3,8 @@ import { expect, open, state, test, waitForPlayerTurn } from './fixtures';
 test('title screen begins a run in the first encounter', async ({ page }) => {
   await open(page);
   expect((await state(page)).screen).toBe('title');
+  await expect(page).toHaveTitle('Opalescent');
+  await expect(page.getByRole('heading', { name: 'Opalescent', exact: true })).toBeInViewport({ ratio: 1 });
   await expect(page.locator('#t-go')).toBeVisible();
 
   await page.locator('#t-go').click();
@@ -34,7 +36,7 @@ for (const [query, label] of [
   test(`loads the ${label} without errors or missing assets`, async ({ page }) => {
     await page.goto(`./${query}`);
     await page.waitForFunction(() => {
-      const e = window.__OPAL_ENGINE__;
+      const e = window.__OPALESCENT_ENGINE__;
       return e && (e.screen === 'shrine' || e.screen === 'reward' || e.isPlayerTurn);
     });
     // Give the stage time to request every sprite, portrait and backdrop.

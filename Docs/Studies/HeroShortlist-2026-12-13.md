@@ -1,4 +1,4 @@
-# Opal heroine studies · December 13
+# Opalescent heroine studies · December 13
 
 ## Twenty pitches
 

@@ -1,4 +1,4 @@
-# Staging Opal artwork
+# Staging Opalescent artwork
 
 For new illustrations, start with the [art guide and generation limits](ArtStylePromptGuide.md#generation-model-and-limits). For animated sprites, follow the [battle idle workflow](BattleIdleAnimation.md).
 

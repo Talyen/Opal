@@ -1,5 +1,5 @@
 /**
- * Opal's interface palette. styles.css mirrors every entry as a `--kebab-case`
+ * Opalescent's interface palette. styles.css mirrors every entry as a `--kebab-case`
  * custom property in :root, and content.test.ts checks that they match.
  *
  * Rules (Docs/Palette.md):

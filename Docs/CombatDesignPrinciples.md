@@ -1,10 +1,10 @@
-# Opal Combat UX & Design Principles
+# Opalescent Combat UX & Design Principles
 
-This document records deliberate gameplay and UX design decisions for Opal's combat prototype so future iterations preserve them.
+This document records deliberate gameplay and UX design decisions for Opalescent's combat prototype so future iterations preserve them.
 
 ## 0. Core UX Philosophy — Show, Don't Tell
 
-Follow Opal’s [interface design principles](InterfaceDesign.md) for every screen. In combat, give each player question one home. Show the state through the scene, preview the player’s action on the affected combatants and disclose precise rules on inspection. Keep text, badges, keybinds and dark scrims off character and ability artwork.
+Follow Opalescent’s [interface design principles](InterfaceDesign.md) for every screen. In combat, give each player question one home. Show the state through the scene, preview the player’s action on the affected combatants and disclose precise rules on inspection. Keep text, badges, keybinds and dark scrims off character and ability artwork.
 
 ## 1. Never reveal enemy intent
 
@@ -78,7 +78,7 @@ Give each player question one home on screen. Limit persistent controls to the t
   - **Generous, flicker-free character hover:** Hit-testing fills interior transparent gaps and pads outward around each combatant's silhouette; character hover highlights hold for a minimum of `240 ms` with smooth lighting interpolation so sweeping the pointer never flickers.
   - **HP costs** (such as Tithe) never drop the caster below 1 HP, so a skill cannot kill its own caster.
 - **Predicted outcomes are visual bar chunks, not numbers or prose:** Targets show expected damage, healing and self-cost directly as pulsing segments on their health bars (plus a skull icon *only* when an attack is lethal). Avoid floating HP numbers or damage preview numbers on the battlefield.
-- **Keywords:** Opal uses Alchemy's keywords except Mana, plus Sanity and Torchlight, with Alchemy's colors and effects. See [Keywords](Keywords.md) for each effect and which are live. Marked, Guard, Crit and Execute were removed as mechanics; there are no critical hits. Show each active status as a single icon above the Health bar. Hover, focus or tap to reveal its name, current amount when applicable and the same effect description used in Profile. Keep counts and text off the battlefield at rest.
+- **Keywords:** Opalescent uses Alchemy's keywords except Mana, plus Sanity and Torchlight, with Alchemy's colors and effects. See [Keywords](Keywords.md) for each effect and which are live. Marked, Guard, Crit and Execute were removed as mechanics; there are no critical hits. Show each active status as a single icon above the Health bar. Hover, focus or tap to reveal its name, current amount when applicable and the same effect description used in Profile. Keep counts and text off the battlefield at rest.
 - **No glowing outlines around combatants:** Selection, hover, and foreground prominence are communicated through **2.5D directional lighting, spotlight lift, and atmospheric depth**, never cartoon/neon rim borders.
 - **No incoming status effect previews on combatants:** Status lists reflect *active* effects only—do not preview incoming statuses (such as debuffs on enemies or buff indicators on foreground heroes) before an ability is cast.
 - **No target indicator on foreground party combatants:** The active hero in the foreground is already framed by staging, spotlighting, and the turn ribbon and does not need a target/arrow indicator.

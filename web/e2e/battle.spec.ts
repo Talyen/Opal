@@ -136,14 +136,14 @@ test('Escape opens the Battle Menu, and Restart Run asks once, then starts over'
 
 test('clearing the first encounter leads to spoils', async ({ page }) => {
   await page.evaluate(() => {
-    for (const e of window.__OPAL_ENGINE__.enemies) e.currentHP = 1;
+    for (const e of window.__OPALESCENT_ENGINE__.enemies) e.currentHP = 1;
   });
   // Duelist, Crimson's Tithe (all foes) finishes the rest.
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_crimson');
   await page.keyboard.press('2');
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => window.__OPAL_ENGINE__.screen === 'reward');
+  await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.screen === 'reward');
   await expect(page.locator('.screen.shrine .offer')).toHaveCount(3);
 });
 
@@ -196,7 +196,7 @@ test('keyboard inspection keeps the action intact and ready abilities omit the h
 
 test('ability tips use actual Forge damage and the Health floor', async ({ page }) => {
   await page.evaluate(() => {
-    const engine = window.__OPAL_ENGINE__;
+    const engine = window.__OPALESCENT_ENGINE__;
     engine.heroes[0].status.forge = 1;
     engine.heroes[1].currentHP = 2;
     engine.enemies[0].shield = 2;
@@ -218,7 +218,7 @@ test('ability tips use actual Forge damage and the Health floor', async ({ page 
 test('inspecting Block shows exact counts and fully absorbed hits never preview Health loss', async ({ page }) => {
   for (const amount of [2, 5, 20]) {
     await page.evaluate((n) => {
-      const e = window.__OPAL_ENGINE__;
+      const e = window.__OPALESCENT_ENGINE__;
       const target = e.unitById(e.selectedTargetId!)!;
       target.shield = n;
       target.currentHP = 1;
@@ -240,7 +240,7 @@ test('inspecting Block shows exact counts and fully absorbed hits never preview 
 
 test('status icons reveal the active amount and effect only on inspection', async ({ page }) => {
   await page.evaluate(() => {
-    const e = window.__OPAL_ENGINE__;
+    const e = window.__OPALESCENT_ENGINE__;
     const target = e.unitById(e.selectedTargetId!)!;
     target.status.bleed = 3;
     target.status.forge = 2;
@@ -261,5 +261,5 @@ test('status icons reveal the active amount and effect only on inspection', asyn
   await expect(icons.first().getByRole('tooltip')).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(icons.first().locator('.status-tip')).toBeHidden();
-  expect(await page.evaluate(() => window.__OPAL_ENGINE__.isPlayerTurn)).toBe(true);
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.isPlayerTurn)).toBe(true);
 });

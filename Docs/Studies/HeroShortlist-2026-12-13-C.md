@@ -1,4 +1,4 @@
-# Opal · Signature weapons
+# Opalescent · Signature weapons
 
 The test for this round is whether you could match each weapon to its owner if the two were shown separately. Each row records a first pitch and one revision.
 

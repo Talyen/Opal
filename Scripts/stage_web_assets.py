@@ -38,7 +38,7 @@ CARDS = {
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Stage Opal web assets from RawAssets (or --input-dir).")
+    parser = argparse.ArgumentParser(description="Stage Opalescent web assets from RawAssets (or --input-dir).")
     parser.add_argument("--input-dir", type=Path, default=None, help="Optional directory containing newly downloaded card art.")
     parser.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW, help="Directory for archived raw assets.")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_WEB_ASSETS, help="Target web/public/assets directory.")

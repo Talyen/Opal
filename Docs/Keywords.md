@@ -1,17 +1,17 @@
 # Keywords
 
-Opal uses Alchemy’s keyword set except Mana and adds **Sanity** and **Torchlight**. The shared keywords keep their ids, labels and effects. Leech uses a lighter rose in Opal. All other shared colors match Alchemy. Mana is left out because Opal has no ability costs: abilities use cooldowns only. Opal's older keywords are gone. Composure is now Sanity, Ward is now Block and Lifesteal is now Leech. Strike, Foe, Ally, Marked, Guard, Crit and Execute were removed, along with the Marked, Guard, critical-hit and Execute mechanics.
+Opalescent uses Alchemy’s keyword set except Mana and adds **Sanity** and **Torchlight**. The shared keywords keep their ids, labels and effects. Leech uses a lighter rose in Opalescent. All other shared colors match Alchemy. Mana is left out because Opalescent has no ability costs: abilities use cooldowns only. Opalescent's older keywords are gone. Composure is now Sanity, Ward is now Block and Lifesteal is now Leech. Strike, Foe, Ally, Marked, Guard, Crit and Execute were removed, along with the Marked, Guard, critical-hit and Execute mechanics.
 
 - **Registry:** `web/src/keywords.ts` holds every definition (label, description, text color, shine pair, optional pill background), the recognized words and inflections, `extractKeywordIds` and `highlightKeywords`. Tooltips, the Profile modal and the Battle Menu all highlight through `formatLines` in `web/src/ui/dom.ts`, so a keyword's color is defined in one place. Highlighted keywords carry no hover definition: they already sit inside a hover tooltip, and nested tooltips are not used.
 - **Rules:** `web/src/keywordRules.ts` holds pure, engine-independent functions for each effect, covered by `web/src/keywords.test.ts`. `engine.ts` calls them for every live keyword below. The rest stay stubs until an ability needs them.
-- **Wording:** Alchemy's descriptions mention cards, hands and decks. Opal's wording replaces those with abilities and turns but keeps the effect. Damage over time ticks at the start of the afflicted combatant's turn, because Opal interleaves turns by speed rather than alternating sides.
+- **Wording:** Alchemy's descriptions mention cards, hands and decks. Opalescent's wording replaces those with abilities and turns but keeps the effect. Damage over time ticks at the start of the afflicted combatant's turn, because Opalescent interleaves turns by speed rather than alternating sides.
 - **Ability text:** Damage names its type: `Deal 2 Physical damage.`, `Deal 2 Bleed damage to all enemies.` A status damage type deals that damage and applies the matching status, so there is no separate "Apply N Bleed" line. Keep numbers small; see [Small numbers](CombatDesignPrinciples.md#small-numbers).
 
-## Status in Opal
+## Status in Opalescent
 
 **Live** means the engine already has the mechanic. **Partly live** means it exists with different numbers. **Stub** means only the rule in `keywordRules.ts` exists.
 
-| Keyword | Color | Effect | Opal status |
+| Keyword | Color | Effect | Opalescent status |
 | --- | --- | --- | --- |
 | Physical | `#cbd5e1` | Physical damage type. | Live: Lunge, Siphon and most enemy attacks. |
 | Holy | `#fde68a` | Holy damage type. | Stub: `DamageType`. |

@@ -1,12 +1,12 @@
-# Opal Art Style Prompt Guide
+# Opalescent Art Style Prompt Guide
 
-**Scope: Illustration & asset generation only (not UI/UX).** Opal’s **Studio Trigger × Hades** style fusion was established for **character designs** (the seven favorited character prompts in Flow) and extended to matching environment and object concept prompts. It does **not** define Opal’s UI/UX visual language—do not extrapolate comic-ink panels, skewed boxes, hard offset shadows, or Persona/pop-comic tropes into the game’s interface.
+**Scope: Illustration & asset generation only (not UI/UX).** Opalescent’s **Studio Trigger × Hades** style fusion was established for **character designs** (the seven favorited character prompts in Flow) and extended to matching environment and object concept prompts. It does **not** define Opalescent’s UI/UX visual language—do not extrapolate comic-ink panels, skewed boxes, hard offset shadows, or Persona/pop-comic tropes into the game’s interface.
 
-**Illustration art direction — Studio Trigger × Hades.** Opal’s dark-fantasy illustration style uses Studio Trigger’s sharp silhouette geometry and hard cel-shadow wedges with Hades’ dense black comic ink and concentrated jewel-tone color.
+**Illustration art direction — Studio Trigger × Hades.** Opalescent’s dark-fantasy illustration style uses Studio Trigger’s sharp silhouette geometry and hard cel-shadow wedges with Hades’ dense black comic ink and concentrated jewel-tone color.
 
 ## Generation model and limits
 
-Use **only the latest version of Nano Banana** for all Opal asset generation, including exploratory studies, variants and production art. As of 13 December 2026, that is Nano Banana 3. Check the selected model in Flow before submitting a batch. Older study logs describe past runs.
+Use **only the latest version of Nano Banana** for all Opalescent asset generation, including exploratory studies, variants and production art. As of 13 December 2026, that is Nano Banana 3. Check the selected model in Flow before submitting a batch. Older study logs describe past runs.
 
 If the latest version hits its usage limit, pause generation immediately. Tell the user and note the date, model, last completed item and pending briefs in the batch log. Leave the remaining slots open until the latest version is available again. Do not switch models or keep retrying.
 
@@ -31,11 +31,11 @@ Use text-only prompts for concept generation and variants. Leave the image attac
 
 Start with a charismatic fantasy archetype and a person the player would want to get to know. Favor heroes and antiheroes. The current cast is mostly fair-skinned adults in their twenties and thirties. Give the artist a sense of what it would feel like to travel with this person. A witch who charges kings a fortune and children a good joke suggests a particular voice, expression, and bearing.
 
-Invent fashion from the places, customs, and professions of Opal. Keep real-world place names and cultural shorthand out of character briefs. Describe the shapes, fabrics, movement, and attitude that appeal to you. An odds-maker’s lacquer-red pleats might fan out like a hand of cards. A duel stand-in might still be wearing formal evening clothes at dawn. Keep the fashion freedom of anime RPGs and avoid defaulting to period costume.
+Invent fashion from the places, customs, and professions of Opalescent. Keep real-world place names and cultural shorthand out of character briefs. Describe the shapes, fabrics, movement, and attitude that appeal to you. An odds-maker’s lacquer-red pleats might fan out like a hand of cards. A duel stand-in might still be wearing formal evening clothes at dawn. Keep the fashion freedom of anime RPGs and avoid defaulting to period costume.
 
 For a lean athletic heroine like Freya, describe a fit hourglass figure with a fuller bust, defined waist, and slender, lightly toned legs. Show athleticism through balance and carriage. Check limb proportions at full length. When armor is part of the design, make it read as something the hero can take off. A single continuous metal arm can suggest a prosthetic or a supernatural trait, especially with otherwise unarmored clothing.
 
-Opal leaves room for magic, romantic exaggeration, and extravagant fantasy fashion. Avoid a superhero or science-fiction feel and the impression of overwhelming power. Let personality guide the whole design, from the shape of the hair and eyes to the cut of the clothes. Give support characters the bearing of companions who can hold their own on a dangerous road.
+Opalescent leaves room for magic, romantic exaggeration, and extravagant fantasy fashion. Avoid a superhero or science-fiction feel and the impression of overwhelming power. Let personality guide the whole design, from the shape of the hair and eyes to the cut of the clothes. Give support characters the bearing of companions who can hold their own on a dangerous road.
 
 For playable heroes, start with a battle idle. Imagine the hero watching an opponent through an entire turn. Keep both eyes open and the gaze on that opponent off-frame to screen right. Plant both feet and choose a balanced pose the hero could hold comfortably. Let personality come through in how they carry their weight, hold their gear, and react to the threat. At small size, the head angle should make the direction of attention clear even when the pupils are hard to see.
 
@@ -59,7 +59,7 @@ For a full exploratory batch, start with 20 pairings, revise each once, then cho
 
 ### Designing the outfit
 
-Keep the personal brief short. Give the wardrobe its own design pass. Opal supplies the world and mood, anime RPG fashion informs the costume construction, and Studio Trigger × Hades governs how it is drawn. A broad shadow can unify several layers of beautifully cut clothing. Let a secondary hue appear in separated areas while the strongest jewel color still has a clear home.
+Keep the personal brief short. Give the wardrobe its own design pass. Opalescent supplies the world and mood, anime RPG fashion informs the costume construction, and Studio Trigger × Hades governs how it is drawn. A broad shadow can unify several layers of beautifully cut clothing. Let a secondary hue appear in separated areas while the strongest jewel color still has a clear home.
 
 Use these examples to train the eye during review. Keep their names and images out of generation prompts.
 
@@ -77,7 +77,7 @@ For example, give a carriage driver hollow vermilion sleeves that flare from the
 Keep the design and style paragraphs together when iterating. Vary the opening brief and adapt the appeal to the individual.
 
 ```text
-Original Opal dark-fantasy character concept. [Describe the person, face, hair and response to danger in a sustainable pose.] [Describe the signature weapon, tool or artifact, its distinctive outline and its connection to this hero. Place it clearly in hand and keep the face visible.]
+Original Opalescent dark-fantasy character concept. [Describe the person, face, hair and response to danger in a sustainable pose.] [Describe the signature weapon, tool or artifact, its distinctive outline and its connection to this hero. Place it clearly in hand and keep the face visible.]
 
 [Describe the outfit from a distance, then explain how its layers fit together. Carry a shape, material or color into another part of the figure.]
 
@@ -131,7 +131,7 @@ Use the [enemy workflow and prompt](EnemyDesign.md) for opponents. Default to th
 Use for locations, scene concepts, and full-bleed backgrounds. Specify the camera and intended use, especially when the environment sits behind gameplay. Identify the main landmark and where characters or interface elements need visual breathing room.
 
 ```text
-Original Opal dark-fantasy environment concept of [location, mood, and purpose]. [Required camera or framing.] Build around [focal landmark or defining visual cue] with clear foreground, midground, and background. Keep [playable area or other reserved space] easy to read where required.
+Original Opalescent dark-fantasy environment concept of [location, mood, and purpose]. [Required camera or framing.] Build around [focal landmark or defining visual cue] with clear foreground, midground, and background. Keep [playable area or other reserved space] easy to read where required.
 
 STYLE FUSION: Studio Trigger × Hades. Build the composition from bold angular silhouettes and broad, hard-edged cel-lit planes. Carve deep black comic-ink shadows into overhangs, recesses, and selected foreground forms. Use stronger value contrast at the focal landmark and simplify distant silhouettes. Concentrate a sweep of jewel-tone color in planes touched by the focal light. Keep weathering and surface detail inside the larger shape structure.
 
@@ -143,7 +143,7 @@ Render an edge-to-edge scene with an opaque background. Preserve the requested c
 Use for equipment, relics, pickups, and standalone set pieces. Describe how the object works or is held. Give the generator a view that makes its function recognizable at the intended size.
 
 ```text
-Original Opal dark-fantasy object concept of [object, function, and aesthetic]. [Defining feature or material cue.] [Required view or scale cue, if any.] Frame the whole object with generous margin.
+Original Opalescent dark-fantasy object concept of [object, function, and aesthetic]. [Defining feature or material cue.] [Required view or scale cue, if any.] Frame the whole object with generous margin.
 
 STYLE FUSION: Studio Trigger × Hades. Use crisp angular silhouettes and hard cel-shadow wedges to describe how the object is built. Add dense black comic ink in selected joints, recesses, and underside planes. Use a concentrated jewel-tone sweep to reveal the focal detail. Keep secondary surface marks sparse so the outline and function read at small sizes.
 
@@ -155,11 +155,11 @@ Isolate the complete object on a genuinely transparent background. Output an RGB
 The Night-Market Relic Appraiser prompt selected from the style exploration. Use it as a visual benchmark for the fusion.
 
 ```text
-Original full-body Opal dark-fantasy character concept, one adult woman centered from head to boots with generous margin. An alluring, sharp-witted woman in her early 30s, a humble night-market relic appraiser with loose wavy auburn hair pinned with a plain brass hairpin. Asymmetrical deep-teal wool capelet over a dark tailored vest, slit travel skirt and tall worn leather boots. A thigh-satchel holds wax-sealed scrolls and brass calipers. She holds a small tarnished brass censer-key with a tight wisp of smoke. Grounded equipment and worn fabrics.
+Original full-body Opalescent dark-fantasy character concept, one adult woman centered from head to boots with generous margin. An alluring, sharp-witted woman in her early 30s, a humble night-market relic appraiser with loose wavy auburn hair pinned with a plain brass hairpin. Asymmetrical deep-teal wool capelet over a dark tailored vest, slit travel skirt and tall worn leather boots. A thigh-satchel holds wax-sealed scrolls and brass calipers. She holds a small tarnished brass censer-key with a tight wisp of smoke. Grounded equipment and worn fabrics.
 
 STYLE FUSION: Studio Trigger × Hades. Make the pose snappy and the capelet sharply angular, with hard anime cel wedges in its broad folds. Layer the deepest wedges with black comic ink and a concentrated sweep of teal-to-emerald jewel color. Use both visual languages throughout one coherent drawing.
 
 Isolate the character on a genuinely transparent background. Output an RGBA cutout with zero alpha in all empty space and clean alpha around the silhouette. Do not draw a checkerboard or a backdrop. Clean continuous silhouette and intact fine edges around hair, hands, props and clothing. No environment, floor, cast shadow, borders, text, logo or UI.
 ```
 
-[Opal style exploration in Google Flow](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1)
+[Opalescent style exploration in Google Flow](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1)

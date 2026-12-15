@@ -9,11 +9,11 @@ test('choosing an offering at the Shrine and ascending starts the next battle', 
   const reliquary = page.locator('.shrine .offer[data-id="reliquary"]');
   await reliquary.click();
   await expect(reliquary).toHaveClass(/\bsel\b/);
-  expect(await page.evaluate(() => window.__OPAL_ENGINE__.shrineChoiceMade)).toBe(false);
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.shrineChoiceMade)).toBe(false);
 
   await page.locator('#s-confirm').click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Oath Sealed');
-  expect(await page.evaluate(() => window.__OPAL_ENGINE__.relics.map((r) => r.id))).toEqual(['crown_gilded_thorns']);
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.relics.map((r) => r.id))).toEqual(['crown_gilded_thorns']);
 
   await page.locator('#s-go').click();
   await waitForPlayerTurn(page);
@@ -35,7 +35,7 @@ test('taking spoils keeps a relic and presses on to the next battle', async ({ p
   await waitForPlayerTurn(page);
   const s = await state(page);
   expect(s.node).toBe(3);
-  expect(await page.evaluate(() => window.__OPAL_ENGINE__.heroes.map((h) => h.shield))).toEqual([1, 2, 2]);
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes.map((h) => h.shield))).toEqual([1, 2, 2]);
 });
 
 test('arrows move between offerings, and Enter takes one and presses on without casting', async ({ page }) => {
@@ -58,7 +58,7 @@ test('arrows move between offerings, and Enter takes one and presses on without 
 test('Rations preview matches revival and the chosen card persists', async ({ page }) => {
   await open(page, '?battle=1');
   await page.evaluate(() => {
-    const engine = window.__OPAL_ENGINE__;
+    const engine = window.__OPALESCENT_ENGINE__;
     engine.heroes[1].currentHP = 0;
     engine.startNode(4);
   });
@@ -129,7 +129,7 @@ test('party inspection shows only current values and preserves the selection', a
   await page.mouse.move(10, 10);
   await expect(page.locator('.shrine-cap h2')).toBeVisible();
   await page.keyboard.press('Enter');
-  expect(await page.evaluate(() => window.__OPAL_ENGINE__.heroes[1].sanity)).toBe(2);
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes[1].sanity)).toBe(2);
 });
 
 test('Field Dressing discloses a full party and reports only actual gains', async ({ page }) => {
@@ -141,10 +141,10 @@ test('Field Dressing discloses a full party and reports only actual gains', asyn
   await expect(page.locator('.offer.sel .offer-face')).toHaveCSS('filter', /grayscale/);
   await expect(page.locator('#s-confirm')).toBeDisabled();
   await page.keyboard.press('Enter');
-  expect(await page.evaluate(() => window.__OPAL_ENGINE__.takenOffer)).toBeNull();
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.takenOffer)).toBeNull();
   await open(page, '?battle=1&seed=1');
   await page.evaluate(() => {
-    const engine = window.__OPAL_ENGINE__;
+    const engine = window.__OPALESCENT_ENGINE__;
     engine.heroes[0].currentHP = 0;
     engine.heroes[1].currentHP = 9;
     engine.startNode(2);
@@ -159,7 +159,7 @@ test('Field Dressing discloses a full party and reports only actual gains', asyn
 test('a fully recovered party can pass an entirely ineffective offer', async ({ page }) => {
   await open(page, '?battle=1&seed=1');
   await page.evaluate(() => {
-    const e = window.__OPAL_ENGINE__;
+    const e = window.__OPALESCENT_ENGINE__;
     e.torchlight = 10;
     for (const h of e.heroes) h.sanity = 10;
     e.startNode(2);
@@ -169,5 +169,5 @@ test('a fully recovered party can pass an entirely ineffective offer', async ({ 
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page);
   expect((await state(page)).node).toBe(3);
-  expect(await page.evaluate(() => window.__OPAL_ENGINE__.takenOffer)).toBeNull();
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.takenOffer)).toBeNull();
 });

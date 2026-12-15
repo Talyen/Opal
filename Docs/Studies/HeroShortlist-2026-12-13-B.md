@@ -1,4 +1,4 @@
-# Opal heroine studies · Second selection
+# Opalescent heroine studies · Second selection
 
 ## Twenty first pitches
 

@@ -1,4 +1,4 @@
-# Designing Opal enemies in Google Flow
+# Designing Opalescent enemies in Google Flow
 
 ## Default batch · three thematic packs of three
 
@@ -6,7 +6,7 @@ Design most enemies as members of an encounter. A normal review batch is **three
 
 1. Give each pack a one-sentence premise and a shared palette. Pick a material, shape or custom to repeat. Let the leader own the largest silhouette and strongest expression of that idea.
 2. Make both minions smaller and thinner than the elite. Give each a different job, posture and outline. Favor lean bodies and open space around the limbs. Keep bulky layers and large props for the elite. Change the purpose of the motif each time. A moth wears the silk, a caterpillar steals it and a spider weaves it. Check that the two minions remain distinguishable without color.
-3. Generate each member separately in [Opal on Flow](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1). Use Image, 4:3 landscape, [the latest Nano Banana](ArtStylePromptGuide.md#generation-model-and-limits), 1k, Medium, x1. Leave attachments empty. Use the [pack prompt recipe](Studies/EnemyPacks-2026-12-13.md#prompt-recipe) with the full hero style paragraph. Carry family traits forward in prose. Keep individual corrections local.
+3. Generate each member separately in [Opalescent on Flow](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1). Use Image, 4:3 landscape, [the latest Nano Banana](ArtStylePromptGuide.md#generation-model-and-limits), 1k, Medium, x1. Leave attachments empty. Use the [pack prompt recipe](Studies/EnemyPacks-2026-12-13.md#prompt-recipe) with the full hero style paragraph. Carry family traits forward in prose. Keep individual corrections local.
 4. Assemble one row per pack on a common ground line, leader first and visibly larger. Check the silhouettes at thumbnail size. Cover the leader and see whether the minions still belong together. Try swapping a minion into another row. If it fits equally well, strengthen the shared idea.
 5. Record the briefs, links, exceptions and one review question per pack. Keep feedback on the whole group separate from changes to individual members. These are concept studies. Production scale, combat rules and roster selection remain open.
 
@@ -16,14 +16,14 @@ Design most enemies as members of an encounter. A normal review batch is **three
 1. Pick a small encounter. Read the ability names and effects in `web/src/content.ts`. Give each enemy a verb, a distinct outline and a place for the eye to land. Show what the creature is capable of while keeping its next action hidden.
 2. Write three pitches per role. For **archetype**, name a familiar creature and give it one disarming habit. For **anatomy**, ask which part of the body could make the sound or movement. For **place**, choose a local craft or custom and give the same material a different job on each body. Try a bowl as a jaw, a mask and a vessel.
 3. Read each party across. Break up repeated hoods, hunched backs, faces at the same height and identical accents. Read each role down. Hold its focal hue and function steady while changing the idea. These are exploratory comparisons, with one draw per pitch.
-4. In [Opal on Flow](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1), use Image, **4:3 landscape** like the hero studies, [the latest Nano Banana](ArtStylePromptGuide.md#generation-model-and-limits), 1k, Medium, x1. Check the crop each session because scenery uses widescreen. Leave ingredients empty even for variants. Submit one prompt per figure.
+4. In [Opalescent on Flow](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1), use Image, **4:3 landscape** like the hero studies, [the latest Nano Banana](ArtStylePromptGuide.md#generation-model-and-limits), 1k, Medium, x1. Check the crop each session because scenery uses widescreen. Leave ingredients empty even for variants. Submit one prompt per figure.
 
 ## Enemy prompt
 
 Replace only the bracketed brief for the first pass. Keep the [hero style paragraph](ArtStylePromptGuide.md#character-prompt) verbatim. Carry the heroes’ material wear, angular tailoring and expressive posture into human foes. For creatures, let anatomy do the work of costume. Reverse the direction of attention.
 
 ```text
-Original Opal dark-fantasy enemy concept. [Subject, defining shape, habitual gesture and focal material.]
+Original Opalescent dark-fantasy enemy concept. [Subject, defining shape, habitual gesture and focal material.]
 
 STYLE FUSION: Studio Trigger × Hades. Build a sharply angular silhouette from broad, readable shapes while preserving the specified stance. Cut hard anime cel-shadow wedges into major folds and forms. Layer selected deep wedges with dense black comic ink. Concentrate a sweep of jewel-tone color on the specified focal material or light, within crisply bounded planes. Carry both visual languages through the face, clothing, equipment, and pose in one coherent drawing.
 
@@ -85,7 +85,7 @@ TWO-TONE ANIME CEL: A final hand-inked frame from a fast-moving 2D anime, econom
 
 This trial keeps the [hero rendering paragraph](ArtStylePromptGuide.md#character-prompt) verbatim. The original enemies already used that paragraph. The change here is to give anatomy the same design attention as hero fashion. Remove both experimental shading instructions. Compare each creature against the hero’s silhouette, the transitions between materials and the distribution of detail.
 
-Start with `Original Opal dark-fantasy character concept.` and the subject brief. Follow with the paragraph below, then the unchanged STYLE FUSION and left-facing idle from the [enemy template](#enemy-prompt). The hero images appear only on the review sheet.
+Start with `Original Opalescent dark-fantasy character concept.` and the subject brief. Follow with the paragraph below, then the unchanged STYLE FUSION and left-facing idle from the [enemy template](#enemy-prompt). The hero images appear only on the review sheet.
 
 ```text
 CHARACTER DESIGN: Give this creature the charisma and distinctive anatomy of a flagship anime fantasy RPG character. Design at three scales. Establish a bold silhouette and clear color blocks. Sculpt the layers between them with overlapping lengths, fitted and voluminous forms, and deliberate openings. Cluster exquisite small details where materials meet and leave quieter areas for contrast. Carry a related shape or secondary hue from the face through the body to the feet, varying its scale and purpose. Let posture and the fit of natural and crafted layers convey individual temperament. Invent the finishing touches freely. No bells.

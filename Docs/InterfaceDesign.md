@@ -1,8 +1,8 @@
-# Opal interface design
+# Opalescent interface design
 
 **Show the player what matters for the decision in front of them. Let the world carry as much of that information as it can. Make the rest easy to discover.**
 
-Opal should feel quiet even when the decision is difficult. A player should be able to read a scene, explore a choice safely, understand its stakes and recognize the result. The pleasure of looking at the world is part of the experience.
+Opalescent should feel quiet even when the decision is difficult. A player should be able to read a scene, explore a choice safely, understand its stakes and recognize the result. The pleasure of looking at the world is part of the experience.
 
 ## Start with the player’s question
 
@@ -22,7 +22,7 @@ Leave room for the illustration. Keep names and effects outside the art. Use spa
 
 Give the player more precision as their interest becomes more specific. These are moments in an interaction. They can all happen on one screen.
 
-| Moment | Player’s question | What Opal should show |
+| Moment | Player’s question | What Opalescent should show |
 | --- | --- | --- |
 | At a glance | Where am I and what can I do? | The scene, the acting character and available choices. Keep urgent conditions visible while they matter. |
 | Exploring | What would this choice do? | Raise the selected card, reveal its effect nearby and preview changes where they would happen. Keep the choice visible while the player moves to confirm. |

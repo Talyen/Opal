@@ -1,4 +1,4 @@
-# Opal enemy packs · 13 December 2026
+# Opalescent enemy packs · 13 December 2026
 
 ![Three packs with a larger leader on the left and two smaller minions](EnemyPacks-2026-12-13.jpg)
 
@@ -44,11 +44,11 @@ The oracle hears a voice in a shell. The diver brings offerings from the chapel 
 - **C2 [Pearl Diver](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/8da4c8dc-ecd4-4a3f-8648-fa43994a3d8f)** echoes the crown in miniature over a round diving helm.
 - **C3 [Conch Cantor](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/3c30a20f-7650-4738-a04d-53a7a7c898f3)** carries the shell at her lips. The open veil repeats the oracle’s wave.
 
-Does the brass diving helm feel at home in Opal, or would a shell mask fit better?
+Does the brass diving helm feel at home in Opalescent, or would a shell mask fit better?
 
 ## Prompt recipe
 
-Start with `Original Opal dark-fantasy character concept.` and one brief below. Separate the second sentence group into a wardrobe or anatomy paragraph at the line break. For A2 and A3 use the [creature design paragraph](../EnemyDesign.md#creature-design-comparison--13-december-2026). For both cults use the paragraph below. Finish with STYLE FUSION and the left-facing idle from the [enemy prompt](../EnemyDesign.md#enemy-prompt). No extra shading instructions or image ingredients.
+Start with `Original Opalescent dark-fantasy character concept.` and one brief below. Separate the second sentence group into a wardrobe or anatomy paragraph at the line break. For A2 and A3 use the [creature design paragraph](../EnemyDesign.md#creature-design-comparison--13-december-2026). For both cults use the paragraph below. Finish with STYLE FUSION and the left-facing idle from the [enemy prompt](../EnemyDesign.md#enemy-prompt). No extra shading instructions or image ingredients.
 
 ```text
 CHARACTER DESIGN: Give this adult cultist the charisma and distinctive personal fashion of a flagship anime fantasy RPG character. Design at three scales. Establish a bold silhouette and clear color blocks. Sculpt the layers between them with inventive tailoring, overlapping lengths, fitted and voluminous forms, and deliberate openings. Cluster exquisite small details where materials meet and leave quieter areas for contrast. Carry a related shape or secondary hue from the face and hair through the waist to the footwear, varying its scale and purpose. Let posture and the fit of the clothes convey individual devotion and menace. Invent the finishing touches freely. No bells.

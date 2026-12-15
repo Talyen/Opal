@@ -152,7 +152,7 @@ async function bootstrap() {
 
   document.getElementById('preparing')?.remove();
   // Debug and e2e hooks.
-  Object.assign(window, { __OPAL_ENGINE__: engine, __OPAL_STAGE__: stage });
+  Object.assign(window, { __OPALESCENT_ENGINE__: engine, __OPALESCENT_STAGE__: stage });
 }
 
 bootstrap();

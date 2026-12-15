@@ -19,7 +19,7 @@ describe('keyword registry', () => {
     expect(extractKeywordIds('dodgeball blocker unconsumed')).toEqual([]);
   });
 
-  it('no longer treats removed Opal words as keywords', () => {
+  it('no longer treats removed Opalescent words as keywords', () => {
     expect(extractKeywordIds('Strike a Foe. Guard an Ally. Marked. Crit. Execute. Ward. Lifesteal. Composure.')).toEqual([]);
   });
 

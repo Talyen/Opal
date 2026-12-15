@@ -235,7 +235,7 @@ def save_webp(img: Image.Image, path: Path) -> None:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Process raw Opal artwork into web assets.")
+    parser = argparse.ArgumentParser(description="Process raw Opalescent artwork into web assets.")
     parser.add_argument("--input-dir", type=Path, default=None, help="Optional directory containing newly downloaded raw files.")
     parser.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR, help="Directory for archived raw assets.")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_WEB_ASSETS, help="Target web/public/assets directory.")

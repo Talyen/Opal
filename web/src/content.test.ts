@@ -101,7 +101,7 @@ describe('roster content', () => {
     }
   });
 
-  it('describes abilities without the retired Opal keywords', () => {
+  it('describes abilities without the retired Opalescent keywords', () => {
     for (const a of roster.flatMap((c) => c.abilities)) {
       expect(a.description, a.id).not.toMatch(/\b(Strike|Foes?|All(y|ies)|Guard|Marked?|Crit|Execute|Ward|Lifesteal|Composure)\b/);
     }

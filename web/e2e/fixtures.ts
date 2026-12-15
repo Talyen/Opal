@@ -4,8 +4,8 @@ import type { BattleStage } from '../src/BattleStage';
 
 declare global {
   interface Window {
-    __OPAL_ENGINE__: CombatEngine;
-    __OPAL_STAGE__: BattleStage;
+    __OPALESCENT_ENGINE__: CombatEngine;
+    __OPALESCENT_STAGE__: BattleStage;
   }
 }
 
@@ -34,10 +34,10 @@ export { expect };
 /** Load a page and wait until the engine is up and, in battle, the player can act. */
 export async function open(page: Page, query = '') {
   await page.goto(`./${query}`);
-  await page.waitForFunction(() => !!window.__OPAL_ENGINE__);
+  await page.waitForFunction(() => !!window.__OPALESCENT_ENGINE__);
   if (query) {
     await page.waitForFunction(() => {
-      const e = window.__OPAL_ENGINE__;
+      const e = window.__OPALESCENT_ENGINE__;
       return e.screen === 'shrine' || e.screen === 'reward' || (e.screen === 'battle' && e.isPlayerTurn);
     });
   }
@@ -46,7 +46,7 @@ export async function open(page: Page, query = '') {
 export function waitForPlayerTurn(page: Page, heroId?: string) {
   return page.waitForFunction(
     (id) => {
-      const e = window.__OPAL_ENGINE__;
+      const e = window.__OPALESCENT_ENGINE__;
       return e.screen === 'battle' && e.isPlayerTurn && (!id || e.activeUnitId === id);
     },
     heroId,
@@ -56,7 +56,7 @@ export function waitForPlayerTurn(page: Page, heroId?: string) {
 
 export const state = (page: Page) =>
   page.evaluate(() => {
-    const e = window.__OPAL_ENGINE__;
+    const e = window.__OPALESCENT_ENGINE__;
     return {
       screen: e.screen,
       node: e.currentNodeIndex,
@@ -82,7 +82,7 @@ export async function unitPoint(page: Page, id: string, depth = 0.4) {
   // Let staging tweens settle before reading positions.
   await page.waitForTimeout(700);
   const p = await page.evaluate(([uid, d]) => {
-    const a = window.__OPAL_STAGE__.unitAnchor(uid);
+    const a = window.__OPALESCENT_STAGE__.unitAnchor(uid);
     const box = document.querySelector('#stage-host canvas')!.getBoundingClientRect();
     return a && { x: box.left + a.x, y: box.top + a.artTop + (a.y - a.artTop) * d };
   }, [id, depth] as const);

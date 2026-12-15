@@ -13,7 +13,7 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement) {
       <div class="key"></div>
       <div class="veil"></div>
       <div class="title-lockup z">
-        <h1>Opal</h1>
+        <h1>Opalescent</h1>
         <div class="actions"><button type="button" class="btn" id="t-go">Begin</button></div>
       </div>
     </div>`;

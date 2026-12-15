@@ -1,4 +1,4 @@
-# Battle animation in Opal
+# Battle animation in Opalescent
 
 **The Duelist is a technical test. Future idles need more visible, character-specific action.** A breath and a blink alone are too quiet. Give each character one readable moment, then let them settle back into their guard. For the Duelist, a small shoulder roll that lifts the hilt, a glance toward her opponent and the delayed settling of the coat could work. Keep the boots planted. Check the gesture at rear-rank scale. It should read as waiting for a turn and leave actual attacks easy to recognize.
 
@@ -21,9 +21,9 @@ The green is temporary. This Flow download is H.264 with YUV 4:2:0 color and no 
 
 ## 2. Generate in Google Flow
 
-[Opal project](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1) / [Duelist standing idle](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/7872b9fa-2664-4006-918e-94dff64d1dd3) / [Google's guide to start and end frames](https://support.google.com/flow/answer/16353334)
+[Opalescent project](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1) / [Duelist standing idle](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/7872b9fa-2664-4006-918e-94dff64d1dd3) / [Google's guide to start and end frames](https://support.google.com/flow/answer/16353334)
 
-1. Add media → Upload. The imported name for this trial was `Opal_Duelist_idle.png`. Right-click the tile and choose **Animate**. This uses the approved drawing directly. Concept exploration remains text-only.
+1. Add media → Upload. Right-click the tile and choose **Animate**. This uses the approved drawing directly. Concept exploration remains text-only.
 2. Select Video → Frames → 9:16 → ×1. Set **End** to the same image as the first frame. Matching endpoints help preserve the pose. The editor's loop button repeats playback and does not repair mismatched frames.
 3. In this project on 13 December 2026, **Veo 3.1 Lite** offered 720p, eight seconds, 10 credits. Omni 1.2 Flash offered a length slider and 360p or 720p, with 24 credits shown at eight seconds and 720p. We tried only Veo Lite. Recheck the settings and price on future runs.
 4. Use the prompt below to reproduce the experiment. For production, replace its restrained motion brief with a specific gesture from the opening guidance. Preserve the camera, silhouette and keying constraints.
