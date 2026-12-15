@@ -29,6 +29,7 @@ test('scenery stays fixed through a turn and resize, then rolls again on restart
   await page.locator('#m-restart').click();
   await expect.poll(backdrop).toBe('assets/bg/bg_last_orchard.webp');
   await page.evaluate(() => window.__OPAL_ENGINE__.startNode(2));
+  await page.locator('.offer[data-unavailable="false"]').first().click();
   await page.locator('#s-confirm').click();
   await page.locator('#s-go').click();
   await waitForPlayerTurn(page);

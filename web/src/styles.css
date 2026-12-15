@@ -795,7 +795,7 @@ button:focus-visible {
   white-space: nowrap;
 }
 
-.wbar .wbar-top span {
+.wbar .wbar-top > span, .block-icon {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -842,31 +842,42 @@ button:focus-visible {
   background: linear-gradient(180deg, var(--ally-hi) 0%, var(--ally-mid) 55%, var(--ally-lo) 100%);
 }
 
-.block-edge {
+.block-icon {
+  pointer-events: auto;
+  cursor: help;
+  color: var(--kw-block);
+  border-radius: var(--r-sm);
+  padding: 4px;
+  margin: -4px;
+}
+
+.block-icon.changing svg { animation: breathe .85s infinite; }
+
+.block-tip {
+  display: none;
   position: absolute;
-  right: 0;
-  top: calc(100% + 2px);
-  height: 6px;
-  border-radius: var(--r-pill);
-  overflow: hidden;
-  background: var(--block);
-  box-shadow: 0 0 0 1px var(--ink-well), 0 2px 5px rgba(0, 0, 0, .8);
+  bottom: calc(100% + 6px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 6px 12px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  background: var(--ink-2);
+  border: 1px solid var(--gold-mid);
+  border-radius: var(--r-sm);
+  pointer-events: none;
 }
 
-.block-edge i {
-  display: block;
-  margin-left: auto;
-  height: 100%;
-  background: var(--block-hi);
-  animation: breathe .85s infinite;
+.tip-below .block-tip {
+  top: calc(100% + 24px);
+  bottom: auto;
 }
 
-.block-edge:has(.gained) {
-  background: var(--block-lo);
-}
+.block-icon:is(:hover, :focus) .block-tip { display: block; }
+.anchor:has(.block-icon:is(:hover, :focus)) { z-index: 1; }
 
-.block-edge .spent {
-  background: repeating-linear-gradient(120deg, var(--block-lo) 0 3px, var(--block-hi) 3px 5px);
+@media (prefers-reduced-motion: reduce) {
+  .block-icon.changing svg { animation: none; }
 }
 
 .wbar .track .p {
@@ -1394,7 +1405,7 @@ button:focus-visible {
 .shrine-party {
   z-index: 1;
   left: 50%;
-  top: max(18px, calc(50% - 342px));
+  top: 18px;
   translate: -50% 0;
   display: flex;
   align-items: center;
@@ -1402,6 +1413,7 @@ button:focus-visible {
 }
 
 .shrine-hero {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1452,8 +1464,29 @@ button:focus-visible {
   transition: width .2s;
 }
 
-/* Inspection borrows the heading's space, keeping the active choice unobscured. */
-.condition {
+.shrine-hero .condition {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  padding: 12px 20px;
+  background: var(--ink-2);
+  border: 1px solid var(--gold-mid);
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm);
+  white-space: pre;
+  pointer-events: none;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, .7);
+}
+
+.shrine-hero .condition > strong:first-child {
+  display: block;
+  color: var(--gold-light);
+  font-size: var(--fs-lg);
+}
+
+.shrine-flame .condition {
   position: absolute;
   top: calc(100% + 10px);
   left: 50%;
@@ -1466,7 +1499,7 @@ button:focus-visible {
   text-shadow: 0 1px 4px var(--ink-deep), 0 2px 12px var(--ink-deep);
 }
 
-.condition > strong:first-child {
+.shrine-flame .condition > strong:first-child {
   display: block;
   color: var(--gold-light);
   font-size: var(--fs-xl);
@@ -1475,7 +1508,7 @@ button:focus-visible {
 
 .shrine-party button:is(:hover, :focus) .condition { display: block; }
 .shrine-party:has(button:hover) button:not(:hover) .condition { display: none; }
-.shrine-party:has(button:is(:hover, :focus)) + .shrine-cap h2 { visibility: hidden; }
+.shrine-party:has(.shrine-flame:is(:hover, :focus)) + .shrine-cap h2 { visibility: hidden; }
 
 .shrine-flame {
   --t: 1;
@@ -1563,7 +1596,9 @@ button:focus-visible {
 
 .offer { pointer-events: auto; }
 .offer:focus-visible { outline: none; }
-.offer:focus-visible .offer-name { text-decoration: underline; text-underline-offset: 5px; }
+.offer:focus-visible .offer-face { outline: 2px solid var(--gold-light); outline-offset: 5px; }
+.offer[data-unavailable="true"] .offer-face { filter: grayscale(1) brightness(.54); }
+.shrine-cap .btn:disabled { cursor: default; filter: grayscale(1); opacity: .48; }
 
 .offer-face {
   position: relative;
@@ -1587,11 +1622,11 @@ button:focus-visible {
 }
 
 .offer-name {
-  font-size: 29px;
-  font-weight: 500;
-  line-height: 36px;
-  color: var(--gold-pale);
-  text-shadow: 0 2px 9px rgba(0, 0, 0, .95);
+  display: block;
+  margin-bottom: 4px;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--gold-light);
 }
 
 /* Temporary seals occupy the illustration slot until an offer supplies art. */
@@ -1640,7 +1675,7 @@ button:focus-visible {
 
 .shrine-cap .detail {
   position: absolute;
-  top: 520px;
+  top: 480px;
   left: calc(50% + var(--slot) * var(--spacing));
   translate: -50% 0;
   width: max-content;
@@ -1684,23 +1719,10 @@ button:focus-visible {
 @media (max-width: 659px) {
   .shrine-cap { width: 610px; --spacing: 196px; }
   .offer-face { width: 162px; }
-  .offer-name { font-size: 26px; line-height: 1.1; }
-  .shrine-cap .detail { left: 50%; top: 490px; max-width: 550px; }
-  .shrine-cap .btn { bottom: 12px; height: 68px; font-size: var(--fs-lg); white-space: nowrap; }
+  .shrine-cap .detail { left: 50%; top: 430px; max-width: 550px; font-size: 23px; }
+  .shrine-cap .btn { height: 68px; font-size: var(--fs-lg); white-space: nowrap; }
   .shrine-party { gap: 12px; }
-  .shrine-cap .tip-line { font-size: 22px; line-height: 1.25; }
-  .offer-name { text-wrap: balance; }
-}
-
-@media (max-width: 659px) and (min-height: 535px) and (orientation: portrait) {
-  .shrine-party { top: calc(50% - 412px); }
-  .shrine-cap { height: 860px; padding-top: 130px; }
-  .shrine-cap h2 { margin-bottom: 56px; }
-  .shrine-cap .detail { top: 570px; }
-  .shrine-cap .btn { bottom: 24px; }
-  .shrine-cap p { margin-top: 32px; font-size: 26px; }
-  .condition { top: calc(100% + 28px); font-size: 26px; }
-  .condition > strong:first-child { font-size: 42px; }
+  .shrine-hero:first-child .condition { left: 0; transform: none; }
 }
 
 /* ---------- Result Screen ---------- */

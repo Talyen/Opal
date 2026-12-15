@@ -4,7 +4,7 @@ test('choosing an offering at the Shrine and ascending starts the next battle', 
   await open(page, '?shrine=1');
   await expect(page.locator('.shrine .offer')).toHaveCount(3);
   await expect(page.locator('.shrine .offer.sel')).toHaveAttribute('data-id', 'brazier');
-  await expect(page.locator('.shrine-cap .detail')).toContainText('Torchlight 8 → 10');
+  await expect(page.locator('.shrine-cap .detail')).toContainText('Gain 4 Torchlight.');
 
   const reliquary = page.locator('.shrine .offer[data-id="reliquary"]');
   await reliquary.click();
@@ -29,7 +29,7 @@ test('taking spoils keeps a relic and presses on to the next battle', async ({ p
   await expect(page.locator('.path-marks i.here')).toHaveCount(1);
 
   await page.getByRole('button', { name: 'Bulwark Charm', exact: true }).click();
-  await page.getByRole('button', { name: 'Take Bulwark Charm' }).click();
+  await page.getByRole('button', { name: 'Take', exact: true }).click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Spoils Taken');
   await page.locator('#s-go').click();
   await waitForPlayerTurn(page);
@@ -87,14 +87,14 @@ test('hover selects one card and moves its tooltip without committing', async ({
   const oil = page.locator('.offer[data-id="oil"]');
   await oil.hover();
   await expect(oil).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('tooltip')).toHaveText('Torchlight 8 → 10');
-  await expect(page.locator('#s-confirm')).toHaveText('Take Lamp Oil');
+  await expect(page.getByRole('tooltip')).toContainText('Torchlight 8 → 10');
+  await expect(page.locator('#s-confirm')).toHaveText('Take');
   await page.mouse.move(5, 5);
   await expect(oil).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Enter');
   await expect(page.locator('.offer-face')).toHaveCount(1);
   await expect(page.locator('.offer-result')).toHaveAttribute('data-id', 'oil');
-  await expect(page.locator('.detail')).toHaveText('Torchlight 8 → 10');
+  await expect(page.locator('.detail')).toContainText('Torchlight 8 → 10');
 });
 
 test.describe('touch choices', () => {
@@ -118,13 +118,14 @@ test.describe('touch choices', () => {
   });
 });
 
-test('party inspection previews the Sanity cost and preserves the selection', async ({ page }) => {
+test('party inspection shows only current values and preserves the selection', async ({ page }) => {
   await open(page, '?shrine=1');
   await page.keyboard.press('ArrowLeft');
   const crimson = page.locator('.shrine-hero').nth(1);
   await crimson.hover();
-  await expect(crimson.locator('.condition')).toContainText('Sanity 4 → 2');
-  await expect(page.locator('.shrine-cap h2')).toBeHidden();
+  await expect(crimson.locator('.condition')).toContainText('Sanity 4/10');
+  await expect(crimson.locator('.condition')).not.toContainText('→');
+  await expect(page.locator('.shrine-cap h2')).toBeVisible();
   await page.mouse.move(10, 10);
   await expect(page.locator('.shrine-cap h2')).toBeVisible();
   await page.keyboard.press('Enter');
@@ -134,7 +135,13 @@ test('party inspection previews the Sanity cost and preserves the selection', as
 test('Field Dressing discloses a full party and reports only actual gains', async ({ page }) => {
   await open(page, '?spoils=1&seed=1');
   await page.locator('[data-id="dressing"]').hover();
-  await expect(page.locator('.detail')).toHaveText('Everyone is at full Health.');
+  await expect(page.locator('.detail .offer-name')).toHaveText('Field Dressing');
+  await expect(page.locator('.offer .offer-name')).toHaveCount(0);
+  await expect(page.locator('.detail')).toContainText('Everyone is at full Health.');
+  await expect(page.locator('.offer.sel .offer-face')).toHaveCSS('filter', /grayscale/);
+  await expect(page.locator('#s-confirm')).toBeDisabled();
+  await page.keyboard.press('Enter');
+  expect(await page.evaluate(() => window.__OPAL_ENGINE__.takenOffer)).toBeNull();
   await open(page, '?battle=1&seed=1');
   await page.evaluate(() => {
     const engine = window.__OPAL_ENGINE__;
@@ -147,4 +154,20 @@ test('Field Dressing discloses a full party and reports only actual gains', asyn
   await expect(page.locator('.detail')).toContainText('Duelist revived with 5 Health.');
   await expect(page.locator('.detail')).toContainText('Crimson regained 2 Health.');
   await expect(page.locator('.detail')).not.toContainText('Bodyguard');
+});
+
+test('a fully recovered party can pass an entirely ineffective offer', async ({ page }) => {
+  await open(page, '?battle=1&seed=1');
+  await page.evaluate(() => {
+    const e = window.__OPAL_ENGINE__;
+    e.torchlight = 10;
+    for (const h of e.heroes) h.sanity = 10;
+    e.startNode(2);
+  });
+  await expect(page.locator('.offer[data-unavailable="true"]')).toHaveCount(3);
+  await expect(page.locator('#s-confirm')).toHaveText('Press On');
+  await page.keyboard.press('Enter');
+  await waitForPlayerTurn(page);
+  expect((await state(page)).node).toBe(3);
+  expect(await page.evaluate(() => window.__OPAL_ENGINE__.takenOffer)).toBeNull();
 });

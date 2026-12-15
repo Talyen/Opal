@@ -6,7 +6,7 @@ import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
 import { rewardById } from '../../rewards';
 import { torchCopy } from '../combatantInfo';
-import type { Combatant, RewardId } from '../../types';
+import type { RewardId } from '../../types';
 
 interface EventOffer {
   id: Offering;
@@ -15,6 +15,7 @@ interface EventOffer {
   cta: string;
   art?: string;
   outcome?: string;
+  unavailable?: boolean;
   /** What the offer does, in keyword wording: one short sentence per line. */
   detail: string;
 }
@@ -35,33 +36,32 @@ function lightChange(t: number) {
   return t === TORCH_MAX ? 'Torchlight is already full.' : `Torchlight ${t} → ${restoredLight(t)}`;
 }
 
-function condition(h: Combatant, offer?: Offering) {
-  const hp = offer ? healthAfterOffer(h, offer) : h.currentHP;
-  if (hp <= 0) return 'Fallen';
-  const sanity = offer ? sanityAfterOffer(h, offer) : h.sanity;
-  const value = (now: number, next: number, max: number) => now === next ? `${now}/${max}` : `${now} → ${next}`;
-  const health = h.currentHP <= 0 ? `Fallen → ${hp} Health` : `Health ${value(h.currentHP, hp, h.maxHP)}`;
-  return highlightKeywords(`${health}   Sanity ${value(h.sanity, sanity, SANITY_MAX)}`);
-}
-
 const SHRINE: EventDefinition = {
   backdrop: 'assets/bg/bg_shrine.webp',
   heading: 'The Shrine',
   resultHeading: 'Oath Sealed',
   continueLabel: 'Ascend',
   offers: (engine) => {
+    const fullHealth = engine.heroes.every((h) => h.currentHP === h.maxHP);
+    const brazierFull = engine.torchlight === TORCH_MAX && engine.heroes.every((h) =>
+      h.currentHP <= 0 || (h.currentHP === h.maxHP && h.sanity === SANITY_MAX && h.resolveState !== 'afflicted')
+    );
     const fallenHero = engine.heroes.some((h) => h.currentHP <= 0);
     return [
       {
         id: 'brazier', icon: 'campfire', title: 'Kindle the Brazier', cta: 'Kindle',
-        detail: `${lightChange(engine.torchlight)}\nLiving heroes restore 3 Sanity and 3 Health.`
+        unavailable: brazierFull,
+        detail: brazierFull
+          ? 'Torchlight, Health and Sanity are full.'
+          : 'Gain 4 Torchlight.\nLiving heroes restore 3 Sanity and 3 Health.'
       },
       {
         id: 'rations',
         icon: 'bowlFood',
         title: 'Share Rations',
         cta: fallenHero ? 'Revive' : 'Rest',
-        detail: fallenHero
+        unavailable: fullHealth,
+        detail: fullHealth ? 'Everyone is at full Health.' : fallenHero
           ? 'The fallen rise with 45% of their Health.\nEvery other hero restores 40% of their Health.'
           : 'Every hero restores 40% of their Health.'
       },
@@ -94,6 +94,7 @@ const SPOILS: EventDefinition = {
       const r = rewardById(id);
       let detail = r.detail;
       let outcome: string | undefined;
+      let unavailable = id === 'oil' && engine.torchlight === TORCH_MAX;
       if (id === 'oil') detail = lightChange(engine.torchlight);
       if (id === 'dressing' || id === 'salts') {
         const healing = id === 'dressing';
@@ -104,7 +105,8 @@ const SPOILS: EventDefinition = {
           if (recovered) return [`${h.name} recovered${amount ? ` (+${amount} Sanity)` : ''}.`];
           return amount > 0 ? [`${h.name} regained ${amount} ${healing ? 'Health' : 'Sanity'}.`] : [];
         });
-        if (!gains.length) detail = healing ? 'Everyone is at full Health.' : 'All living heroes have full Sanity.';
+        unavailable = !gains.length;
+        if (unavailable) detail = healing ? 'Everyone is at full Health.' : 'All living heroes have full Sanity.';
         else if (healing && engine.heroes.every((h) => h.currentHP > 0)) detail = 'Every hero restores up to 5 Health.';
         else if (!healing) {
           detail = 'Living heroes restore up to 4 Sanity.';
@@ -112,7 +114,7 @@ const SPOILS: EventDefinition = {
         }
         outcome = gains.join('\n') || detail;
       }
-      return { id, icon: REWARD_ICONS[id], title: r.title, cta: `Take ${r.title}`, detail, outcome };
+      return { id, icon: REWARD_ICONS[id], title: r.title, cta: 'Take', detail, outcome, unavailable };
     }),
   choose: (engine, id) => engine.chooseReward(id as Parameters<CombatEngine['chooseReward']>[0]),
   resultText: (engine) => engine.rewardResultText,
@@ -146,10 +148,11 @@ function partyStrip(engine: CombatEngine): string {
       .map((h) => {
         const dead = h.currentHP <= 0;
         const tier = getEffectiveSanityTier(h);
+        const condition = dead ? 'Fallen' : `Health ${h.currentHP}/${h.maxHP}\nSanity ${h.sanity}/${SANITY_MAX}`;
         return `<button type="button" class="shrine-hero ${dead ? 'fallen' : tier}">
           <img src="${h.portraitPath}" alt="${h.name}"/>
           <span class="bar"><i style="width:${pct(h)}%"></i><i class="recovery"></i></span>
-          <span class="condition"><strong>${h.name}</strong><span class="values">${condition(h)}</span></span>
+          <span class="condition"><strong>${h.name}</strong>${highlightKeywords(condition)}</span>
         </button>`;
       })
       .join('')}
@@ -165,13 +168,19 @@ function cardFace(offer: EventOffer) {
   const face = offer.art
     ? `<img src="${offer.art}" alt=""/>`
     : `<span class="offer-seal"><span class="finials"></span>${iconSvg(offer.icon, { size: 84 })}</span>`;
-  return `<span class="offer-face" aria-hidden="true">${face}</span><span class="offer-name">${offer.title}</span>`;
+  return `<span class="offer-face" aria-hidden="true">${face}</span>`;
+}
+
+function offerDetail(offer: EventOffer, outcome = false) {
+  const text = outcome ? offer.outcome ?? offer.detail : offer.detail;
+  return `<strong class="offer-name">${offer.title}</strong>${formatLines(text)}`;
 }
 
 export function createEventScreen(engine: CombatEngine, host: HTMLElement, battleBackdrop: () => string) {
   let event = SHRINE;
   let offers: EventOffer[] = [];
   let selected = 0;
+  let skip = false;
   let scene = '';
 
   function select(index: number) {
@@ -185,12 +194,13 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     });
     const detail = host.querySelector<HTMLElement>('#offer-detail')!;
     detail.style.setProperty('--slot', String(index - 1));
-    detail.innerHTML = formatLines(offer.detail);
-    host.querySelector('#s-confirm')!.textContent = offer.cta;
+    detail.innerHTML = offerDetail(offer);
+    const confirm = host.querySelector<HTMLButtonElement>('#s-confirm')!;
+    confirm.textContent = skip ? event.continueLabel : offer.cta;
+    confirm.disabled = !skip && !!offer.unavailable;
     host.querySelectorAll<HTMLElement>('.shrine-hero').forEach((portrait, i) => {
       const h = engine.heroes[i];
       const bar = portrait.querySelector<HTMLElement>('.recovery')!;
-      portrait.querySelector('.values')!.innerHTML = condition(h, offer.id);
       bar.style.width = `${100 * (healthAfterOffer(h, offer.id) - h.currentHP) / h.maxHP}%`;
     });
   }
@@ -200,7 +210,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     const chosen = offers.find((o) => o.id === engine.takenOffer);
     const cards = chosen
       ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${offers.indexOf(chosen) - 1}">${cardFace(chosen)}</div>`
-      : offers.map((o) => `<button type="button" class="offer" data-id="${o.id}">${cardFace(o)}</button>`).join('');
+      : offers.map((o) => `<button type="button" class="offer" data-id="${o.id}" aria-label="${o.title}" data-unavailable="${!!o.unavailable}">${cardFace(o)}</button>`).join('');
     host.innerHTML = `<div class="screen shrine">
       <div class="key" style="background-image:url(${scene})"></div>
       <div class="dark"></div>
@@ -210,7 +220,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         <div class="offer-row">${cards}</div>
         ${result
           ? `${event === SPOILS && chosen
-              ? `<div class="detail" style="--slot:0">${formatLines(chosen.outcome ?? chosen.detail)}</div>`
+              ? `<div class="detail" style="--slot:0">${offerDetail(chosen, true)}</div>`
               : `<p>${result}</p>`}
              <button type="button" class="btn" id="s-go">${event.continueLabel}</button>`
           : `<div class="detail" id="offer-detail" role="tooltip" aria-live="polite"></div>
@@ -220,12 +230,14 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
 
     host.querySelector('.btn')!.addEventListener('click', () => {
       sound.playCardSelect();
-      if (result) event.finish(engine);
+      if (result || skip) event.finish(engine);
       else event.choose(engine, offers[selected].id);
     });
     if (result) return;
 
-    select(0);
+    const first = offers.findIndex((offer) => !offer.unavailable);
+    skip = first < 0;
+    select(skip ? 0 : first);
     host.querySelectorAll<HTMLButtonElement>('.offer').forEach((card, i) => {
       // A tap always inspects, even on the initial card. Only the named action commits.
       card.addEventListener('pointerenter', (e) => {
