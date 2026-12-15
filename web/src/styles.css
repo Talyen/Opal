@@ -1092,14 +1092,38 @@ button:focus-visible {
   color: var(--text-2);
 }
 
+/* Actions read as a quiet list, like a sheet: rows divided by hairlines, no buttons within the panel. */
 .menu-modal .menu-actions {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  margin: -6px -22px -22px;
 }
 
 .menu-modal .btn {
   width: 100%;
+  height: 60px;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.menu-modal .btn:hover {
+  background: color-mix(in srgb, var(--gold-base) 9%, var(--ink-3));
+}
+
+.menu-modal .btn:last-child {
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
+
+.menu-modal .menu-actions:first-child .btn:first-child {
+  border-top: 0;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+
+.menu-modal .menu-actions:first-child {
+  margin-top: -22px;
 }
 
 .portrait-box {
