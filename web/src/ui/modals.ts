@@ -1,10 +1,9 @@
 // Centered Combatant Profile modal and the lightweight Battle Menu. One open at a time.
 import { sound } from '../audio';
-import { getEffectiveSanityTier } from '../engine';
 import { iconSvg } from '../icons';
 import { cooldownOf, intentLine, statuses } from './combatantInfo';
 import type { UiContext } from './context';
-import { cap, el, formatLines, ICON_SM, pct } from './dom';
+import { el, formatLines, ICON_SM, pct } from './dom';
 import { PALETTE } from '../palette';
 
 export interface ModalHooks {
@@ -25,7 +24,6 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     const u = engine.unitById(id);
     if (!u) return;
     closeProfile();
-    const tier = getEffectiveSanityTier(u);
     const st = statuses(u);
 
     // Like the Battle Menu, it closes by tapping outside or Esc, so it carries no close button.
@@ -68,7 +66,6 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
         <div class="profile-hp ${u.isHero ? '' : 'foe'}"><i style="width:${pct(u)}%"></i></div>
         <div class="profile-stats">
           <div class="kv-row"><span>Health</span><b>${u.currentHP} / ${u.maxHP}</b></div>
-          ${u.isHero ? `<div class="kv-row"><span>Sanity</span><b>${cap(tier)}</b></div>` : ''}
         </div>
       </div>
       <div class="profile-right">
