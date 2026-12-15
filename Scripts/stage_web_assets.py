@@ -14,6 +14,7 @@ from process_assets import (
     load_backdrop,
     make_cutout,
     make_portrait_crop,
+    PORTRAIT_FOCUS,
     save_webp,
     trim_sprite_exact_footline,
 )
@@ -75,7 +76,8 @@ def main():
         cutout = make_cutout(src)
         trimmed = trim_sprite_exact_footline(cutout)
         save_webp(trimmed, web_assets / "sprites" / f"{key}.webp")
-        portrait = make_portrait_crop(cutout)
+        focus = PORTRAIT_FOCUS.get(key)
+        portrait = make_portrait_crop(trimmed if focus else cutout, focus)
         save_webp(portrait, web_assets / "sprites" / f"portrait_{key}.webp")
         print(f"Staged 0px-footline sprite: {key} {trimmed.size}")
 

@@ -1,6 +1,6 @@
 // Pick 3: the same card row and centered outcome for every three-way event.
 import { sound } from '../../audio';
-import { type CombatEngine, getEffectiveSanityTier, healthAfterOffer, type Offering, restoredLight, RUN_PATH, sanityAfterOffer, SANITY_MAX, TORCH_FAILING, TORCH_GUTTERING, TORCH_MAX } from '../../engine';
+import { type CombatEngine, getEffectiveSanityTier, healthAfterOffer, lightAfterOffer, type Offering, restoredLight, RUN_PATH, sanityAfterOffer, SANITY_MAX, TORCH_FAILING, TORCH_GUTTERING, TORCH_MAX } from '../../engine';
 import { iconSvg, type IconName } from '../../icons';
 import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
@@ -114,7 +114,8 @@ const SPOILS: EventDefinition = {
         }
         outcome = gains.join('\n') || detail;
       }
-      return { id, icon: REWARD_ICONS[id], title: r.title, cta: 'Take', detail, outcome, unavailable };
+      // Name what is being taken, so the commitment reads on the button itself.
+      return { id, icon: REWARD_ICONS[id], title: r.title, cta: `Take ${r.title}`, detail, outcome, unavailable };
     }),
   choose: (engine, id) => engine.chooseReward(id as Parameters<CombatEngine['chooseReward']>[0]),
   resultText: (engine) => engine.rewardResultText,
@@ -130,12 +131,14 @@ const definitionFor = (engine: CombatEngine) => (engine.screen === 'reward' ? SP
 export function pathMarks(engine: CombatEngine, end?: 'fell' | 'won'): string {
   const at = end === 'won' ? RUN_PATH.length + 1 : engine.currentNodeIndex;
   const icons = { battle: 'swords', shrine: 'campfire', reward: 'sparkles', boss: 'skull' } as const;
+  const names = { battle: 'Battle', shrine: 'Shrine', reward: 'Spoils', boss: 'Boss' } as const;
   const label = end === 'won' ? `All ${RUN_PATH.length} stops` : `Stop ${engine.currentNodeIndex} of ${RUN_PATH.length}`;
   return `<div class="path-marks" role="img" aria-label="${label}. ${RUN_PATH.map((stop) => stop.kind).join(', ')}">${RUN_PATH.map(
     (stop, i) => {
       const n = i + 1;
       const state = n < at ? 'done' : n === at ? (end === 'fell' ? 'fell' : 'here') : '';
-      return `<i class="${state} ${stop.kind}" title="${stop.kind}">${iconSvg(icons[stop.kind], { size: stop.kind === 'boss' ? ICON_MD : ICON_SM })}</i>`;
+      // Each mark names its stop on hover, in the game's own tooltip rather than the browser's.
+      return `<i class="${state} ${stop.kind}">${iconSvg(icons[stop.kind], { size: stop.kind === 'boss' ? ICON_MD : ICON_SM })}<b class="mark-tip" aria-hidden="true">${names[stop.kind]}</b></i>`;
     }
   ).join('')}</div>`;
 }
@@ -157,6 +160,7 @@ function partyStrip(engine: CombatEngine): string {
       })
       .join('')}
     <button type="button" class="shrine-flame ${light}" style="--t:${(t / TORCH_MAX).toFixed(2)}" aria-label="Torchlight">
+      <span class="flame-ghost" aria-hidden="true">${iconSvg('flame', { size: ICON_MD })}</span>
       <span class="flame-ic">${iconSvg('flame', { size: ICON_MD })}</span>
       <span class="condition"><strong>Torchlight ${t} / ${TORCH_MAX}</strong>${torchCopy(t).name}</span>
     </button>
@@ -198,6 +202,13 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     const confirm = host.querySelector<HTMLButtonElement>('#s-confirm')!;
     confirm.textContent = skip ? event.continueLabel : offer.cta;
     confirm.disabled = !skip && !!offer.unavailable;
+    // Like the pale Health segments, the flame previews the light the offer would restore.
+    const flame = host.querySelector<HTMLElement>('.shrine-flame');
+    if (flame) {
+      const after = lightAfterOffer(engine.torchlight, offer.id);
+      flame.style.setProperty('--t-next', (after / TORCH_MAX).toFixed(2));
+      flame.classList.toggle('gain', after > engine.torchlight);
+    }
     host.querySelectorAll<HTMLElement>('.shrine-hero').forEach((portrait, i) => {
       const h = engine.heroes[i];
       const bar = portrait.querySelector<HTMLElement>('.recovery')!;

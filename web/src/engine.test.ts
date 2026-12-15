@@ -388,6 +388,21 @@ describe('hero abilities', () => {
     }
   });
 
+  it('previews the selected ability against another target without retargeting', () => {
+    const engine = setup();
+    const [stalker, acolyte] = engine.enemies;
+    acolyte.shield = 1;
+    expect(engine.selectedTargetId).toBe(stalker.id);
+    expect(engine.previewAgainst(acolyte.id)).toMatchObject({ predictedDamage: 2, blockSpent: 1 });
+    expect(engine.selectedTargetId).toBe(stalker.id);
+    expect(acolyte.shield).toBe(1);
+    // Already the target, a hero for an enemy ability, or an ability with no single target.
+    expect(engine.previewAgainst(stalker.id)).toBeNull();
+    expect(engine.previewAgainst('hero_crimson')).toBeNull();
+    engine.selectAbility('skill', false);
+    expect(engine.previewAgainst(acolyte.id)).toBeNull();
+  });
+
   it('heals Crimson with Siphon Leech, half the damage rounded', async () => {
     const engine = setup();
     const crimson = unit(engine, 'hero_crimson');

@@ -206,13 +206,27 @@ def trim_sprite_exact_footline(img: Image.Image) -> Image.Image:
     return out
 
 
-def make_portrait_crop(sprite_rgba: Image.Image) -> Image.Image:
+# Square portrait crops for art whose face is not top-centre, as fractions of the
+# trimmed sprite: (left, top, size as a share of the width).
+PORTRAIT_FOCUS = {
+    # The Stalker is a quadruped: its head leads on the left, below the antlers.
+    "enemy_stalker": (0.02, 0.12, 0.42),
+}
+
+
+def make_portrait_crop(sprite_rgba: Image.Image, focus: tuple[float, float, float] | None = None) -> Image.Image:
     """Create a tight upper-body square portrait for HUD medallions & folio sheets."""
     w, h = sprite_rgba.size
-    size = min(w, int(h * 0.52))
-    cx = w // 2
-    x0 = max(0, cx - size // 2)
-    crop = sprite_rgba.crop((x0, 0, min(w, x0 + size), min(h, size)))
+    if focus:
+        left, top, share = focus
+        size = int(w * share)
+        x0, y0 = int(w * left), int(h * top)
+        crop = sprite_rgba.crop((x0, y0, x0 + size, y0 + size))
+    else:
+        size = min(w, int(h * 0.52))
+        cx = w // 2
+        x0 = max(0, cx - size // 2)
+        crop = sprite_rgba.crop((x0, 0, min(w, x0 + size), min(h, size)))
     bg = Image.new("RGBA", crop.size, (22, 16, 30, 255))
     bg.alpha_composite(crop)
     return bg.resize((256, 256), Image.Resampling.LANCZOS)

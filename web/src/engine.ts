@@ -51,6 +51,9 @@ const BOSS_OPENING_BLOCK = 2;
 const BRAZIER_HEAL = 3;
 
 export const restoredLight = (light: number) => Math.min(TORCH_MAX, light + 4);
+/** Torchlight after taking an offer: Lamp Oil and the Brazier restore light. */
+export const lightAfterOffer = (light: number, offer: Offering) =>
+  offer === 'oil' || offer === 'brazier' ? restoredLight(light) : light;
 
 export type Offering = RewardId | 'brazier' | 'rations' | 'reliquary';
 
@@ -341,10 +344,27 @@ export class CombatEngine {
 
   /** Predicted outcomes, found by resolving the selected ability against a copy of the battle. */
   get targetPreviews(): Map<string, TargetPreview> {
+    return this.previewFor([...this.highlightedTargetIds], this.primaryTargetEnemyId);
+  }
+
+  /**
+   * What the selected single-target ability would do to another valid target, without
+   * retargeting: lets the player compare targets by hovering them. Null when `id` is
+   * already the target or the ability cannot single it out.
+   */
+  previewAgainst(id: string): TargetPreview | null {
+    const ability = this.selectedAbility;
+    const u = this.unitById(id);
+    if (!ability || !u || u.currentHP <= 0 || this.highlightedTargetIds.has(id)) return null;
+    const fits = ability.targetScope === 'singleEnemy' ? !u.isHero : ability.targetScope === 'singleAlly' && u.isHero;
+    if (!fits) return null;
+    return this.previewFor([id], u.isHero ? null : id).get(id) ?? null;
+  }
+
+  private previewFor(targets: string[], primary: string | null): Map<string, TargetPreview> {
     const map = new Map<string, TargetPreview>();
     if (!this.isPlayerTurn || !this.activeHero || !this.selectedAbility) return map;
     const ability = this.selectedAbility;
-    const targets = [...this.highlightedTargetIds];
     const sandbox: Resolution = {
       heroes: structuredClone(this.heroes),
       enemies: structuredClone(this.enemies),
@@ -354,7 +374,7 @@ export class CombatEngine {
       bossPhaseShift: false
     };
     const caster = sandbox.heroes.find((h) => h.id === this.activeHero!.id)!;
-    this.applyAbility(sandbox, caster, ability, targets, this.primaryTargetEnemyId);
+    this.applyAbility(sandbox, caster, ability, targets, primary);
 
     const before = new Map(this.allUnits.map((u) => [u.id, u]));
     for (const after of [...sandbox.heroes, ...sandbox.enemies]) {

@@ -181,6 +181,8 @@ export function createActionBar({ engine, gate }: UiContext) {
 
   return {
     el: actionBar,
+    /** The pointer rests on a current target, so tapping it would cast the selection. */
+    arm: (on: boolean) => actionBar.classList.toggle('arming', on),
     render,
     pressKey,
     hideTip: () => showCardTip(null),

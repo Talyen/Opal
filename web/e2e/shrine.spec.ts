@@ -29,7 +29,7 @@ test('taking spoils keeps a relic and presses on to the next battle', async ({ p
   await expect(page.locator('.path-marks i.here')).toHaveCount(1);
 
   await page.getByRole('button', { name: 'Bulwark Charm', exact: true }).click();
-  await page.getByRole('button', { name: 'Take', exact: true }).click();
+  await page.getByRole('button', { name: 'Take Bulwark Charm', exact: true }).click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Spoils Taken');
   await page.locator('#s-go').click();
   await waitForPlayerTurn(page);
@@ -80,7 +80,7 @@ test('hover selects one card and moves its tooltip without committing', async ({
   await oil.hover();
   await expect(oil).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('tooltip')).toContainText('Torchlight 8 → 10');
-  await expect(page.locator('#s-confirm')).toHaveText('Take');
+  await expect(page.locator('#s-confirm')).toHaveText('Take Lamp Oil');
   await page.mouse.move(5, 5);
   await expect(oil).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Enter');

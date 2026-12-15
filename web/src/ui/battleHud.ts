@@ -56,8 +56,21 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     modals().openProfile(id);
   };
   stage.onRightClickUnit = inspect;
-  // Hovering a combatant peeks at its health without opening the Profile.
-  stage.onHoverUnit = (id, hovered) => worldBars.peek(hovered ? id : null);
+  // Hovering a combatant peeks at its health without opening the Profile. Over a current
+  // target, the selected medallion rises further: a tap there will cast it.
+  let hoveredUnit: string | null = null;
+  const armed = () => {
+    const a = engine.selectedAbility;
+    if (!hoveredUnit || !a || !engine.isPlayerTurn || !engine.highlightedTargetIds.has(hoveredUnit)) return false;
+    // Mirrors onTapUnit's confirm rule.
+    return a.targetScope === 'allEnemies' || a.targetScope === 'allAllies' || engine.selectedTargetId === hoveredUnit;
+  };
+  stage.onHoverUnit = (id, hovered) => {
+    if (hovered) hoveredUnit = id;
+    else if (hoveredUnit === id) hoveredUnit = null;
+    worldBars.peek(hoveredUnit);
+    actionBar.arm(armed());
+  };
   stage.onHoldUnit = inspect;
   stage.onHoldEndUnit = () => {
     gate.suppressUntil = performance.now() + 300;
@@ -155,6 +168,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     renderRail();
     syncTorchBar();
     actionBar.render(engine.activeHero, player, !player || modals().anyOpen);
+    actionBar.arm(armed());
     worldBars.trackAnimationEvent();
     worldBars.render();
   }

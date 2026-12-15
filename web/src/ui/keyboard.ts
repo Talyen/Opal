@@ -61,9 +61,12 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
       hud.pressKey(kind);
     } else if (e.key === 'd' || e.key === 'D' || e.key === 'Tab' || e.key === 'ArrowRight') {
       e.preventDefault();
+      // Choosing whom moves the eye to the stage: the ability's tooltip steps aside.
+      hud.hideTip();
       engine.cycleTarget(1);
     } else if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') {
       e.preventDefault();
+      hud.hideTip();
       engine.cycleTarget(-1);
     } else if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();

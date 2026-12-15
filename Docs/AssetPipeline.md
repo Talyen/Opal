@@ -26,7 +26,7 @@ preview_dir="$(mktemp -d)" &&
 ## Rebuild and inspect
 
 1. Run `python3 Scripts/stage_web_assets.py` from the root to rebuild the tracked assets. Check the output for skipped inputs and inspect the changed files, including the card sheet.
-2. When adding or retrimming sprites, update [foot contacts](CombatDesignPrinciples.md#footing-and-landscape-light) in `web/src/grounding.ts`. Check portraits, halos, clipping, hit areas and ground contact at gameplay scale.
+2. When adding or retrimming sprites, update [foot contacts](CombatDesignPrinciples.md#footing-and-landscape-light) in `web/src/grounding.ts`. Check portraits, halos, clipping, hit areas and ground contact at gameplay scale. Portraits crop the top centre of the sprite. When the face sits elsewhere, as on the Gloom Stalker, add a focal crop to `PORTRAIT_FOCUS` in `process_assets.py`.
 3. Follow the [browser checks](Development.md#browser-checks) for visible changes. Commit only the intended sources and corresponding outputs.
 
 The prototype displays Phosphor glyphs for the nine solid cards. Remove the corresponding entry in [abilityFace.ts](../web/src/ui/abilityFace.ts) when a card gets its illustration. Both the action bar and Profile will use the staged WebP.

@@ -46,7 +46,9 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
 
     for (const u of living) {
       const id = u.id;
-      const p = previews.get(id);
+      // Hovering another valid target previews the selected ability on it, so targets can be
+      // compared without stepping a new one forward.
+      const p = previews.get(id) ?? (player && peeked === id ? engine.previewAgainst(id) ?? undefined : undefined);
       // A preview earns a bar only when it changes something or marks a target:
       // the caster's own untouched bar stays hidden.
       const isPreviewed = Boolean(
