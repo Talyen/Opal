@@ -1,4 +1,4 @@
-# Opalescent heroine studies · December 13
+# Opalescent heroine studies, December 13
 
 ## Twenty pitches
 
@@ -29,10 +29,10 @@
 
 I chose for a readable object at party scale, an expression that follows from the premise, a silhouette that survives hiding the object, and variety across the row.
 
-- **1 · Sybil** gets the widest upper silhouette. The open canopy lets her look disarmingly comfortable in danger.
-- **4 · Leonie** gets severe, narrow tailoring and a long low diagonal. Her impatience should carry the portrait.
-- **7 · Petra** gets a compact brass instrument, windblown hair and a forward lean. The challenge is keeping her eyes on the enemy while the sight stays lowered.
-- **15 · Flora** gets a branching vertical beside a soft, rounded figure. Let the light pick out a warm, conspiratorial expression.
-- **19 · Hester** gets the smallest, strangest object against the boldest hip silhouette. Give the fruit enough contrast to survive reduction.
+- **1. Sybil** gets the widest upper silhouette. The open canopy lets her look disarmingly comfortable in danger.
+- **4. Leonie** gets severe, narrow tailoring and a long low diagonal. Her impatience should carry the portrait.
+- **7. Petra** gets a compact brass instrument, windblown hair and a forward lean. The challenge is keeping her eyes on the enemy while the sight stays lowered.
+- **15. Flora** gets a branching vertical beside a soft, rounded figure. Let the light pick out a warm, conspiratorial expression.
+- **19. Hester** gets the smallest, strangest object against the boldest hip silhouette. Give the fruit enough contrast to survive reduction.
 
 Minna and Effie competed for the same portrait space as Petra. Isolde and Cress both had strong silhouettes, but would double up on Flora’s long vertical. Keep them in reserve.

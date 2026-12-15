@@ -19,7 +19,7 @@ Each enemy has one habit that asks something different of the party. Give single
 | Gloom Stalker | Single-target attacks hunt the hero with the least Health; Pounce Bleeds. | Keep Health even, or kill it first. |
 | Hollow Acolyte | Preys on the hero with the least Sanity; Chant gives every enemy 2 Block. | Focus it before Chant stacks Block. |
 | Censer Wraith | Fumes Burn every hero; Toll dims Torchlight. | Race it, or spend on the lantern. |
-| Weeping Seraph | Unbound at 52% Health: gains 3 Armor and passes Judgment a turn sooner. | Save Bleed and Stun for phase two. |
+| Weeping Seraph | Unbound at 52% Health: gains 3 Armor, dims Torchlight 2 and passes Judgment a turn sooner. | Save Bleed and Stun for phase two. |
 
 ## 1b. Resolve and Afflictions
 

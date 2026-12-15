@@ -1,4 +1,4 @@
-# Opalescent · Signature weapons II
+# Opalescent signature weapons II
 
 | # | First pitch | Revision |
 |---|---|---|

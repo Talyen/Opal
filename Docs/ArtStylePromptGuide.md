@@ -114,13 +114,13 @@ Three facing tests share the full style paragraph above. The other favorites use
 
 | Favorite | What to carry forward |
 | --- | --- |
-| [Frontier Duelist · First Blood at Dawn](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/e25f6e81-1475-4929-aa92-a3458174e905) | A loose coat and a wedge of light at the cheekbone let her stance and appraising look carry the challenge. |
-| [Relic Appraiser · A Better Offer](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/b83aa9a6-7ef6-4014-9474-a0aa53f0d318) | The capelet and censer establish identity. Her raised brow and presentation of the relic tell the story. |
-| [Exiled Choir Cantress · Lanternlight Invitation](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/39c62357-4944-4aff-b372-a610697e6855) | The velvet drape, raised lantern, and sense of a private invitation give her theatrical authority. |
-| [Bounty Marksman · Briarwood Tracker](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/5e3a3d24-106b-4501-afb0-3f9c6b4b72bb) | Moss wool, a short cloak, and a carved wooden crossbow make the woodland fantasy direction legible. |
-| [Exiled Choir Cantress · Facing & Pose Test](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/0c86b410-ed95-469d-b34d-cd4d86c05b9f) | The chain-wrapped hand at her chest adds character to a still pose. Amber lantern light accents the indigo cloth. |
-| [Relic Appraiser · Facing & Pose Test](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/4da36c52-ed7e-4964-a98b-ce4b1f91a41b) | The low-held censer and hand on the satchel read as a natural idle. The capelet carries the teal-to-emerald sweep. |
-| [Frontier Duelist · Facing & Pose Test](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/be8d248d-8849-4545-8e22-26d8f49e61e7) | The shoulder-rest rapier and thumb at the waist-cinch convey ease. The coat lining carries restrained garnet color. |
+| [Frontier Duelist: First Blood at Dawn](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/e25f6e81-1475-4929-aa92-a3458174e905) | A loose coat and a wedge of light at the cheekbone let her stance and appraising look carry the challenge. |
+| [Relic Appraiser: A Better Offer](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/b83aa9a6-7ef6-4014-9474-a0aa53f0d318) | The capelet and censer establish identity. Her raised brow and presentation of the relic tell the story. |
+| [Exiled Choir Cantress: Lanternlight Invitation](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/39c62357-4944-4aff-b372-a610697e6855) | The velvet drape, raised lantern, and sense of a private invitation give her theatrical authority. |
+| [Bounty Marksman: Briarwood Tracker](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/5e3a3d24-106b-4501-afb0-3f9c6b4b72bb) | Moss wool, a short cloak, and a carved wooden crossbow make the woodland fantasy direction legible. |
+| [Exiled Choir Cantress: Facing & Pose Test](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/0c86b410-ed95-469d-b34d-cd4d86c05b9f) | The chain-wrapped hand at her chest adds character to a still pose. Amber lantern light accents the indigo cloth. |
+| [Relic Appraiser: Facing & Pose Test](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/4da36c52-ed7e-4964-a98b-ce4b1f91a41b) | The low-held censer and hand on the satchel read as a natural idle. The capelet carries the teal-to-emerald sweep. |
+| [Frontier Duelist: Facing & Pose Test](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/be8d248d-8849-4545-8e22-26d8f49e61e7) | The shoulder-rest rapier and thumb at the waist-cinch convey ease. The coat lining carries restrained garnet color. |
 
 ## Enemy design
 

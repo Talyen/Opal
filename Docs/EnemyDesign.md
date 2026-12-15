@@ -1,6 +1,6 @@
 # Designing Opalescent enemies in Google Flow
 
-## Default batch · three thematic packs of three
+## Default batch: three thematic packs of three
 
 Design most enemies as members of an encounter. A normal review batch is **three distinct packs, each with one larger leader and two different minion designs**. A returning leader counts toward the nine. Keep its chosen render and generate only the missing members. See [The Bridal Court, Order of the Last Sun and The Drowned Chapel](Studies/EnemyPacks-2026-12-13.md).
 
@@ -10,8 +10,7 @@ Design most enemies as members of an encounter. A normal review batch is **three
 4. Assemble one row per pack on a common ground line, leader first and visibly larger. Check the silhouettes at thumbnail size. Cover the leader and see whether the minions still belong together. Try swapping a minion into another row. If it fits equally well, strengthen the shared idea.
 5. Record the briefs, links, exceptions and one review question per pack. Keep feedback on the whole group separate from changes to individual members. These are concept studies. Production scale, combat rules and roster selection remain open.
 
-## Optional study · compare treatments of one encounter
-
+## Optional study: compare treatments of one encounter
 
 1. Pick a small encounter. Read the ability names and effects in `web/src/content.ts`. Give each enemy a verb, a distinct outline and a place for the eye to land. Show what the creature is capable of while keeping its next action hidden.
 2. Write three pitches per role. For **archetype**, name a familiar creature and give it one disarming habit. For **anatomy**, ask which part of the body could make the sound or movement. For **place**, choose a local craft or custom and give the same material a different job on each body. Try a bowl as a jaw, a mask and a vessel.
@@ -37,7 +36,7 @@ Draw one full-body enemy in a sustained battle idle, feet planted. Level three-q
 - For a second pass, describe the winning traits again in text and change one relationship, such as the angle of the jaw against the chest. Compare alongside the original. Keep individual corrections in the study log.
 - Before promotion, inspect the downloaded file for real alpha, preview it with heroes on a battle background at gameplay size and check spacing, foot contact and hit areas. A pale preview alone cannot establish transparency. Follow the repository asset workflow for approved sources.
 
-## Cel shading comparison · 13 December 2026
+## Cel shading comparison, 13 December 2026
 
 ![Hero references on the left, cel studies in the middle, original enemies on the right](Studies/EnemyCelPass.jpg)
 
@@ -57,7 +56,7 @@ ANIME CEL PASS: Draw a finished hand-inked 2D anime production cel. Use bold tap
 
 For the next trial, reserve the smoke sentence for creatures that emit fumes. Both the singer and mastiff picked up stray smoke. Try grouping the mastiff’s bark into broad overlapping plates. Keep the toad’s new shadow shapes and test brighter emerald against them.
 
-## Two-tone comparison · 13 December 2026
+## Two-tone comparison, 13 December 2026
 
 ![Odette, Livia and Vita with the two-tone enemies and previous cel studies](Studies/EnemyTwoTone.jpg)
 
@@ -79,7 +78,7 @@ TWO-TONE ANIME CEL: A final hand-inked frame from a fast-moving 2D anime, econom
 | Livia | [Orchard Mastiff](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/83262fd9-2dee-4d19-baa6-f5aae81d1e0f) | The separated russet plates read well beside Livia’s coat tails. The white jaw is clearer, though the taller body and mane give the dog a leonine profile. Fine grain remains on the flanks. |
 | Vita | [Incense Toad](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/7aa440b2-7e59-4b5f-bb86-eb3a48a83780) | The emerald hooks and black shapes under the jaw read immediately. The plain dome loses the metalwork that connected it to the heroes’ gear. Test a single chased rim while keeping the flat skin. |
 
-## Creature design comparison · 13 December 2026
+## Creature design comparison, 13 December 2026
 
 ![Livia and Vita beside two new creatures and two returning creatures](Studies/EnemyCreatureStudy.jpg)
 

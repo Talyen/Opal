@@ -1,14 +1,14 @@
-# Opalescent enemy studies · 13 December 2026
+# Opalescent enemy studies, 13 December 2026
 
 ![Three approaches to the opening encounter, with eight finished studies and one outstanding brief](EnemyStudies-2026-12-13.jpg)
 
-**Pick one per column, then pick a row.** Which hunter, singer and source of fumes would you remember after one turn? Which group feels most at home opposite the heroes? A reply like “C1, A2, B3 · C as a family · keep the bow, lose the fruit” is enough. No selections yet.
+**Pick one per column, then pick a row.** Which hunter, singer and source of fumes would you remember after one turn? Which group feels most at home opposite the heroes? A reply like “C1, A2, B3; C as a family; keep the bow, lose the fruit” is enough. No selections yet.
 
 Each column reimagines one current role, from Gloom Stalker through Hollow Acolyte to Censer Wraith. Each row changes the starting point. All eight finished Flow previews measure 512 × 384, matching Vita and Odette. The sheet preserves the original framing. Check scale separately before casting.
 
 ## First impressions
 
-| Role | A · Familiar archetype | B · Ability becomes anatomy | C · The Last Orchard |
+| Role | A. Familiar archetype | B. Ability becomes anatomy | C. The Last Orchard |
 | --- | --- | --- | --- |
 | Stalker | [A1 Gravehound](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/c4215523-c3fc-420a-874c-787bd9723f6c) has a strong ridge of pale hackles. Lift the dark legs out of shadow. | [B1 Howlcat](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/9bb40bd4-f81d-47d6-8cca-d0eef2edd1c0) sells inflation. Try a smaller sac so it can plausibly pounce. | [C1 Orchard Mastiff](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/d2a8bb07-3b07-4b56-b1ca-5203a7ea40bd) reads as a possessive bulldog. Make the bowl rim clearer above the teeth. |
 | Acolyte | [A2 Abbey Singer](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/fbc1b93e-bb4d-4668-9a7e-1facebb68be3) has the clearest face. Try a more sympathetic expression. | [B2 Pipe Cantor](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/7ef4fa76-c678-4d1d-9841-e93f23232cc4) has a great diagonal. Shorten the pipes to give the head more room. | [C2 Choir Mistress](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/f3e60ad5-a618-4a5c-86fd-91edec613e2a) keeps her eerie courtesy even at small size. Open the cavity further to suggest singing. |

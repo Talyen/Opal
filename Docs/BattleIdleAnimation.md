@@ -69,7 +69,7 @@ The source videos run at 24 fps. The actions play faster using the original draw
 
 ## 6. Six simultaneous animations
 
-[Playback](../web/src/motion.ts) prefetches 10.4 MiB of compressed WebPs for this trial and decodes a moving window of two strips per actor, up to four frames. Each actor has at most one pending decode. Eviction destroys Pixi textures and their source, then closes the bitmap. A late frame holds the previous drawing. Keep the requested frame until it decodes, then catch up to the playback clock. Starting another motion cancels the wait so an old frame cannot replace a new pose. A failed load or decode falls back to the static sprite. Standard battles skip the trial downloads.
+[Playback](../web/src/motion.ts) prefetches 10.4 MiB of compressed WebPs for the Duelist in every battle and decodes a moving window of two strips per actor, up to four frames. Each actor has at most one pending decode. Eviction destroys Pixi textures and their source, then closes the bitmap. A late frame holds the previous drawing. Keep the requested frame until it decodes, then catch up to the playback clock. Starting another motion cancels the wait so an old frame cannot replace a new pose. A failed load or decode falls back to the static sprite.
 
 | Scenario | Decoded RGBA per copy of the texture data |
 | --- | ---: |

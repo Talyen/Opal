@@ -1,10 +1,10 @@
-# Opalescent enemy packs · 13 December 2026
+# Opalescent enemy packs, 13 December 2026
 
 ![Three packs with a larger leader on the left and two smaller minions](EnemyPacks-2026-12-13.jpg)
 
 Review one row at a time. The [pack workflow](../EnemyDesign.md) uses illustrative relative sizes. These designs have no assigned gameplay effects.
 
-## Follow-up · 13 December 2026
+## Follow-up, 13 December 2026
 
 **Paused at the Nano Banana 3 usage limit.** Flow declined the first new study, the bridal mantis. No new images completed in this follow-up and no fallback was submitted. The last completed image was C3 in the original batch.
 
@@ -16,17 +16,17 @@ Pending pitches for the next available batch, still open for review.
 - A broad fire keeper cradling a brazier and a wiry candle bearer beside the Ember Bearer.
 - A black ram idol with two slight attendants, a bowing devotee in a hare mask and a narrow-legged lamb. Bone masks and crimson cords connect the three.
 
-## A · The Bridal Court
+## A. The Bridal Court
 
 The palace has been empty for years. Its attendants still prepare a wedding gown every night.
 
-- **A1 [Palace Moth](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/4500d859-8b7c-4def-a2fa-c7efd3061f51)** retains the [original silk moth study](../EnemyDesign.md#creature-design-comparison--13-december-2026). Its eyespots and white ruff set the palette.
+- **A1 [Palace Moth](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/4500d859-8b7c-4def-a2fa-c7efd3061f51)** retains the [original silk moth study](../EnemyDesign.md#creature-design-comparison-13-december-2026). Its eyespots and white ruff set the palette.
 - **A2 [Silk Thief](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/352acdc1-9378-4b28-ad52-04ea2a696316)** carries the train low across its back.
 - **A3 [Veil Weaver](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/72af8c4d-85ae-4a89-99a4-cfe18119afa3)** holds a thread above a tall arch of legs.
 
 Does the human shape under the spider’s veil add to the horror, or should the face be more insectlike?
 
-## B · Order of the Last Sun
+## B. Order of the Last Sun
 
 The order saves the last ember of sunset in case dawn never comes. The circle repeats as a halo, a bowl and a black disk.
 
@@ -36,7 +36,7 @@ The order saves the last ember of sunset in case dawn never comes. The circle re
 
 Do the ceremonial uniforms make the cult too respectable, or is that part of the appeal?
 
-## C · The Drowned Chapel
+## C. The Drowned Chapel
 
 The oracle hears a voice in a shell. The diver brings offerings from the chapel floor and the cantor answers the voice.
 
@@ -48,7 +48,7 @@ Does the brass diving helm feel at home in Opalescent, or would a shell mask fit
 
 ## Prompt recipe
 
-Start with `Original Opalescent dark-fantasy character concept.` and one brief below. Separate the second sentence group into a wardrobe or anatomy paragraph at the line break. For A2 and A3 use the [creature design paragraph](../EnemyDesign.md#creature-design-comparison--13-december-2026). For both cults use the paragraph below. Finish with STYLE FUSION and the left-facing idle from the [enemy prompt](../EnemyDesign.md#enemy-prompt). No extra shading instructions or image ingredients.
+Start with `Original Opalescent dark-fantasy character concept.` and one brief below. Separate the second sentence group into a wardrobe or anatomy paragraph at the line break. For A2 and A3 use the [creature design paragraph](../EnemyDesign.md#creature-design-comparison-13-december-2026). For both cults use the paragraph below. Finish with STYLE FUSION and the left-facing idle from the [enemy prompt](../EnemyDesign.md#enemy-prompt). No extra shading instructions or image ingredients.
 
 ```text
 CHARACTER DESIGN: Give this adult cultist the charisma and distinctive personal fashion of a flagship anime fantasy RPG character. Design at three scales. Establish a bold silhouette and clear color blocks. Sculpt the layers between them with inventive tailoring, overlapping lengths, fitted and voluminous forms, and deliberate openings. Cluster exquisite small details where materials meet and leave quieter areas for contrast. Carry a related shape or secondary hue from the face and hair through the waist to the footwear, varying its scale and purpose. Let posture and the fit of the clothes convey individual devotion and menace. Invent the finishing touches freely. No bells.

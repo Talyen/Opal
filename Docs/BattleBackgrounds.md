@@ -46,7 +46,7 @@ STYLE FUSION: Studio Trigger × Hades. Build the composition from bold angular s
 Render an edge-to-edge scene with an opaque background. Preserve the requested camera, foreground clearance, and readable path through the scene. No transparency, decorative borders, labels, text, logos, or UI.
 ```
 
-### First studies · 13 December 2026
+### First studies, 13 December 2026
 
 **The Last Orchard**
 

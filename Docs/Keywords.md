@@ -33,8 +33,8 @@ Opalescent uses Alchemy’s keyword set except Mana and adds **Sanity** and **To
 | Wish | `#f0abfc` | Choose one reward from an offer, normally three choices. | Live as spoils: after the first and third battles, choose one of three from `rewards.ts`. |
 | Consume | `#a78bfa` | Consumed abilities can't be used again this battle. | Stub: `consumeAbility`. |
 | Gold | `#fde047` on a 15% gold pill | Exchanged for goods and services. | Stub: `spendGold`. |
-| Sanity | `#c8a2f7` | A hero's nerve. Low Sanity frays and can break into Affliction; a Resolve check may make the hero Virtuous instead. | Live: 0 to 10. Lucid at 6 or more, Frayed below, Resolve check at 0. Stalwart resets to 5 and adds 1 damage. A failed check rolls one Affliction from `afflictions.ts`; see [Resolve and Afflictions](CombatDesignPrinciples.md#resolve-and-afflictions). |
-| Torchlight | `#ffb464` | The party's shared light. It sets the scene's lighting and gives bonuses or penalties as it rises and falls. | Live: 1 to 10, starting at 8, dimming 1 each round and carrying between battles. Below 4, enemy hits deal 1 more. Below 5, enemy Sanity drain is 1 more. The Wraith's Toll dims it 1. |
+| Sanity | `#c8a2f7` | A hero's nerve. Low Sanity frays and can break into Affliction; a Resolve check may make the hero Stalwart instead. | Live: 0 to 10. Lucid at 6 or more, Frayed below, Resolve check at 0. Stalwart resets to 5, adds 1 damage and brightens Torchlight 2. A failed check rolls one Affliction from `afflictions.ts`; see [Resolve and Afflictions](CombatDesignPrinciples.md#1b-resolve-and-afflictions). |
+| Torchlight | `#ffb464` | The party's shared light. It sets the scene's lighting and gives bonuses or penalties as it rises and falls. | Live: 1 to 10, starting at 8, dimming 1 each round and carrying between battles. Below 4, enemy hits deal 1 more. Below 5, enemy Sanity drain is 1 more. Stalwart and Aegis brighten it 2, and Lamp Oil and the Brazier restore 4. The Wraith's Toll dims it 1, and the Seraph's unbinding 2. |
 
 ## Rules in detail
 
