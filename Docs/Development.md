@@ -41,7 +41,7 @@ Aim for a run that can be lost: the greedy policy should win roughly half the ti
 | Ribbon, Torchlight flame, the Battle Menu button and stage taps or holds | `ui/battleHud.ts` |
 | Medallions and tooltip, health bars and statuses | `ui/actionBar.ts`, `ui/worldBars.ts` |
 | Profile, Battle Menu and combatant details | `ui/modals.ts`, `ui/combatantInfo.ts` |
-| Ultimate cut-in, resolve and phase banners | `ui/overlays.ts` |
+| Ultimate cut-in, the Resolve verdict over its hero and the phase banner | `ui/overlays.ts` |
 | Keyboard shortcuts, `holdable` and the input gate that prevents casts on release | `ui/keyboard.ts`, `ui/dom.ts` |
 | Title, between-battle offers and results | `ui/screens/title.ts`, `ui/screens/event.ts`, `ui/screens/result.ts`. The engine calls the Shrine screen `shrine` and the spoils screen `reward`; both share the event screen. |
 | Interface styling and icons | `styles.css`, `icons.ts`, [palette](Palette.md) and [keyword colors](Keywords.md) |
