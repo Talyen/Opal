@@ -112,15 +112,12 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     menuWrap.setAttribute('aria-modal', 'true');
     menuWrap.setAttribute('aria-label', 'Battle Menu');
 
+    // Like a sheet: tapping outside, Esc or the gear closes it, so it needs no title, Resume or ×.
+    const soundLabel = () => (sound.muted ? 'Unmute' : 'Mute');
     menuWrap.innerHTML = `<section class="menu-modal panel z">
-      <div class="menu-hd">
-        <h3>Menu</h3>
-        <button type="button" class="close-btn" aria-label="Close Menu">${iconSvg('x', { size: ICON_SM })}</button>
-      </div>
       ${relics.map((r) => `<div class="menu-relic"><b>${r.name}</b><p>${r.description}</p></div>`).join('')}
       <div class="menu-actions">
-        <button type="button" class="btn" id="m-resume">Resume</button>
-        <button type="button" class="btn" id="m-sound">${sound.muted ? 'Sound Off' : 'Sound On'}</button>
+        <button type="button" class="btn" id="m-sound">${soundLabel()}</button>
         <button type="button" class="btn" id="m-restart">Restart Run</button>
         <button type="button" class="btn" id="m-title">Return to Title</button>
       </div>
@@ -128,13 +125,11 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
 
     layer.appendChild(menuWrap);
     menuWrap.addEventListener('pointerdown', (ev) => { if (ev.target === menuWrap) closeMenu(); });
-    menuWrap.querySelector('.close-btn')!.addEventListener('click', () => closeMenu());
-    menuWrap.querySelector('#m-resume')!.addEventListener('click', () => closeMenu());
     const mSound = menuWrap.querySelector<HTMLButtonElement>('#m-sound')!;
     mSound.addEventListener('click', () => {
       sound.unlock();
       sound.toggleMute();
-      mSound.textContent = sound.muted ? 'Sound Off' : 'Sound On';
+      mSound.textContent = soundLabel();
     });
     menuWrap.querySelector('#m-restart')!.addEventListener('click', () => {
       sound.playCardSelect();

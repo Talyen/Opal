@@ -1060,28 +1060,13 @@ button:focus-visible {
 /* ---------- Lightweight Battle Menu Modal ---------- */
 .menu-modal {
   position: relative;
-  width: 420px;
-  padding: 26px 28px 28px;
+  width: 360px;
+  padding: 22px;
   border-radius: var(--r-lg);
   border: 1.5px solid var(--gold-mid);
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-
-.menu-modal .menu-hd {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--hairline);
-}
-
-.menu-modal h3 {
-  margin: 0;
-  font-size: var(--fs-xl);
-  font-weight: 600;
-  color: var(--gold-bright);
 }
 
 .menu-modal .menu-relic {
@@ -1108,7 +1093,6 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 4px;
 }
 
 .menu-modal .btn {
