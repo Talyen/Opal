@@ -452,7 +452,7 @@ button:focus-visible {
   color: var(--gold-bright);
 }
 
-/* ---------- Top-Right: Two Quiet Rounded Icon Buttons (>= 52px) ---------- */
+/* ---------- Top-Right: the Battle Menu as a bare engraved glyph on a 56px target ---------- */
 .util {
   top: 14px;
   right: 16px;
@@ -464,20 +464,17 @@ button:focus-visible {
 .ubtn {
   width: var(--icon-btn);
   height: var(--icon-btn);
-  border-radius: var(--r-md);
+  border-radius: var(--r-pill);
   display: grid;
   place-items: center;
-  color: var(--text-2);
-  background: color-mix(in srgb, var(--ink) 80%, transparent);
-  border: 1.5px solid var(--gold-dim);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.75);
-  transition: border-color .18s, color .18s, background .18s;
+  color: var(--text-muted);
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.9)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
+  transition: color .18s, scale .18s var(--ease);
 }
 
 .ubtn:hover {
-  border-color: var(--gold-bright);
   color: var(--gold-bright);
-  background: var(--ink-2);
+  scale: 1.06;
 }
 
 /* ---------- Bottom-Center: Circular Gacha-Style Action Bar ---------- */
