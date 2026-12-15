@@ -731,13 +731,10 @@ button:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 11px;
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--gold-base) 14%, transparent);
-  border: 1px solid var(--gold-dim);
-  font-family: var(--sans);
-  font-size: var(--fs-xs);
-  font-weight: 700;
+  /* A bare hourglass and count, as in the Profile: no pill within the tooltip. */
+  font-family: var(--serif);
+  font-size: var(--fs-md);
+  font-weight: 600;
   color: var(--gold-bright);
   font-variant-numeric: tabular-nums;
 }
