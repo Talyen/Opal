@@ -202,6 +202,10 @@ button:focus-visible {
   font-weight: 700;
   color: var(--kw);
 }
+.kw-leech {
+  color: color-mix(in srgb, var(--kw) 48%, var(--text-bright));
+}
+
 .kw-pill {
   padding: 0 4px;
   border-radius: 4px;
@@ -459,7 +463,7 @@ button:focus-visible {
   color: var(--gold-bright);
 }
 
-.torch-tip p {
+.torch-tip .torch-copy {
   margin: 6px 0 0;
   font-family: var(--sans);
   font-size: var(--fs-xs);
@@ -1081,7 +1085,7 @@ button:focus-visible {
   color: var(--gold-bright);
 }
 
-.menu-modal .menu-relic p {
+.menu-modal .relic-copy {
   margin: 2px 0 0;
   font-style: italic;
   font-size: var(--fs-sm);
@@ -1320,25 +1324,40 @@ button:focus-visible {
   position: absolute;
   left: 82px;
   bottom: 138px;
+  text-align: center;
 }
 
 .title-lockup h1 {
   margin: 0;
-  font-size: 88px;
+  font-size: 122px;
+  text-transform: uppercase;
+  letter-spacing: .13em;
+  padding-left: .13em;
+  background: linear-gradient(180deg, var(--text-bright) 25%, var(--gold-light) 70%, var(--gold-deep));
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 20px rgba(0, 0, 0, .9));
   font-weight: 500;
   line-height: 0.92;
   color: var(--text);
-  text-shadow: 0 6px 34px rgba(0, 0, 0, 0.95);
-}
-
-.title-lockup h1 em {
-  font-weight: 400;
-  color: var(--gold-bright);
 }
 
 .title-lockup .actions {
   margin-top: 32px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
 }
+
+.title-lockup .actions::before, .title-lockup .actions::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, var(--gold-base));
+}
+
+.title-lockup .actions::after { transform: rotate(180deg); }
+
 
 /* ---------- Shrine Screen (Readable 48px Portraits + Rounded Emblems) ---------- */
 .shrine .dark {
@@ -1358,6 +1377,7 @@ button:focus-visible {
 }
 
 .shrine-hero {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1387,8 +1407,9 @@ button:focus-visible {
 }
 
 .shrine-hero .bar {
-  width: 52px;
-  height: 6px;
+  display: flex;
+  width: 66px;
+  height: 9px;
   border-radius: var(--r-pill);
   background: var(--ink-well);
   border: 1px solid color-mix(in srgb, var(--gold-base) 42%, transparent);
@@ -1399,6 +1420,43 @@ button:focus-visible {
   display: block;
   height: 100%;
   background: linear-gradient(90deg, var(--ally-mid), var(--ally-hi));
+}
+
+.shrine-hero .bar .recovery {
+  background: var(--ally-soft);
+  box-shadow: 0 0 8px var(--ally-hi);
+  transition: width .2s;
+}
+
+.condition {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  padding: 12px 20px;
+  background: var(--ink-2);
+  border: 1px solid var(--gold-mid);
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm);
+  white-space: pre;
+  pointer-events: none;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, .7);
+}
+
+.condition > strong:first-child {
+  display: block;
+  color: var(--gold-light);
+  font-size: var(--fs-lg);
+}
+
+.shrine-hero:hover .condition, .shrine-hero:focus .condition { display: block; }
+.shrine-party:has(.shrine-hero:hover) .shrine-hero:not(:hover) .condition { display: none; }
+
+.taken {
+  color: var(--gold-light);
+  filter: drop-shadow(0 0 14px var(--gold-deep));
+  margin-bottom: 10px;
 }
 
 .shrine-flame {
@@ -1452,33 +1510,34 @@ button:focus-visible {
 }
 
 .path-marks i {
-  width: 10px;
-  height: 10px;
-  border-radius: var(--r-pill);
-  border: 1.5px solid var(--gold-dim);
-  background: var(--ink-well);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  color: var(--text-dim);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .9));
 }
 
-.path-marks i.boss {
-  width: 14px;
-  height: 14px;
+.path-marks i.done { color: var(--gold-base); }
+.path-marks i.here, .path-marks i.fell {
+  color: var(--flame-pale);
+  filter: drop-shadow(0 0 6px var(--flame));
+  position: relative;
 }
 
-.path-marks i.done {
-  background: var(--gold-mid);
-  border-color: var(--gold-mid);
-}
-
-.path-marks i.here {
-  border-color: var(--gold-bright);
-  background: var(--flame);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--flame) 55%, transparent);
+.path-marks i.here::after, .path-marks i.fell::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  transform: rotate(45deg);
 }
 
 .path-marks i.fell {
-  border-color: var(--foe-bright);
-  background: var(--foe-lo);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--foe) 55%, transparent);
+  color: var(--foe-bright);
+  filter: drop-shadow(0 0 6px var(--foe-mid));
 }
 
 .shrine-emblems {
@@ -1519,7 +1578,14 @@ button:focus-visible {
 
 /* ---------- Result Screen ---------- */
 .result .key {
-  filter: brightness(.36) saturate(.78);
+  filter: brightness(.72) saturate(.85);
+}
+
+.result .key::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(65deg, var(--ink-page), transparent 62%);
 }
 
 /* The result sits where the title does, bottom left, clear of the art. */
@@ -1549,12 +1615,34 @@ button:focus-visible {
   gap: 16px;
 }
 
-.result-path .path-marks i {
-  width: 14px;
-  height: 14px;
+.result-path .path-marks svg { width: 32px; height: 32px; }
+
+.menu-modal .path-marks {
+  justify-content: center;
+  margin-bottom: 10px;
 }
 
-.result-path .path-marks i.boss {
-  width: 20px;
-  height: 20px;
+.profile-browse {
+  display: flex;
+  align-items: center;
 }
+
+.profile-browse button {
+  width: 39px;
+  height: 80px;
+  color: var(--gold-base);
+  font-size: 44px;
+}
+
+.profile-browse button:hover { color: var(--gold-pale); }
+
+/* Interim glyph faces use the same charge mask as future illustrations. */
+.card .clip img[src^="data:image/svg"], .profile-ab .ab-orb[src^="data:image/svg"] {
+  padding: 21%;
+  background: radial-gradient(circle at 48% 35%, var(--face, var(--bronze-hover)), var(--ink-well) 81%);
+}
+
+.card.basic { --face: var(--bronze-hover); }
+.card.skill { --face: var(--block-lo); }
+.card.ultimate { --face: var(--foe-lo); }
+.profile-ab .ab-orb[src^="data:image/svg"] { padding: 10px; }

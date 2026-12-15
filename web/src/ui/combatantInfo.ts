@@ -43,8 +43,6 @@ export function statuses(u: Combatant): Status[] {
     else if (tier === 'virtuous') out.push({ icon: 'crown', color: PALETTE.goldLight, name: 'Stalwart', desc: 'Resolve holds. Deals 1 more damage.' });
     else if (tier === 'frayed') out.push({ icon: 'brain', color: KEYWORDS.sanity.color, name: 'Frayed', desc: 'Nerves strained. One more blow may break them.' });
   }
-  const intent = revealedIntent(u);
-  if (intent) out.push(intent);
   if (u.isBoss && u.bossPhaseTwo) out.push({ icon: 'zap', color: PALETTE.boss, name: 'Unbound', desc: 'Passes Judgment a turn sooner.' });
   return out;
 }
@@ -57,7 +55,7 @@ export function intendedAbility(u: Combatant): Ability | null {
 }
 
 /** A revealed intent shows on stage as an eye with the damage it will deal. */
-function revealedIntent(u: Combatant): Status | null {
+export function revealedIntent(u: Combatant, torchlight: number): Status | null {
   const a = intendedAbility(u);
   if (!a) return null;
   const dmg = a.effects.find((e) => e.type === 'damage');
@@ -66,7 +64,7 @@ function revealedIntent(u: Combatant): Status | null {
     color: PALETTE.goldLight,
     name: `Next: ${a.name}`,
     desc: a.description,
-    count: dmg?.type === 'damage' ? dmg.amount : undefined
+    count: dmg?.type === 'damage' ? dmg.amount + Number(torchlight < TORCH_FAILING) : undefined
   };
 }
 
@@ -75,16 +73,16 @@ export function intentLine(engine: CombatEngine, u: Combatant): string {
   if (u.isHero) return '';
   const a = intendedAbility(u);
   if (!a) return '';
-  const torch = engine.torchlight < TORCH_FAILING ? '\nThe failing light adds 1 damage.' : '';
-  return `<div class="st-row">${iconSvg('eye', { size: ICON_SM, color: PALETTE.goldBase })}<div><b>${a.name}</b>${formatLines(a.description + torch)}</div></div>`;
+  const torch = engine.torchlight < TORCH_FAILING ? 'The failing light adds 1 damage.' : '';
+  return `<div class="st-row">${iconSvg('eye', { size: ICON_SM, color: PALETTE.goldBase })}<div><b>${a.name}</b>${formatLines(torch)}</div></div>`;
 }
 
 export const torchCopy = (t: number) =>
   t < TORCH_FAILING
-    ? { name: 'Failing', desc: 'The dark deepens. Enemy blows land harder.' }
+    ? { name: 'Failing', desc: 'Enemy hits deal 1 extra damage. Attacks that drain Sanity take 1 more.' }
     : t < TORCH_GUTTERING
-      ? { name: 'Guttering', desc: 'The flame gutters. Dread weighs heavier on the mind.' }
-      : { name: 'Steady', desc: 'The lantern burns steady.' };
+      ? { name: 'Guttering', desc: 'Attacks that drain Sanity take 1 more. Below 4, hits also deal 1 extra damage.' }
+      : { name: 'Steady', desc: 'Lose 1 light each round. Below 5, attacks that drain Sanity take 1 more.' };
 
 /** Unified cooldowns (no SP): Basics are always ready. */
 export const cooldownOf = (hero: Combatant, kind: AbilityKind) =>

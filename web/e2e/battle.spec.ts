@@ -146,3 +146,26 @@ test('clearing the first encounter leads to spoils', async ({ page }) => {
   await page.waitForFunction(() => window.__OPAL_ENGINE__.screen === 'reward');
   await expect(page.locator('.screen.shrine .offer')).toHaveCount(3);
 });
+
+test('inspecting a cooling Ultimate and browsing profiles leaves the action intact', async ({ page }) => {
+  const before = await state(page);
+  await page.keyboard.press('3');
+  await expect(page.locator('.card-tip.on .cd-pill')).toHaveText('2');
+  await page.locator('.coin.now').click();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('dialog', { name: 'Crimson' })).toBeVisible();
+  await page.getByRole('button', { name: 'Previous combatant' }).click();
+  await expect(page.getByRole('dialog', { name: 'Duelist' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  expect((await state(page)).target).toBe(before.target);
+  expect((await state(page)).kind).toBe(before.kind);
+});
+
+test('sound shortcut keeps the menu and route in sync', async ({ page }) => {
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.path-marks .here.battle')).toHaveCount(1);
+  await page.keyboard.press('m');
+  await expect(page.locator('#m-sound')).toHaveText('Unmute');
+  await page.locator('#m-sound').click();
+  await expect(page.locator('#m-sound')).toHaveText('Mute');
+});

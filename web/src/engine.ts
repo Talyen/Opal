@@ -49,6 +49,22 @@ export const TORCH_GUTTERING = 5;
 const BOSS_OPENING_BLOCK = 2;
 /** Health the Shrine's brazier restores to every living hero, alongside Torchlight and Sanity. */
 const BRAZIER_HEAL = 3;
+
+export const restoredLight = (light: number) => Math.min(TORCH_MAX, light + 4);
+
+export type Offering = RewardId | 'brazier' | 'rations' | 'reliquary';
+
+/** Shared by the party strip and the actual recovery, including revivals. */
+export function healthAfterOffer(h: Combatant, offer: Offering) {
+  if (offer === 'dressing') return Math.min(h.maxHP, Math.max(0, h.currentHP) + 5);
+  if (offer === 'rations') {
+    if (h.currentHP <= 0) return Math.round(h.maxHP * 0.45);
+    return Math.min(h.maxHP, h.currentHP + Math.round(h.maxHP * 0.4));
+  }
+  if (offer === 'brazier' && h.currentHP > 0) return Math.min(h.maxHP, h.currentHP + BRAZIER_HEAL);
+  return h.currentHP;
+}
+
 /** Block the Bulwark Charm grants every hero at the start of each battle. */
 const BULWARK_BLOCK = 2;
 /** Armor the Seraph gains when the Choir is unbound. */
@@ -147,6 +163,7 @@ export class CombatEngine {
   screen: AppScreen = 'title';
   currentNodeIndex = 1;
   torchlight = TORCH_START;
+  takenOffer: Offering | null = null;
   shrineChoiceMade = false;
   shrineResultText: string | null = null;
   /** Relics held this run, in the order they were claimed. */
@@ -385,6 +402,7 @@ export class CombatEngine {
     this.heroes = makeStartingParty();
     this.torchlight = TORCH_START;
     this.relics = [];
+    this.takenOffer = null;
     this.shrineChoiceMade = false;
     this.shrineResultText = null;
     this.rewardOffers = [];
@@ -426,12 +444,14 @@ export class CombatEngine {
       this.rebuildTurnQueue();
       void this.advanceToNextTurn(this.runGeneration);
     } else if (stop.kind === 'shrine') {
+      this.takenOffer = null;
       this.shrineChoiceMade = false;
       this.shrineResultText = null;
       this.screen = 'shrine';
       this.emit();
     } else {
       this.rewardOffers = this.drawRewardOffers();
+      this.takenOffer = null;
       this.rewardResultText = null;
       this.screen = 'reward';
       this.emit();
@@ -450,6 +470,7 @@ export class CombatEngine {
 
   chooseReward(id: RewardId) {
     if (this.screen !== 'reward' || this.rewardResultText !== null || !this.rewardOffers.includes(id)) return;
+    this.takenOffer = id;
     const def = rewardById(id);
     const living = this.heroes.filter((h) => h.currentHP > 0);
     switch (id) {
@@ -471,16 +492,14 @@ export class CombatEngine {
       case 'dressing':
         for (const h of this.heroes) {
           if (h.currentHP <= 0) {
-            h.currentHP = Math.min(h.maxHP, 5);
             calm(h);
             h.sanity = Math.max(4, h.sanity);
-          } else {
-            h.currentHP = Math.min(h.maxHP, h.currentHP + 5);
           }
+          h.currentHP = healthAfterOffer(h, id);
         }
         break;
       case 'oil':
-        this.torchlight = Math.min(TORCH_MAX, this.torchlight + 4);
+        this.torchlight = restoredLight(this.torchlight);
         break;
       default:
         break;
@@ -497,11 +516,12 @@ export class CombatEngine {
 
   chooseShrine(choice: 'brazier' | 'rations' | 'reliquary') {
     if (this.shrineChoiceMade) return;
+    this.takenOffer = choice;
     if (choice === 'brazier') {
-      this.torchlight = Math.min(TORCH_MAX, this.torchlight + 4);
+      this.torchlight = restoredLight(this.torchlight);
       for (const h of this.heroes) {
         if (h.currentHP > 0) {
-          h.currentHP = Math.min(h.maxHP, h.currentHP + BRAZIER_HEAL);
+          h.currentHP = healthAfterOffer(h, choice);
           h.sanity = Math.min(SANITY_MAX, h.sanity + 3);
           if (h.resolveState === 'afflicted' && h.sanity >= 5) calm(h);
         }
@@ -512,13 +532,11 @@ export class CombatEngine {
       let revived = false;
       for (const h of this.heroes) {
         if (h.currentHP <= 0) {
-          h.currentHP = Math.round(h.maxHP * 0.45);
           h.sanity = Math.max(4, h.sanity);
           calm(h);
           revived = true;
-        } else {
-          h.currentHP = Math.min(h.maxHP, h.currentHP + Math.round(h.maxHP * 0.4));
         }
+        h.currentHP = healthAfterOffer(h, choice);
       }
       this.shrineResultText = revived
         ? 'Warm bread and spiced wine pull the fallen back from the brink.'

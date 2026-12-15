@@ -1,4 +1,5 @@
 // Bottom-center circular cooldown action bar (no SP): one medallion per ability kind.
+import { abilityFace } from './abilityFace';
 import { sound } from '../audio';
 import { iconSvg } from '../icons';
 import type { AbilityKind, Combatant } from '../types';
@@ -124,7 +125,8 @@ export function createActionBar({ engine, gate }: UiContext) {
         const a = hero.abilities.find((x) => x.kind === c.kind);
         if (!a) continue;
         if (c.heroId !== hero.id) {
-          c.img.src = a.cardArt;
+          c.img.src = abilityFace(a);
+          if (c.charge) (c.charge.firstElementChild as HTMLImageElement).src = c.img.src;
           c.heroId = hero.id;
           c.lastCd = null;
         }
@@ -133,6 +135,8 @@ export function createActionBar({ engine, gate }: UiContext) {
         c.el.classList.toggle('sel', sel);
         c.el.classList.toggle('dark', !usable);
         c.el.setAttribute('aria-label', a.name);
+        c.el.setAttribute('aria-pressed', String(sel));
+        c.el.setAttribute('aria-disabled', String(!usable));
 
         if ((c.kind === 'skill' || c.kind === 'ultimate') && c.charge) {
           const cd = cooldownOf(hero, c.kind);
@@ -140,7 +144,6 @@ export function createActionBar({ engine, gate }: UiContext) {
           const max = Math.max(cdMax.get(cdKey) ?? 0, cd, a.cooldownTurns ?? (c.kind === 'skill' ? 2 : 4));
           cdMax.set(cdKey, max);
           const sameHero = c.lastCd !== null;
-          (c.charge.firstElementChild as HTMLImageElement).src = a.cardArt;
           c.charge.style.height = `${cd > 0 ? (1 - cd / max) * 100 : 100}%`;
           c.el.classList.toggle('cooling', cd > 0);
           if (sameHero && c.lastCd! > 0 && cd === 0) {
@@ -166,6 +169,7 @@ export function createActionBar({ engine, gate }: UiContext) {
     const c = cards.find((x) => x.kind === kind)!;
     if (hero && a && !canUse(hero, a)) {
       deny(c.el);
+      showCardTip(kind);
       return;
     }
     sound.playCardSelect();

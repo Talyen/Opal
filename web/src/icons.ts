@@ -1,3 +1,6 @@
+import axe from '@phosphor-icons/core/assets/fill/axe-fill.svg?raw';
+import handHeart from '@phosphor-icons/core/assets/fill/hand-heart-fill.svg?raw';
+import wine from '@phosphor-icons/core/assets/fill/wine-fill.svg?raw';
 import arrowUpSvg from '@phosphor-icons/core/assets/fill/arrow-fat-up-fill.svg?raw';
 import brainSvg from '@phosphor-icons/core/assets/fill/brain-fill.svg?raw';
 import crosshairSvg from '@phosphor-icons/core/assets/fill/crosshair-fill.svg?raw';
@@ -28,6 +31,7 @@ import snowflakeSvg from '@phosphor-icons/core/assets/fill/snowflake-fill.svg?ra
 import spiralSvg from '@phosphor-icons/core/assets/fill/spiral-fill.svg?raw';
 
 const RAW_ICONS = {
+  axe, handHeart, wine,
   arrowUp: arrowUpSvg,
   brain: brainSvg,
   crosshair: crosshairSvg,

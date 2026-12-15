@@ -57,3 +57,26 @@ test('arrows move between offerings, and Enter takes one and presses on without 
   expect(s.node).toBe(5);
   expect(s.busy).toBe(false);
 });
+
+test('Rations preview matches revival and the chosen spotlight persists', async ({ page }) => {
+  await open(page, '?shrine=1');
+  await page.evaluate(() => { window.__OPAL_ENGINE__.heroes[1].currentHP = 0; });
+  await page.keyboard.press('ArrowRight');
+  const fallen = page.locator('.shrine-hero').nth(1);
+  await fallen.hover();
+  await expect(fallen.locator('.condition')).toContainText('Fallen');
+  const preview = await fallen.locator('.recovery').evaluate((bar: HTMLElement) => bar.style.width);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.shrine > .dark')).toHaveCSS('--hx', '44%');
+  expect(await fallen.locator('.bar i').first().evaluate((bar: HTMLElement) => bar.style.width)).toBe(preview);
+});
+
+test('spoils keep the won landscape and show capped Lamp Oil', async ({ page }) => {
+  await open(page, '?spoils=1&seed=42');
+  const scene = page.locator('.shrine .key');
+  const initial = await scene.getAttribute('style');
+  await expect(page.locator('.detail')).toContainText('8 → 10');
+  await page.keyboard.press('Enter');
+  await expect(scene).toHaveAttribute('style', initial!);
+  expect((await state(page)).torchlight).toBe(10);
+});

@@ -10,9 +10,12 @@ const KEY_KINDS: Record<string, AbilityKind> = { '1': 'basic', '2': 'skill', '3'
 
 export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modals) {
   window.addEventListener('keydown', (e) => {
+    if (e.repeat && ['Enter', ' ', 'Escape', '1', '2', '3'].includes(e.key)) {
+      e.preventDefault();
+      return;
+    }
     if (e.key === 'm' || e.key === 'M') {
-      sound.unlock();
-      sound.toggleMute();
+      if (!e.repeat) modals.toggleSound();
       return;
     }
     if (e.key === 'Escape') {
@@ -23,6 +26,11 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
       return;
     }
     if (engine.screen !== 'battle') return;
+    if (modals.profileOpen && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      e.preventDefault();
+      modals.cycleProfile(e.key === 'ArrowRight' ? 1 : -1);
+      return;
+    }
     if (modals.anyOpen) return;
     if (!engine.isPlayerTurn) return;
 

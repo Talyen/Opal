@@ -92,7 +92,7 @@ async function bootstrap() {
     if (!go) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    go.click();
+    if (!e.repeat) go.click();
   }, { capture: true });
 
   // ---------- Frame sync ----------

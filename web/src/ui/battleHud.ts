@@ -6,7 +6,7 @@ import { iconSvg } from '../icons';
 import { createActionBar } from './actionBar';
 import { torchCopy } from './combatantInfo';
 import type { UiContext } from './context';
-import { el, holdable, ICON_MD } from './dom';
+import { el, formatLines, holdable, ICON_MD } from './dom';
 import type { Modals } from './modals';
 import { createWorldBars } from './worldBars';
 
@@ -140,7 +140,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     torchWrap.style.setProperty('--t', (t / TORCH_MAX).toFixed(2));
     torchWrap.classList.toggle('low', t >= TORCH_FAILING && t < TORCH_GUTTERING);
     torchWrap.classList.toggle('fail', t < TORCH_FAILING);
-    torchTip.innerHTML = `<h4>Torchlight ${t}: ${tc.name}</h4><p>${tc.desc}</p>${
+    torchTip.innerHTML = `<h4>Torchlight ${t}: ${tc.name}</h4><div class="torch-copy">${formatLines(tc.desc)}</div>${
       relics.map((r) => `<div class="relic-note">${r.name}</div>`).join('')
     }`;
   }

@@ -1,4 +1,6 @@
 // Centered Combatant Profile modal and the lightweight Battle Menu. One open at a time.
+import { abilityFace } from './abilityFace';
+import { pathMarks } from './screens/event';
 import { sound } from '../audio';
 import { type IconName, iconSvg } from '../icons';
 import { cooldownOf, intentLine, statuses } from './combatantInfo';
@@ -27,11 +29,20 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
   let profileWrap: HTMLElement | null = null;
   let menuWrap: HTMLElement | null = null;
 
+  let profileId = '';
+  function cycleProfile(step: number) {
+    const living = engine.allUnits.filter((u) => u.currentHP > 0);
+    if (!living.length) return;
+    const index = living.findIndex((u) => u.id === profileId);
+    openProfile(living[(index + step + living.length) % living.length].id);
+  }
+
   function openProfile(id: string) {
     closeMenu();
     const u = engine.unitById(id);
     if (!u) return;
     closeProfile();
+    profileId = id;
     const st = statuses(u);
 
     // Like the Battle Menu, it closes by tapping outside or Esc, so it carries no close button.
@@ -50,7 +61,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
                 : a.cooldownTurns
                   ? `<span class="cd-tag">${iconSvg('hourglass', { size: ICON_SM, color: PALETTE.textDim })}${a.cooldownTurns}</span>`
                   : '';
-            const orb = a.cardArt ? `<img class="ab-orb" src="${a.cardArt}" alt=""/>` : '';
+            const orb = a.cardArt ? `<img class="ab-orb" src="${abilityFace(a)}" alt=""/>` : '';
             return `<div class="profile-ab ${a.cardArt ? '' : 'no-art'}">
               ${orb}
               <div>
@@ -68,7 +79,11 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
 
     profileWrap.innerHTML = `<section class="profile panel z">
       <div class="profile-left">
-        <div class="portrait-box"><img src="${u.portraitPath}" alt="${u.name}"/></div>
+        <div class="profile-browse">
+          <button type="button" aria-label="Previous combatant">‹</button>
+          <div class="portrait-box"><img src="${u.portraitPath}" alt="${u.name}"/></div>
+          <button type="button" aria-label="Next combatant">›</button>
+        </div>
         <h3>${u.name}</h3>
         <div class="sub">${u.title}</div>
         <div class="profile-hp ${u.isHero ? '' : 'foe'}"><i style="width:${pct(u)}%"></i></div>
@@ -91,6 +106,9 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     </section>`;
 
     layer.appendChild(profileWrap);
+    profileWrap.querySelectorAll('.profile-browse button').forEach((button, i) => {
+      button.addEventListener('click', () => cycleProfile(i ? 1 : -1));
+    });
     profileWrap.addEventListener('pointerdown', (ev) => { if (ev.target === profileWrap) closeProfile(); });
     hooks.onLayoutChange();
   }
@@ -100,6 +118,17 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     profileWrap.remove();
     profileWrap = null;
     hooks.onLayoutChange();
+  }
+
+  function soundLabel() {
+    return iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: ICON_SM }) + (sound.muted ? 'Unmute' : 'Mute');
+  }
+
+  function toggleSound() {
+    sound.unlock();
+    sound.toggleMute();
+    const button = menuWrap?.querySelector('#m-sound');
+    if (button) button.innerHTML = soundLabel();
   }
 
   function openMenu() {
@@ -115,9 +144,9 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     menuWrap.setAttribute('aria-label', 'Battle Menu');
 
     // Like a sheet: tapping outside, Esc or the gear closes it, so it needs no title, Resume or ×.
-    const soundLabel = () => (sound.muted ? 'Unmute' : 'Mute');
     menuWrap.innerHTML = `<section class="menu-modal panel z">
-      ${relics.map((r) => `<div class="menu-relic">${iconSvg(RELIC_ICONS[r.id] ?? 'sparkles', { size: ICON_SM, color: PALETTE.goldLight })}<div><b>${r.name}</b><p>${r.description}</p></div></div>`).join('')}
+      ${pathMarks(engine)}
+      ${relics.map((r) => `<div class="menu-relic">${iconSvg(RELIC_ICONS[r.id] ?? 'sparkles', { size: ICON_SM, color: PALETTE.goldLight })}<div><b>${r.name}</b><div class="relic-copy">${formatLines(r.description)}</div></div></div>`).join('')}
       <div class="menu-actions">
         <button type="button" class="btn" id="m-sound">${soundLabel()}</button>
         <button type="button" class="btn" id="m-restart">Restart Run</button>
@@ -128,11 +157,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     layer.appendChild(menuWrap);
     menuWrap.addEventListener('pointerdown', (ev) => { if (ev.target === menuWrap) closeMenu(); });
     const mSound = menuWrap.querySelector<HTMLButtonElement>('#m-sound')!;
-    mSound.addEventListener('click', () => {
-      sound.unlock();
-      sound.toggleMute();
-      mSound.textContent = soundLabel();
-    });
+    mSound.addEventListener('click', toggleSound);
     // Ending the run asks once, in place: the first tap turns the row into the question.
     const armed = new Map<HTMLButtonElement, string>();
     const disarm = () => {
@@ -172,6 +197,8 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
 
   return {
     openProfile,
+    cycleProfile,
+    toggleSound,
     closeProfile,
     openMenu,
     closeMenu,
