@@ -124,8 +124,16 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     }
   }
 
+  /** The flame flinches when light is lost and flares when it is won back. */
+  let lastTorch = engine.torchlight;
   function syncTorchBar() {
     const t = engine.torchlight;
+    if (t !== lastTorch && engine.screen === 'battle') {
+      torchWrap.classList.remove('flinch', 'flare');
+      void torchWrap.offsetWidth;
+      torchWrap.classList.add(t < lastTorch ? 'flinch' : 'flare');
+    }
+    lastTorch = t;
     const tc = torchCopy(t);
     const relics = engine.relics;
     // The flame itself is the gauge: it shrinks, dims and gutters as the light fades.

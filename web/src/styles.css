@@ -412,8 +412,23 @@ button:focus-visible {
   75% { transform: scale(1, 1.02); }
 }
 
+.torch-wrap.flinch { animation: torch-flinch .8s var(--ease); }
+.torch-wrap.flare { animation: torch-flare .9s var(--ease); }
+
+@keyframes torch-flinch {
+  0% { transform: none; filter: none; }
+  18% { transform: scale(.72, .62) translateY(6px); filter: brightness(.45); }
+  100% { transform: none; filter: none; }
+}
+
+@keyframes torch-flare {
+  0% { transform: none; filter: none; }
+  25% { transform: scale(1.4); filter: brightness(1.7); }
+  100% { transform: none; filter: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .flame-ic { animation: none !important; }
+  .flame-ic, .torch-wrap { animation: none !important; }
 }
 
 .torch-tip {
