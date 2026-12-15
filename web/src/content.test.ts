@@ -154,7 +154,6 @@ describe('copy rules', () => {
 });
 
 describe('palette', () => {
-
   it('mirrors every palette.ts token in styles.css :root', () => {
     for (const [token, hex] of Object.entries(PALETTE)) {
       expect(css, token).toContain(`${cssVar(token as PaletteToken)}: ${hex};`);

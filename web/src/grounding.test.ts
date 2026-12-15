@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { LANDSCAPE_LIGHTS, makeBossEncounter, makeNode1Enemies, makeStartingParty } from './content';
+import { LANDSCAPE_LIGHTS, makeBossEncounter, makeEncounter, makeStartingParty } from './content';
 import { castProfile, contactPoints, FOOTING, projectShadow } from './grounding';
 
 describe('ground contact', () => {
   it('covers each grounded combatant with ordered, distinct contacts', () => {
-    for (const unit of [...makeStartingParty(), ...makeNode1Enemies(), ...makeBossEncounter()]) {
+    const encounters = (['vigil', 'hunt', 'procession'] as const).flatMap((id) => makeEncounter(id));
+    for (const unit of [...makeStartingParty(), ...encounters, ...makeBossEncounter()]) {
+      expect(FOOTING, unit.id).toHaveProperty([unit.spritePath]);
       const { contacts, hoverHeight } = FOOTING[unit.spritePath];
       if (hoverHeight && !contacts.length) continue;
       expect(contacts.length, unit.id).toBeGreaterThan(0);
@@ -72,17 +74,17 @@ describe('ground contact', () => {
       }
     }
   });
-});
 
-it('projects a softer detached silhouette for an airborne creature with no feet', () => {
-  const light = LANDSCAPE_LIGHTS['assets/bg/bg_last_orchard.webp'];
-  const floating = { contacts: [], hoverHeight: 90 };
-  const air = castProfile(floating, light, 500);
-  const floor = castProfile({ contacts: [] }, light, 500);
-  expect(air.strength).toBeLessThan(floor.strength);
-  expect(air.softness).toBeGreaterThan(floor.softness);
-  expect(air.x).toBeCloseTo(light.dx * 90);
-  expect(air.y).toBeCloseTo(light.depth * 90);
-  expect(contactPoints(floating)).toEqual([]);
-  expect([...projectShadow(300, 500, [], light).uvs]).toEqual([0, 0, 1, 0, 0, 1, 1, 1]);
+  it('projects a softer detached silhouette for an airborne creature with no feet', () => {
+    const light = LANDSCAPE_LIGHTS['assets/bg/bg_last_orchard.webp'];
+    const floating = { contacts: [], hoverHeight: 90 };
+    const air = castProfile(floating, light, 500);
+    const floor = castProfile({ contacts: [] }, light, 500);
+    expect(air.strength).toBeLessThan(floor.strength);
+    expect(air.softness).toBeGreaterThan(floor.softness);
+    expect(air.x).toBeCloseTo(light.dx * 90);
+    expect(air.y).toBeCloseTo(light.depth * 90);
+    expect(contactPoints(floating)).toEqual([]);
+    expect([...projectShadow(300, 500, [], light).uvs]).toEqual([0, 0, 1, 0, 0, 1, 1, 1]);
+  });
 });

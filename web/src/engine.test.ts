@@ -594,6 +594,35 @@ describe('enemy turns', () => {
     expect(enemyActions(engine).get(acolyte)).toBe('ultimate');
   });
 
+  it('publishes the same state whichever action an enemy has rolled, through its wind-up', async () => {
+    // Everything the HUD can read: public fields, derived getters and maps or sets as entries.
+    const published = (e: CombatEngine) => JSON.stringify(
+      { ...e, rail: e.turnOrderPreview, previews: e.targetPreviews, highlighted: e.highlightedTargetIds, primary: e.primaryTargetEnemyId },
+      (_, v) => (v instanceof Map || v instanceof Set ? [...v] : v)
+    );
+    const snapshots = [];
+    // A roll of 0.5 readies the Acolyte's Chant; 0.95 keeps it on Dirge.
+    for (const roll of [0.5, 0.95]) {
+      const engine = new CombatEngine({ rng: () => roll });
+      engine.startNewRun();
+      const acolyte = unit(engine, 'enemy_acolyte');
+      const atStart = published(engine);
+      engine.turnQueue = [acolyte.id];
+      const cast = engine.confirmSelectedAbility();
+      // The hero cast resolves (740 ms); the Acolyte is winding up (320 ms) but has not acted.
+      await vi.advanceTimersByTimeAsync(800);
+      expect(engine.activeActionActorId).toBe(acolyte.id);
+      snapshots.push({ kind: enemyActions(engine).get(acolyte), atStart, windUp: published(engine) });
+      engine.startNewRun();
+      await vi.runAllTimersAsync();
+      await cast;
+    }
+    const [skill, basic] = snapshots;
+    expect([skill.kind, basic.kind]).toEqual(['skill', 'basic']);
+    expect(skill.atStart).toBe(basic.atStart);
+    expect(skill.windUp).toBe(basic.windUp);
+  });
+
   it('stages the acting enemy and its target in the foreground, then clears them', async () => {
     const engine = setup();
     const stalker = engine.enemies[0];
@@ -994,15 +1023,8 @@ describe('spoils and relics', () => {
     expect(engine.rewardOffers).not.toContain('whetstone');
   });
 
-  it('keeps enemy choices out of public combatant state and rewards', () => {
-    const engine = atReward();
+  it('describes no spoil in terms of enemy intent', () => {
     expect(REWARDS.map((r) => r.detail).join(' ')).not.toMatch(/intent|next (move|action)/i);
-    engine.chooseReward(engine.rewardOffers[0]);
-    engine.continueFromReward();
-    for (const enemy of engine.enemies) {
-      expect(enemy).not.toHaveProperty('nextIntent');
-      expect(enemy).not.toHaveProperty('intentRevealed');
-    }
   });
 
   it('opens each battle with 2 Block from the Bulwark Charm', () => {

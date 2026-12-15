@@ -32,7 +32,7 @@ describe('keyword registry', () => {
   });
 });
 
-describe('keyword rule stubs', () => {
+describe('keyword rules', () => {
   it('ticks damage over time', () => {
     expect(tickBurn(9)).toEqual({ damage: 9, remaining: 4 });
     expect(tickPoison(10)).toEqual({ damage: 10, remaining: 8 });
