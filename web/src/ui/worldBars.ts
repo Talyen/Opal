@@ -24,6 +24,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
     const player = engine.screen === 'battle' && engine.isPlayerTurn && !modalOpen();
     const now = performance.now();
     const previews = player ? engine.targetPreviews : new Map();
+    const targets = player ? engine.highlightedTargetIds : new Set<string>();
     for (const [id, until] of flash) if (until <= now) flash.delete(id);
 
     const keep = new Set<string>();
@@ -34,7 +35,11 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
     for (const u of living) {
       const id = u.id;
       const p = previews.get(id);
-      const isPreviewed = Boolean(p);
+      // A preview earns a bar only when it changes something or marks a target:
+      // the caster's own untouched bar stays hidden.
+      const isPreviewed = Boolean(
+        p && (p.predictedDamage || p.predictedHeal || p.selfCost || p.predictedShield || targets.has(id))
+      );
       const isAnimated = flash.has(id);
       const isInjured = u.currentHP / Math.max(1, u.maxHP) < 0.5;
       const showBar = isPreviewed || isAnimated || isInjured;
@@ -71,7 +76,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
         layer.prepend(a);
       }
 
-      const target = player && engine.highlightedTargetIds.has(id);
+      const target = targets.has(id);
       const topRow = `${stHtml}${chips.join('')}`;
 
       a.innerHTML = `<div class="wbar ${u.isHero ? 'ally' : ''} ${target ? 'tgt' : ''}">
