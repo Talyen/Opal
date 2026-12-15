@@ -1,11 +1,12 @@
 // Pick 3: the same card row and centered outcome for every three-way event.
 import { sound } from '../../audio';
-import { type CombatEngine, getEffectiveSanityTier, healthAfterOffer, type Offering, restoredLight, RUN_PATH, SANITY_MAX, TORCH_FAILING, TORCH_GUTTERING, TORCH_MAX } from '../../engine';
+import { type CombatEngine, getEffectiveSanityTier, healthAfterOffer, type Offering, restoredLight, RUN_PATH, sanityAfterOffer, SANITY_MAX, TORCH_FAILING, TORCH_GUTTERING, TORCH_MAX } from '../../engine';
 import { iconSvg, type IconName } from '../../icons';
 import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
 import { rewardById } from '../../rewards';
-import type { RewardId } from '../../types';
+import { torchCopy } from '../combatantInfo';
+import type { Combatant, RewardId } from '../../types';
 
 interface EventOffer {
   id: Offering;
@@ -13,6 +14,7 @@ interface EventOffer {
   title: string;
   cta: string;
   art?: string;
+  outcome?: string;
   /** What the offer does, in keyword wording: one short sentence per line. */
   detail: string;
 }
@@ -29,6 +31,19 @@ interface EventDefinition {
   finish: (engine: CombatEngine) => void;
 }
 
+function lightChange(t: number) {
+  return t === TORCH_MAX ? 'Torchlight is already full.' : `Torchlight ${t} → ${restoredLight(t)}`;
+}
+
+function condition(h: Combatant, offer?: Offering) {
+  const hp = offer ? healthAfterOffer(h, offer) : h.currentHP;
+  if (hp <= 0) return 'Fallen';
+  const sanity = offer ? sanityAfterOffer(h, offer) : h.sanity;
+  const value = (now: number, next: number, max: number) => now === next ? `${now}/${max}` : `${now} → ${next}`;
+  const health = h.currentHP <= 0 ? `Fallen → ${hp} Health` : `Health ${value(h.currentHP, hp, h.maxHP)}`;
+  return highlightKeywords(`${health}   Sanity ${value(h.sanity, sanity, SANITY_MAX)}`);
+}
+
 const SHRINE: EventDefinition = {
   backdrop: 'assets/bg/bg_shrine.webp',
   heading: 'The Shrine',
@@ -39,7 +54,7 @@ const SHRINE: EventDefinition = {
     return [
       {
         id: 'brazier', icon: 'campfire', title: 'Kindle the Brazier', cta: 'Kindle',
-        detail: 'Gain 4 Torchlight.\nLiving heroes restore 3 Sanity and 3 Health.'
+        detail: `${lightChange(engine.torchlight)}\nLiving heroes restore 3 Sanity and 3 Health.`
       },
       {
         id: 'rations',
@@ -77,10 +92,27 @@ const SPOILS: EventDefinition = {
   offers: (engine) =>
     engine.rewardOffers.map((id) => {
       const r = rewardById(id);
-      const detail = id === 'oil'
-        ? engine.torchlight === TORCH_MAX ? 'Torchlight is already full.' : `Torchlight ${engine.torchlight} → ${restoredLight(engine.torchlight)}`
-        : r.detail;
-      return { id, icon: REWARD_ICONS[id], title: r.title, cta: `Take ${r.title}`, detail };
+      let detail = r.detail;
+      let outcome: string | undefined;
+      if (id === 'oil') detail = lightChange(engine.torchlight);
+      if (id === 'dressing' || id === 'salts') {
+        const healing = id === 'dressing';
+        const gains = engine.heroes.flatMap((h) => {
+          const amount = healing ? healthAfterOffer(h, id) - h.currentHP : sanityAfterOffer(h, id) - h.sanity;
+          if (healing && h.currentHP <= 0) return [`${h.name} revived with ${amount} Health.`];
+          const recovered = !healing && h.currentHP > 0 && h.resolveState === 'afflicted';
+          if (recovered) return [`${h.name} recovered${amount ? ` (+${amount} Sanity)` : ''}.`];
+          return amount > 0 ? [`${h.name} regained ${amount} ${healing ? 'Health' : 'Sanity'}.`] : [];
+        });
+        if (!gains.length) detail = healing ? 'Everyone is at full Health.' : 'All living heroes have full Sanity.';
+        else if (healing && engine.heroes.every((h) => h.currentHP > 0)) detail = 'Every hero restores up to 5 Health.';
+        else if (!healing) {
+          detail = 'Living heroes restore up to 4 Sanity.';
+          if (engine.heroes.some((h) => h.currentHP > 0 && h.resolveState === 'afflicted')) detail += '\nAfflicted heroes recover.';
+        }
+        outcome = gains.join('\n') || detail;
+      }
+      return { id, icon: REWARD_ICONS[id], title: r.title, cta: `Take ${r.title}`, detail, outcome };
     }),
   choose: (engine, id) => engine.chooseReward(id as Parameters<CombatEngine['chooseReward']>[0]),
   resultText: (engine) => engine.rewardResultText,
@@ -114,15 +146,17 @@ function partyStrip(engine: CombatEngine): string {
       .map((h) => {
         const dead = h.currentHP <= 0;
         const tier = getEffectiveSanityTier(h);
-        const condition = dead ? 'Fallen' : `Health ${h.currentHP}/${h.maxHP}\nSanity ${h.sanity}/${SANITY_MAX}`;
         return `<button type="button" class="shrine-hero ${dead ? 'fallen' : tier}">
           <img src="${h.portraitPath}" alt="${h.name}"/>
           <span class="bar"><i style="width:${pct(h)}%"></i><i class="recovery"></i></span>
-          <span class="condition"><strong>${h.name}</strong>${highlightKeywords(condition)}</span>
+          <span class="condition"><strong>${h.name}</strong><span class="values">${condition(h)}</span></span>
         </button>`;
       })
       .join('')}
-    <div class="shrine-flame ${light}" style="--t:${(t / TORCH_MAX).toFixed(2)}" title="Torchlight ${t}"><span class="flame-ic">${iconSvg('flame', { size: ICON_MD })}</span></div>
+    <button type="button" class="shrine-flame ${light}" style="--t:${(t / TORCH_MAX).toFixed(2)}" aria-label="Torchlight">
+      <span class="flame-ic">${iconSvg('flame', { size: ICON_MD })}</span>
+      <span class="condition"><strong>Torchlight ${t} / ${TORCH_MAX}</strong>${torchCopy(t).name}</span>
+    </button>
     ${pathMarks(engine)}
   </div>`;
 }
@@ -153,8 +187,10 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     detail.style.setProperty('--slot', String(index - 1));
     detail.innerHTML = formatLines(offer.detail);
     host.querySelector('#s-confirm')!.textContent = offer.cta;
-    host.querySelectorAll<HTMLElement>('.recovery').forEach((bar, i) => {
+    host.querySelectorAll<HTMLElement>('.shrine-hero').forEach((portrait, i) => {
       const h = engine.heroes[i];
+      const bar = portrait.querySelector<HTMLElement>('.recovery')!;
+      portrait.querySelector('.values')!.innerHTML = condition(h, offer.id);
       bar.style.width = `${100 * (healthAfterOffer(h, offer.id) - h.currentHP) / h.maxHP}%`;
     });
   }
@@ -174,7 +210,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         <div class="offer-row">${cards}</div>
         ${result
           ? `${event === SPOILS && chosen
-              ? `<div class="detail" style="--slot:0">${formatLines(chosen.detail)}</div>`
+              ? `<div class="detail" style="--slot:0">${formatLines(chosen.outcome ?? chosen.detail)}</div>`
               : `<p>${result}</p>`}
              <button type="button" class="btn" id="s-go">${event.continueLabel}</button>`
           : `<div class="detail" id="offer-detail" role="tooltip" aria-live="polite"></div>
@@ -205,11 +241,20 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
 
   window.addEventListener('keydown', (e) => {
     if (engine.screen !== 'shrine' && engine.screen !== 'reward') return;
+    if (e.key.toLowerCase() === 't') {
+      const flame = host.querySelector<HTMLButtonElement>('.shrine-flame')!;
+      if (!e.repeat) {
+        if (document.activeElement === flame) flame.blur();
+        else flame.focus();
+      }
+      return;
+    }
+    if (e.key === 'Escape' && e.target instanceof HTMLElement) e.target.blur();
     if (e.key === 'Enter' || e.key === ' ') {
       // The same key must never continue through the outcome or cast in the next battle.
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (e.repeat || (e.target instanceof Element && e.target.closest('.shrine-hero'))) return;
+      if (e.repeat || (e.target instanceof Element && e.target.closest('.shrine-party'))) return;
       host.querySelector<HTMLButtonElement>('.shrine-cap .btn')?.click();
       return;
     }

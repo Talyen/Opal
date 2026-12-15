@@ -176,3 +176,39 @@ test('Crimson uses the registry color for Leech and Leeches', async ({ page }) =
   await expect(leech).toHaveCount(2);
   for (const word of await leech.all()) await expect(word).toHaveCSS('color', 'rgb(209, 136, 142)');
 });
+
+test('keyboard inspection keeps the action intact and ready abilities omit the hourglass', async ({ page }) => {
+  const start = await state(page);
+  await page.keyboard.press('t');
+  await expect(page.locator('.torch-tip')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.torch-tip')).toBeHidden();
+  await page.keyboard.press('p');
+  await expect(page.locator('.rail')).toBeHidden();
+  await expect(page.locator('.profile .cd-tag')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.rail')).toBeVisible();
+  const after = await state(page);
+  expect(after.active).toBe(start.active);
+  expect(after.target).toBe(start.target);
+  expect(after.busy).toBe(false);
+});
+
+test('ability tips use actual Forge damage and the Health floor', async ({ page }) => {
+  await page.evaluate(() => {
+    const engine = window.__OPAL_ENGINE__;
+    engine.heroes[0].status.forge = 1;
+    engine.heroes[1].currentHP = 2;
+    engine.enemies[0].shield = 2;
+  });
+  await page.locator('.card.basic').hover();
+  await expect(page.locator('.card-tip')).toContainText('Deal 3 Physical damage.');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('.wbar.tgt .block-edge .spent')).toBeVisible();
+  await expect(page.locator('.wbar.tgt .track .p')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await waitForPlayerTurn(page, 'hero_crimson');
+  await page.keyboard.press('2');
+  await expect(page.locator('.card-tip')).toContainText('Pay 1 Health.');
+});

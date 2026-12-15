@@ -1,9 +1,10 @@
 // Centered Combatant Profile modal and the lightweight Battle Menu. One open at a time.
 import { abilityFace } from './abilityFace';
 import { pathMarks } from './screens/event';
+import { HABIT } from '../content';
 import { sound } from '../audio';
 import { type IconName, iconSvg } from '../icons';
-import { cooldownOf, statuses } from './combatantInfo';
+import { abilityText, cooldownOf, statuses } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, formatLines, ICON_SM, pct } from './dom';
 import { PALETTE } from '../palette';
@@ -11,7 +12,7 @@ import { PALETTE } from '../palette';
 /** Each relic carries the glyph of the offering it came from. */
 const RELIC_ICONS: Record<string, IconName> = {
   whetstone: 'hammer',
-  bulwark_charm: 'shield',
+  bulwark_charm: 'shieldChevron',
   crown_gilded_thorns: 'crown'
 };
 
@@ -43,6 +44,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     closeProfile();
     profileId = id;
     const st = statuses(u);
+    const habit = u.targeting && HABIT[u.targeting];
 
     // Like the Battle Menu, it closes by tapping outside or Esc, so it carries no close button.
     profileWrap = el('div', 'backdrop');
@@ -51,21 +53,19 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     profileWrap.setAttribute('aria-label', u.name);
 
     const abilitiesHtml = u.abilities.length
-      ? `<div class="sec-title">Abilities</div>${u.abilities
+      ? `${st.length ? '<div class="sec-title">Abilities</div>' : ''}${u.abilities
           .map((a) => {
             const cd = cooldownOf(u, a.kind);
             const cdTag =
               cd > 0
                 ? `<span class="cd-tag">${iconSvg('hourglass', { size: ICON_SM, color: PALETTE.goldLight })}${cd}</span>`
-                : a.cooldownTurns
-                  ? `<span class="cd-tag">${iconSvg('hourglass', { size: ICON_SM, color: PALETTE.textDim })}${a.cooldownTurns}</span>`
-                  : '';
+                : '';
             const orb = a.cardArt ? `<img class="ab-orb" src="${abilityFace(a)}" alt=""/>` : '';
             return `<div class="profile-ab ${a.cardArt ? '' : 'no-art'}">
               ${orb}
               <div>
                 <div class="ab-head"><b>${a.name}</b>${cdTag}</div>
-                <div class="ab-lines">${formatLines(a.description)}</div>
+                <div class="ab-lines">${formatLines(abilityText(u, a))}</div>
               </div>
             </div>`;
           })
@@ -83,6 +83,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
         <div class="sub">${u.title}</div>
         <div class="profile-hp ${u.isHero ? '' : 'foe'}"><i style="width:${pct(u)}%"></i></div>
         <div class="profile-hp-n" aria-label="Health">${u.currentHP} / ${u.maxHP}</div>
+        ${habit ? `<div class="habit">${habit}</div>` : ''}
       </div>
       <div class="profile-right">
         ${

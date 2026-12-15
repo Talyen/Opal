@@ -14,7 +14,7 @@ The structure follows Alchemy's: one named gold family with fixed jobs, and cont
 | Flame | `flame`, `flamePale` | Torchlight glow, Ultimate charge and selection glows. |
 | Text | `text`, `textBright`, `textMuted`, `textDim` | Body, hover, secondary and disabled text. |
 | Ally / Foe | `allyHi` … `allyLo`, `allySoft`; `foeHi` … `foeLo`, `foeSoft`, `foeBright` | Health bars and side markers. Ramps run hi → mid → lo for bar gradients. |
-| Block | `blockHi`, `block`, `blockLo` | The Block chunk on health bars. It follows the Block keyword's sky blue (it was gold when it was called Ward). |
+| Block | `blockHi`, `block`, `blockLo` | The Block edge beneath health bars. It follows the Block keyword's sky blue (it was gold when it was called Ward). |
 | Torch | `torchSteady*`, `torchLow*`, `torchFail*` | Torchlight at 5+, 4 and below 4. The battle flame burns in the Torchlight keyword color while steady, then `torchLowHi` and `torchFailHi`; the event screens' flame uses the same three. |
 | Boss | `boss`, `bossPale` | The Unbound status and the boss phase banner. |
 | Floating text | `floatDamage`, `floatHeal`, `floatHurt` | Pixi damage and healing numbers. |

@@ -55,7 +55,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       const chips: string[] = [];
 
       if (p?.predictedDamage) {
-        const after = Math.max(0, u.currentHP - Math.max(0, p.predictedDamage - u.shield));
+        const after = Math.max(0, u.currentHP - p.predictedDamage - p.blockSpent);
         fill = (after / u.maxHP) * 100;
         prev = `<i class="p" style="left:${fill}%;width:${w - fill}%"></i>`;
         if (after === 0) chips.push(`<span class="dmg">${iconSvg('skull', { size: ICON_SM, color: PALETTE.foeSoft })}</span>`);
@@ -70,7 +70,12 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
         prev = `<i class="p heal-p" style="left:${w}%;width:${aw - w}%"></i>`;
       }
 
-      const ward = u.shield + (p?.predictedShield ?? 0);
+      // Block needs its own edge. Overlaying it on full Health hid the damage underneath.
+      const block = u.shield + (p?.predictedShield ?? 0);
+      const changing = p?.predictedShield || p?.blockSpent || 0;
+      const blockBar = block ? `<div class="block-edge" style="width:${Math.min(100, block / u.maxHP * 100)}%">${
+        changing ? `<i class="${p?.blockSpent ? 'spent' : 'gained'}" style="width:${changing / block * 100}%"></i>` : ''
+      }</div>` : '';
       let a = layer.querySelector<HTMLElement>(`.anchor[data-tube="${id}"]`);
       if (!a) {
         a = el('div', 'anchor');
@@ -83,7 +88,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
 
       a.innerHTML = `<div class="wbar ${u.isHero ? 'ally' : ''} ${target ? 'tgt' : ''}">
         ${topRow ? `<div class="wbar-top">${topRow}</div>` : ''}
-        ${showBar ? `<div class="track"><i class="f" style="width:${fill}%"></i>${prev}${ward ? `<i class="w ${p?.predictedShield ? 'p-ward' : ''}" style="width:${Math.min(38, (ward / u.maxHP) * 100)}%"></i>` : ''}</div>` : ''}
+        ${showBar ? `<div class="track"><i class="f" style="width:${fill}%"></i>${prev}</div>${blockBar}` : ''}
       </div>`;
     }
 

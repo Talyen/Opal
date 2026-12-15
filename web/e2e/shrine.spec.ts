@@ -4,7 +4,7 @@ test('choosing an offering at the Shrine and ascending starts the next battle', 
   await open(page, '?shrine=1');
   await expect(page.locator('.shrine .offer')).toHaveCount(3);
   await expect(page.locator('.shrine .offer.sel')).toHaveAttribute('data-id', 'brazier');
-  await expect(page.locator('.shrine-cap .detail')).toContainText('Gain 4 Torchlight.');
+  await expect(page.locator('.shrine-cap .detail')).toContainText('Torchlight 8 → 10');
 
   const reliquary = page.locator('.shrine .offer[data-id="reliquary"]');
   await reliquary.click();
@@ -116,4 +116,35 @@ test.describe('touch choices', () => {
     await page.locator('#s-confirm').tap();
     await expect(page.locator('.offer-result')).toHaveAttribute('data-id', 'reliquary');
   });
+});
+
+test('party inspection previews the Sanity cost and preserves the selection', async ({ page }) => {
+  await open(page, '?shrine=1');
+  await page.keyboard.press('ArrowLeft');
+  const crimson = page.locator('.shrine-hero').nth(1);
+  await crimson.hover();
+  await expect(crimson.locator('.condition')).toContainText('Sanity 4 → 2');
+  await expect(page.locator('.shrine-cap h2')).toBeHidden();
+  await page.mouse.move(10, 10);
+  await expect(page.locator('.shrine-cap h2')).toBeVisible();
+  await page.keyboard.press('Enter');
+  expect(await page.evaluate(() => window.__OPAL_ENGINE__.heroes[1].sanity)).toBe(2);
+});
+
+test('Field Dressing discloses a full party and reports only actual gains', async ({ page }) => {
+  await open(page, '?spoils=1&seed=1');
+  await page.locator('[data-id="dressing"]').hover();
+  await expect(page.locator('.detail')).toHaveText('Everyone is at full Health.');
+  await open(page, '?battle=1&seed=1');
+  await page.evaluate(() => {
+    const engine = window.__OPAL_ENGINE__;
+    engine.heroes[0].currentHP = 0;
+    engine.heroes[1].currentHP = 9;
+    engine.startNode(2);
+  });
+  await page.locator('[data-id="dressing"]').click();
+  await page.locator('#s-confirm').click();
+  await expect(page.locator('.detail')).toContainText('Duelist revived with 5 Health.');
+  await expect(page.locator('.detail')).toContainText('Crimson regained 2 Health.');
+  await expect(page.locator('.detail')).not.toContainText('Bodyguard');
 });

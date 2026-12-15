@@ -12,7 +12,7 @@ Uncertainty is part of combat. Players can learn enemy habits, read ability desc
 
 ## 1a. Enemy habits
 
-Each enemy has one habit that asks something different of the party. Name it in a line of the ability text, such as `Hunts the most wounded hero.`
+Each enemy has one habit that asks something different of the party. Give single-target habits one home below the portrait in Profile, such as `Hunts the most wounded hero.`
 
 | Enemy | Habit | Answer |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ Use the same interaction for spoils, Shrine offerings and any future three-way e
 
 - Present three 3:4 portrait cards with names beneath the art. Until an illustration is ready, use a colored seal in its place. Raise and light the selected face and show only its effect, in a keyword-colored tooltip directly beneath its name. On narrow phones center that tooltip below the row.
 - Start with the first choice. Hover, focus, tap, left/right arrows or A/D select and update the party preview. Keep the selection when the pointer leaves. Tapping a card always inspects it, including a second tap. Commit only with the named action button, Enter or Space.
-- Center the chosen card alone on confirmation. Retain the effect for spoils or show the event's outcome text. A fresh press continues to the next battle.
+- Center the chosen card alone on confirmation. For recovery spoils summarize who actually benefited. Retain the effect for other spoils or show the event's outcome text. A fresh press continues to the next battle.
 
 ### Run results
 
@@ -57,12 +57,12 @@ Give each player question one home on screen. Limit persistent controls to the t
 | Question | Home | Shown |
 | --- | --- | --- |
 | Whose turn is it, and who is next? | **Floating turn ribbon**, top centre: the acting unit's larger portrait, then the next five portraits (no text labels underneath); a thin gold hairline marks the next round. Hovering a portrait spotlights that unit on stage. | Always in battle |
-| How bright is the lantern? | **The lantern flame** directly beneath the turn ribbon is the gauge, with no bar: it shrinks and dims as light fades, turns ember-orange below 5 and red and guttering below 4 (hover for the exact level, its state and active relic). | Always in battle |
+| How bright is the lantern? | **The lantern flame** directly beneath the turn ribbon is the gauge, with no bar: it shrinks and dims as light fades, turns ember-orange below 5 and red and guttering below 4 (hover, tap or press `T` for its level and penalties. Relics live in the Battle Menu). | Always in battle |
 | What can I do, and what does it cost? | **Action bar**, bottom centre: three large circular ability medallions (Basic, Skill, Ultimate — zero SP resource, zero overlays on artwork, no title or `Cast` text). | On the player's turn |
 | What will it do, and to whom? | **The world**: pulsing bar chunks directly on target health bars show predicted damage, healing, self-cost, and Block (with a skull icon only on lethal); the stage lights and brings targets forward at full foreground scale. | On the player's turn |
 | Commit | Click/tap the selected (raised, single bright-bordered) medallion again, click the highlighted target again, or press Enter/Space (or `1`–`3` again). | On the player's turn |
 | What state is everyone in? | **Contextual health bars** (wider, never enlarged on hover): shown only when previewing an effect that changes the unit or marks it as a target (never the caster's untouched bar), animating damage/healing/Block on combatants the action touched (never the attacker's untouched bar), while hovering a combatant or its turn portrait, or persistently when injured (<50% HP). Bars at the frame's edge stay fully on screen. Active status icons sit **above** the health bar. | Contextually in battle |
-| Combatant details & battle menu | Hovering an ability medallion, or selecting it with keys `1`–`3`, reveals its instant multi-line tooltip; **tapping a hero** (when not targeting allies), **clicking any turn portrait**, or **holding/right-clicking an enemy** opens the **centered Profile modal** directly (no intermediate hold tooltip); the top-right gear opens the **Battle Menu** (`Esc`), a short sheet with no title, Resume or close button: held relics as glyph rows, then actions as a quiet list divided by hairlines. Tapping outside, `Esc` or the gear closes it. Restart Run and Return to Title ask once in place ("Abandon this run?"); the second tap ends the run. The Profile lists abilities and active statuses. Speed is left to the turn ribbon, Health is said once (the count beneath the bar), and Sanity is said once, as a Frayed, Stalwart or Affliction status (steady nerves show nothing). Statuses sit two to a row and the Profile is capped to the window, so it never scrolls. Like the Menu it has no close button: tapping outside or `Esc` closes it. `M` toggles **Sound**. | On demand |
+| Combatant details & battle menu | Hovering an ability medallion, or selecting it with keys `1`–`3`, reveals its instant multi-line tooltip; **tapping a hero** (when not targeting allies), **clicking any turn portrait**, or **holding/right-clicking an enemy** opens the **centered Profile modal** directly (no intermediate hold tooltip); the top-right gear opens the **Battle Menu** (`Esc`), a short sheet with no title, Resume or close button: held relics as glyph rows, then actions as a quiet list divided by hairlines. Tapping outside, `Esc` or the gear closes it. Restart Run and Return to Title ask once in place ("Abandon this run?"); the second tap ends the run. The Profile lists abilities and active statuses. Speed is left to the turn ribbon, Health is said once (the count beneath the bar), and Sanity is said once, as a Frayed, Stalwart or Affliction status (steady nerves show nothing). Statuses sit two to a row and the Profile is capped to the window, so it never scrolls. Like the Menu it has no close button: tapping outside or `Esc` closes it. `P` inspects the acting hero. `M` toggles **Sound**. | On demand |
 
 - **Space is earned:** The battle owns the full screen. No boxes-in-boxes, no SaaS headers/footers, no redundant text labels or keycap pills on persistent controls.
 - **Artwork keeps its native aspect ratio everywhere.** Ability cards are framed cleanly at 3:4 with nothing overlaid on the art; sprites, portraits, backdrops, and cut-ins are never stretched.
@@ -83,6 +83,8 @@ Give each player question one home on screen. Limit persistent controls to the t
 - **No incoming status effect previews on combatants:** Status lists reflect *active* effects only—do not preview incoming statuses (such as debuffs on enemies or buff indicators on foreground heroes) before an ability is cast.
 - **No target indicator on foreground party combatants:** The active hero in the foreground is already framed by staging, spotlighting, and the turn ribbon and does not need a target/arrow indicator.
 - **Materials:** Matte obsidian/charcoal ink surfaces with razor-thin antique-gold hairlines and warm candlelit serif typography that harmonize with the inked dark-fantasy illustrations. No glass, blur, heavy 3D bevels, or translucent panels.
+
+Display the hero’s current damage before defenses in Profile and ability tooltips, including Forge and Resolve bonuses. Quote the actual Health cost after the 1 Health floor. Keep the target’s precise loss on its bar. Block sits on a thin blue edge below that bar so it cannot cover Health or the preview. Hatch the portion an attack will consume.
 
 ### Small numbers
 
@@ -133,8 +135,8 @@ Solid characters use 25% stronger cast shadows, 10% stronger contact shadows and
 ### Prototype review refinements
 
 - Give each placeholder ability a distinct Phosphor glyph in the action bar and Profile. Retain the rising charge mask. Pressing a cooling ability key shows its tooltip and leaves the selected action intact. Ignore held confirmation keys across screen and turn changes.
-- Browse living combatants with the arrows beside the Profile portrait or the left and right keys. Keep the battle target unchanged.
+- Browse living combatants with the arrows beside the Profile portrait or the left and right keys. Keep the battle target unchanged. Hide the HUD behind either dialog. Omit redundant section headings when only abilities are shown. An hourglass always means turns remaining.
 - The flame explains the current penalty on hover. The Battle Menu shows the seven stops above relics and actions. Its speaker icon and action follow M immediately.
 - Use a sword for battle, a sparkle for spoils, a fire for the Shrine and a skull for the boss. Passed stops are gold. A diamond marks the current stop and turns red on defeat. On results, shade the landscape most strongly behind the words.
-- Between battles, inspect a portrait for Health and Sanity or fallen state. Pale bar segments preview recovery from the displayed offer, including the 45% revival from Rations. Lamp Oil shows the capped outcome. Keep the chosen card and original landscape through confirmation.
+- Between battles, inspect a portrait for Health and Sanity or fallen state. Pale bar segments preview recovery from the displayed offer, including the 45% revival from Rations. The Brazier and Lamp Oil show the capped light change. Inspecting a portrait or the flame temporarily uses the heading space. A portrait previews Health and Sanity changes from the selected offer. Flag recovery that would give nothing before the player commits. Keep the chosen card and original landscape through confirmation.
 - On the title, center Begin beneath the gold wordmark in the lower left.

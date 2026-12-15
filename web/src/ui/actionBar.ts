@@ -3,7 +3,7 @@ import { abilityFace } from './abilityFace';
 import { sound } from '../audio';
 import { iconSvg } from '../icons';
 import type { AbilityKind, Combatant } from '../types';
-import { canUse, cooldownOf } from './combatantInfo';
+import { abilityText, canUse, cooldownOf } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, formatLines, holdable, ICON_SM } from './dom';
 import { PALETTE } from '../palette';
@@ -60,7 +60,7 @@ export function createActionBar({ engine, gate }: UiContext) {
     const slot = cardRef.el.parentElement!;
     const centerX = slot.offsetLeft + slot.offsetWidth / 2;
     cardTip.style.left = `${centerX}px`;
-    cardTip.innerHTML = `<div class="tip-hd"><h4>${a.name}</h4>${cdHtml}</div><div class="tip-body">${formatLines(a.description)}</div>`;
+    cardTip.innerHTML = `<div class="tip-hd"><h4>${a.name}</h4>${cdHtml}</div><div class="tip-body">${formatLines(abilityText(hero, a))}</div>`;
     cardTip.classList.add('on');
   }
 

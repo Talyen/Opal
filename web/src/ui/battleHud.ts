@@ -21,11 +21,16 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   rail.setAttribute('aria-label', 'Turn Order');
 
   const torchWrap = el(
-    'div',
+    'button',
     'torch-wrap obj z',
     `<span class="flame-ic">${iconSvg('flame', { size: ICON_MD, color: 'currentColor' })}</span>
      <div class="torch-tip" role="tooltip"></div>`
   );
+  torchWrap.type = 'button';
+  torchWrap.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'mouse') torchWrap.blur();
+  });
+  torchWrap.setAttribute('aria-label', 'Torchlight');
   const torchTip = torchWrap.querySelector<HTMLElement>('.torch-tip')!;
 
   // ---------- Top-right: Battle Menu (56x56px, 28px icon). Sound lives in the menu and on M. ----------
@@ -135,18 +140,17 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     }
     lastTorch = t;
     const tc = torchCopy(t);
-    const relics = engine.relics;
     // The flame itself is the gauge: it shrinks, dims and gutters as the light fades.
     torchWrap.style.setProperty('--t', (t / TORCH_MAX).toFixed(2));
     torchWrap.classList.toggle('low', t >= TORCH_FAILING && t < TORCH_GUTTERING);
     torchWrap.classList.toggle('fail', t < TORCH_FAILING);
-    torchTip.innerHTML = `<h4>Torchlight ${t}: ${tc.name}</h4><div class="torch-copy">${formatLines(tc.desc)}</div>${
-      relics.map((r) => `<div class="relic-note">${r.name}</div>`).join('')
-    }`;
+    torchTip.innerHTML = `<h4>Torchlight ${t}: ${tc.name}</h4><div class="torch-copy">${formatLines(tc.desc)}</div>`;
   }
 
   function render() {
     const player = engine.isPlayerTurn;
+    layers.hud.inert = modals().anyOpen;
+    layers.hud.style.visibility = modals().anyOpen ? 'hidden' : '';
     root.style.setProperty('--lamp', (0.76 + (engine.torchlight / TORCH_MAX) * 0.32).toFixed(2));
     renderRail();
     syncTorchBar();
@@ -158,6 +162,13 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   return {
     render,
     pressKey: actionBar.pressKey,
+    inspectLight: () => {
+      if (document.activeElement === torchWrap) torchWrap.blur();
+      else {
+        actionBar.hideTip();
+        torchWrap.focus();
+      }
+    },
     hideTip: actionBar.hideTip,
     /** Called when the battle screen is entered again. */
     reset: actionBar.reset,

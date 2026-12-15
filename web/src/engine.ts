@@ -54,6 +54,16 @@ export const restoredLight = (light: number) => Math.min(TORCH_MAX, light + 4);
 
 export type Offering = RewardId | 'brazier' | 'rations' | 'reliquary';
 
+export function sanityAfterOffer(h: Combatant, offer: Offering) {
+  if (h.currentHP <= 0) {
+    return offer === 'dressing' || offer === 'rations' ? Math.max(4, h.sanity) : h.sanity;
+  }
+  if (offer === 'salts') return Math.min(SANITY_MAX, h.sanity + 4);
+  if (offer === 'brazier') return Math.min(SANITY_MAX, h.sanity + 3);
+  if (offer === 'reliquary') return Math.max(1, h.sanity - 2);
+  return h.sanity;
+}
+
 /** Shared by the party strip and the actual recovery, including revivals. */
 export function healthAfterOffer(h: Combatant, offer: Offering) {
   if (offer === 'dressing') return Math.min(h.maxHP, Math.max(0, h.currentHP) + 5);
@@ -146,6 +156,7 @@ function emptyPreview(targetId: string): TargetPreview {
   return {
     targetId,
     predictedDamage: 0,
+    blockSpent: 0,
     predictedHeal: 0,
     predictedShield: 0,
     restoresSanity: false,
@@ -155,7 +166,7 @@ function emptyPreview(targetId: string): TargetPreview {
 }
 
 /** Health a caster pays for an hpCost effect; never drops them below 1 Health. */
-function hpCostOf(hero: Combatant, amount: number): number {
+export function hpCostOf(hero: Combatant, amount: number): number {
   return Math.min(Math.max(0, hero.currentHP - 1), amount);
 }
 
@@ -353,7 +364,8 @@ export class CombatEngine {
       const hpDelta = after.currentHP - u.currentHP;
       const blockDelta = after.shield - u.shield;
       if (!u.isHero) {
-        p.predictedDamage = Math.max(0, -hpDelta) + Math.max(0, -blockDelta);
+        p.blockSpent = Math.max(0, -blockDelta);
+        p.predictedDamage = Math.max(0, -hpDelta) + p.blockSpent;
       } else {
         if (hpDelta > 0) p.predictedHeal = hpDelta;
         else if (hpDelta < 0) p.selfCost = -hpDelta;
@@ -483,7 +495,7 @@ export class CombatEngine {
         break;
       case 'salts':
         for (const h of living) {
-          h.sanity = Math.min(SANITY_MAX, h.sanity + 4);
+          h.sanity = sanityAfterOffer(h, id);
           if (h.resolveState === 'afflicted') calm(h);
         }
         break;
@@ -491,7 +503,7 @@ export class CombatEngine {
         for (const h of this.heroes) {
           if (h.currentHP <= 0) {
             calm(h);
-            h.sanity = Math.max(4, h.sanity);
+            h.sanity = sanityAfterOffer(h, id);
           }
           h.currentHP = healthAfterOffer(h, id);
         }
@@ -520,7 +532,7 @@ export class CombatEngine {
       for (const h of this.heroes) {
         if (h.currentHP > 0) {
           h.currentHP = healthAfterOffer(h, choice);
-          h.sanity = Math.min(SANITY_MAX, h.sanity + 3);
+          h.sanity = sanityAfterOffer(h, choice);
           if (h.resolveState === 'afflicted' && h.sanity >= 5) calm(h);
         }
       }
@@ -530,7 +542,7 @@ export class CombatEngine {
       let revived = false;
       for (const h of this.heroes) {
         if (h.currentHP <= 0) {
-          h.sanity = Math.max(4, h.sanity);
+          h.sanity = sanityAfterOffer(h, choice);
           calm(h);
           revived = true;
         }
@@ -543,7 +555,7 @@ export class CombatEngine {
     } else if (choice === 'reliquary') {
       for (const h of this.heroes) {
         if (h.currentHP > 0) {
-          h.sanity = Math.max(1, h.sanity - 2);
+          h.sanity = sanityAfterOffer(h, choice);
         }
       }
       this.relics.push({

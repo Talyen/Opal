@@ -245,20 +245,19 @@ type EnemyMove = {
   extra?: { effect: AbilityEffect; text: string }[];
 };
 
-const HABIT: Record<EnemyTargeting, string> = {
+export const HABIT: Record<EnemyTargeting, string> = {
   guarded: '',
   weakest: 'Hunts the most wounded hero.',
   frayed: 'Preys on the most shaken hero.'
 };
 
 /** Area moves hit every hero. Single-target moves follow the enemy's targeting habit. */
-function enemyKit(prefix: string, targeting: EnemyTargeting, basic: EnemyMove, skill: EnemyMove & { area?: boolean }, ult: EnemyMove): Ability[] {
+function enemyKit(prefix: string, basic: EnemyMove, skill: EnemyMove & { area?: boolean }, ult: EnemyMove): Ability[] {
   const describe = (m: EnemyMove, area: boolean) => {
     const type = KEYWORDS[m.damageType ?? 'physical'].label;
     const lines = [`Deal ${m.damage} ${type} damage${area ? ' to every hero' : ''}.`];
     if (m.drain) lines.push(`Drain ${m.drain} Sanity.`);
     for (const x of m.extra ?? []) lines.push(x.text);
-    if (!area && HABIT[targeting]) lines.push(HABIT[targeting]);
     return lines.join('\n');
   };
   const build = (kind: Ability['kind'], m: EnemyMove, area: boolean): Ability => ({
@@ -307,7 +306,6 @@ function stalker(id: string, slotIndex: number): Combatant {
     targeting: 'weakest',
     abilities: enemyKit(
       id.replace('enemy_', ''),
-      'weakest',
       { name: 'Rend', damage: 2, vfx: 'shadowClaw', accentHex: 0xd93b52 },
       { name: 'Pounce', damage: 2, damageType: 'bleed', vfx: 'shadowClaw', accentHex: 0xd93b52, cooldownTurns: 2, initialCooldown: 1 },
       { name: 'Howl', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 4, initialCooldown: 2 }
@@ -334,7 +332,6 @@ function acolyte(id: string, slotIndex: number): Combatant {
     targeting: 'frayed',
     abilities: enemyKit(
       id.replace('enemy_', ''),
-      'frayed',
       { name: 'Dirge', damage: 2, drain: 1, vfx: 'dreadMist', accentHex: 0xb5838d },
       {
         name: 'Chant', damage: 1, drain: 1, area: true, vfx: 'dreadMist', accentHex: 0x9b5de5, cooldownTurns: 2, initialCooldown: 0,
@@ -364,7 +361,6 @@ function wraith(id: string, slotIndex: number, name = 'Censer Wraith', title = '
     targeting: 'guarded',
     abilities: enemyKit(
       id.replace('enemy_', ''),
-      'guarded',
       { name: 'Swing', damage: 2, vfx: 'shadowClaw', accentHex: 0x9d4edd },
       { name: 'Fumes', damage: 1, damageType: 'burn', area: true, vfx: 'dreadMist', accentHex: 0xfb923c, cooldownTurns: 2, initialCooldown: 0 },
       {
@@ -412,7 +408,6 @@ export function makeBossEncounter(): Combatant[] {
       targeting: 'guarded',
       abilities: enemyKit(
         'seraph',
-        'guarded',
         { name: 'Smite', damage: 3, drain: 1, vfx: 'dreadMist', accentHex: 0xe6c373 },
         { name: 'Lament', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0xc77dff, cooldownTurns: 2, initialCooldown: 0, area: true },
         { name: 'Judgment', damage: 2, drain: 2, vfx: 'seraphJudgement', accentHex: 0xffd166, cooldownTurns: 3, initialCooldown: 2 }

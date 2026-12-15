@@ -19,6 +19,10 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
       return;
     }
     if (e.key === 'Escape') {
+      if (e.target instanceof HTMLElement && e.target.closest('.torch-wrap')) {
+        e.target.blur();
+        return;
+      }
       if (modals.profileOpen) { modals.closeProfile(); return; }
       if (modals.menuOpen) { modals.closeMenu(); return; }
       hud.hideTip();
@@ -34,6 +38,24 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
     if (modals.anyOpen) return;
     if (!engine.isPlayerTurn) return;
 
+    if (e.key.toLowerCase() === 'p' && engine.activeHero) {
+      if (!e.repeat) {
+        hud.hideTip();
+        modals.openProfile(engine.activeHero.id);
+      }
+      return;
+    }
+    if (e.key.toLowerCase() === 't') {
+      if (!e.repeat) hud.inspectLight();
+      return;
+    }
+    if (e.target instanceof HTMLElement && e.target.closest('.torch-wrap')) {
+      e.target.blur();
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        return;
+      }
+    }
     const kind = KEY_KINDS[e.key];
     if (kind) {
       hud.pressKey(kind);

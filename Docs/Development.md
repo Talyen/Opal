@@ -56,7 +56,7 @@ For input or staging changes, repeat at 1280×720 and a resized viewport.
 
 1. Tap to select and confirm via the raised medallion or current target.
 2. Tap a hero outside ally targeting. Hold or right-click an enemy. Check that each opens Profile and that releasing a hold never casts.
-3. Try keys 1–3, left and right arrows, Enter, Esc and M. Compare with pointer actions.
+3. Try keys 1–3, left and right arrows, Enter, Esc, M, P for Profile and T for Torchlight. Compare with pointer actions.
 4. Follow an enemy turn through completion. Check that targets, visible art and hit areas stay aligned and foreground actors clear the action bar.
 
 The [Playwright suite](../web/e2e/) checks console errors, page errors and missing same-origin assets. Tests drive `window.__OPAL_ENGINE__` and locate combatants through `window.__OPAL_STAGE__.unitAnchor`. Run the suite alongside manual play for the changes listed in [AGENTS.md](../AGENTS.md).

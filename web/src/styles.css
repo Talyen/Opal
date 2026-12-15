@@ -447,7 +447,7 @@ button:focus-visible {
   text-align: left;
 }
 
-.torch-wrap:hover .torch-tip {
+.torch-wrap:is(:hover, :focus) .torch-tip {
   display: block;
 }
 
@@ -465,15 +465,6 @@ button:focus-visible {
   font-size: var(--fs-xs);
   line-height: 1.4;
   color: var(--text);
-}
-
-.torch-tip .relic-note {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--hairline);
-  font-family: var(--sans);
-  font-size: var(--fs-xs);
-  color: var(--gold-bright);
 }
 
 /* ---------- Top-Right: the Battle Menu as a bare engraved glyph on a 56px target ---------- */
@@ -690,7 +681,9 @@ button:focus-visible {
   position: absolute;
   left: 50%;
   bottom: calc(100% + 22px);
-  width: 390px;
+  width: max-content;
+  min-width: 220px;
+  max-width: 390px;
   transform: translateX(-50%);
   padding: 18px 22px;
   border-radius: var(--r-md);
@@ -849,10 +842,31 @@ button:focus-visible {
   background: linear-gradient(180deg, var(--ally-hi) 0%, var(--ally-mid) 55%, var(--ally-lo) 100%);
 }
 
-.wbar .track .w {
-  left: auto;
+.block-edge {
+  position: absolute;
   right: 0;
-  background: linear-gradient(180deg, var(--block-hi) 0%, var(--block) 65%, var(--block-lo) 100%);
+  top: calc(100% + 2px);
+  height: 6px;
+  border-radius: var(--r-pill);
+  overflow: hidden;
+  background: var(--block);
+  box-shadow: 0 0 0 1px var(--ink-well), 0 2px 5px rgba(0, 0, 0, .8);
+}
+
+.block-edge i {
+  display: block;
+  margin-left: auto;
+  height: 100%;
+  background: var(--block-hi);
+  animation: breathe .85s infinite;
+}
+
+.block-edge:has(.gained) {
+  background: var(--block-lo);
+}
+
+.block-edge .spent {
+  background: repeating-linear-gradient(120deg, var(--block-lo) 0 3px, var(--block-hi) 3px 5px);
 }
 
 .wbar .track .p {
@@ -862,10 +876,6 @@ button:focus-visible {
 
 .wbar .track .p.heal-p {
   background: var(--ally-soft);
-}
-
-.wbar .track .w.p-ward {
-  animation: breathe .85s infinite;
 }
 
 .st-row {
@@ -947,6 +957,14 @@ button:focus-visible {
   line-height: 1.05;
 }
 
+.profile-left .habit {
+  margin-top: 18px;
+  font-size: var(--fs-sm);
+  font-style: italic;
+  line-height: 1.2;
+  color: var(--gold-light);
+}
+
 .profile-left .sub {
   margin-top: 4px;
   font-size: var(--fs-sm);
@@ -991,6 +1009,15 @@ button:focus-visible {
   scrollbar-color: color-mix(in srgb, var(--gold-base) 35%, transparent) transparent;
 }
 
+.profile:has(.profile-ab:first-child) {
+  width: 780px;
+}
+
+.profile-right:has(.profile-ab:first-child) {
+  display: grid;
+  align-content: space-evenly;
+}
+
 .profile-ab {
   display: grid;
   grid-template-columns: 56px 1fr;
@@ -1004,7 +1031,7 @@ button:focus-visible {
   grid-template-columns: 1fr;
 }
 
-.profile-ab:first-of-type {
+.profile-ab:first-child {
   border-top: 0;
   padding-top: 4px;
 }
@@ -1055,7 +1082,7 @@ button:focus-visible {
 /* ---------- Lightweight Battle Menu Modal ---------- */
 .menu-modal {
   position: relative;
-  width: 360px;
+  width: 404px;
   padding: 22px;
   border-radius: var(--r-lg);
   border: 1.5px solid var(--gold-mid);
@@ -1367,7 +1394,7 @@ button:focus-visible {
 .shrine-party {
   z-index: 1;
   left: 50%;
-  top: 18px;
+  top: max(18px, calc(50% - 342px));
   translate: -50% 0;
   display: flex;
   align-items: center;
@@ -1375,7 +1402,6 @@ button:focus-visible {
 }
 
 .shrine-hero {
-  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1426,30 +1452,30 @@ button:focus-visible {
   transition: width .2s;
 }
 
+/* Inspection borrows the heading's space, keeping the active choice unobscured. */
 .condition {
   position: absolute;
-  top: calc(100% + 12px);
+  top: calc(100% + 10px);
   left: 50%;
   transform: translateX(-50%);
   display: none;
-  padding: 12px 20px;
-  background: var(--ink-2);
-  border: 1px solid var(--gold-mid);
-  border-radius: var(--r-md);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
   white-space: pre;
   pointer-events: none;
-  box-shadow: 0 12px 24px rgba(0, 0, 0, .7);
+  color: var(--text-bright);
+  text-shadow: 0 1px 4px var(--ink-deep), 0 2px 12px var(--ink-deep);
 }
 
 .condition > strong:first-child {
   display: block;
   color: var(--gold-light);
-  font-size: var(--fs-lg);
+  font-size: var(--fs-xl);
+  line-height: 1.1;
 }
 
-.shrine-hero:hover .condition, .shrine-hero:focus .condition { display: block; }
-.shrine-party:has(.shrine-hero:hover) .shrine-hero:not(:hover) .condition { display: none; }
+.shrine-party button:is(:hover, :focus) .condition { display: block; }
+.shrine-party:has(button:hover) button:not(:hover) .condition { display: none; }
+.shrine-party:has(button:is(:hover, :focus)) + .shrine-cap h2 { visibility: hidden; }
 
 .shrine-flame {
   --t: 1;
@@ -1659,10 +1685,22 @@ button:focus-visible {
   .shrine-cap { width: 610px; --spacing: 196px; }
   .offer-face { width: 162px; }
   .offer-name { font-size: 26px; line-height: 1.1; }
-  .shrine-cap .detail { left: 50%; top: 500px; max-width: 550px; font-size: 23px; }
-  .shrine-cap .btn { height: 68px; font-size: var(--fs-lg); white-space: nowrap; }
+  .shrine-cap .detail { left: 50%; top: 490px; max-width: 550px; }
+  .shrine-cap .btn { bottom: 12px; height: 68px; font-size: var(--fs-lg); white-space: nowrap; }
   .shrine-party { gap: 12px; }
-  .shrine-hero:first-child .condition { left: 0; transform: none; }
+  .shrine-cap .tip-line { font-size: 22px; line-height: 1.25; }
+  .offer-name { text-wrap: balance; }
+}
+
+@media (max-width: 659px) and (min-height: 535px) and (orientation: portrait) {
+  .shrine-party { top: calc(50% - 412px); }
+  .shrine-cap { height: 860px; padding-top: 130px; }
+  .shrine-cap h2 { margin-bottom: 56px; }
+  .shrine-cap .detail { top: 570px; }
+  .shrine-cap .btn { bottom: 24px; }
+  .shrine-cap p { margin-top: 32px; font-size: 26px; }
+  .condition { top: calc(100% + 28px); font-size: 26px; }
+  .condition > strong:first-child { font-size: 42px; }
 }
 
 /* ---------- Result Screen ---------- */

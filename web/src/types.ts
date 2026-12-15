@@ -126,6 +126,8 @@ export interface Relic {
 export interface TargetPreview {
   targetId: string;
   predictedDamage: number;
+  /** Portion of predicted damage absorbed by existing Block. */
+  blockSpent: number;
   predictedHeal: number;
   predictedShield: number;
   restoresSanity: boolean;

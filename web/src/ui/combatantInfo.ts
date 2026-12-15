@@ -1,6 +1,6 @@
 // What the HUD says about a combatant: active statuses and cooldowns.
 import { afflictionById } from '../afflictions';
-import { getEffectiveSanityTier, TORCH_FAILING, TORCH_GUTTERING } from '../engine';
+import { getEffectiveSanityTier, hpCostOf, outgoingDamage, TORCH_FAILING, TORCH_GUTTERING } from '../engine';
 import type { IconName } from '../icons';
 import { KEYWORDS } from '../keywords';
 import type { Ability, AbilityKind, Combatant } from '../types';
@@ -22,10 +22,10 @@ const STACKS: Array<{ key: 'armor' | 'forge' | 'thorns' | 'bleed' | 'burn' | 'po
 export function statuses(u: Combatant): Status[] {
   const out: Status[] = [];
   if (u.riposte) out.push({ icon: 'swords', color: PALETTE.goldLight, name: 'Riposte', desc: 'Counters the next enemy attack as Bleed. The attack deals no damage.' });
-  if (u.shield > 0) out.push({ icon: 'shield', color: KEYWORDS.block.color, name: 'Block', desc: KEYWORDS.block.description, count: u.shield });
+  if (u.shield > 0) out.push({ icon: 'shield', color: KEYWORDS.block.color, name: 'Block', desc: 'Absorbs damage. Halves each turn.', count: u.shield });
   for (const { key, icon } of STACKS) {
     const n = u.status[key];
-    if (n > 0) out.push({ icon, color: KEYWORDS[key].color, name: KEYWORDS[key].label, desc: KEYWORDS[key].description, count: n });
+    if (n > 0) out.push({ icon, color: KEYWORDS[key].color, name: KEYWORDS[key].label, desc: key === 'bleed' ? `Lose ${n} Health next turn, then clear.` : KEYWORDS[key].description, count: n });
   }
   if (u.status.skipTurns > 0) {
     out.push({ icon: 'spiral', color: KEYWORDS.stun.color, name: 'Stunned', desc: 'Skips the next turn.' });
@@ -40,7 +40,7 @@ export function statuses(u: Combatant): Status[] {
       out.push({ icon: 'skull', color: PALETTE.foeBright, name: a.name, desc: a.desc });
     }
     else if (tier === 'virtuous') out.push({ icon: 'crown', color: PALETTE.goldLight, name: 'Stalwart', desc: 'Resolve holds. Deals 1 more damage.' });
-    else if (tier === 'frayed') out.push({ icon: 'brain', color: KEYWORDS.sanity.color, name: 'Frayed', desc: 'Nerves strained. One more blow may break them.' });
+    else if (tier === 'frayed') out.push({ icon: 'brain', color: KEYWORDS.sanity.color, name: 'Frayed', desc: `${u.sanity} Sanity left. At 0, test Resolve.` });
   }
   if (u.isBoss && u.bossPhaseTwo) out.push({ icon: 'zap', color: PALETTE.boss, name: 'Unbound', desc: 'Passes Judgment a turn sooner.' });
   return out;
@@ -48,12 +48,28 @@ export function statuses(u: Combatant): Status[] {
 
 export const torchCopy = (t: number) =>
   t < TORCH_FAILING
-    ? { name: 'Failing', desc: 'Enemy hits deal 1 extra damage. Attacks that drain Sanity take 1 more.' }
+    ? { name: 'Failing', desc: 'Enemy hits deal 1 more damage.\nSanity drain increases by 1.' }
     : t < TORCH_GUTTERING
-      ? { name: 'Guttering', desc: 'Attacks that drain Sanity take 1 more. Below 4, hits also deal 1 extra damage.' }
-      : { name: 'Steady', desc: 'Lose 1 light each round. Below 5, attacks that drain Sanity take 1 more.' };
+      ? { name: 'Guttering', desc: 'Sanity drain increases by 1.\nBelow 4, enemy hits deal 1 more damage.' }
+      : { name: 'Steady', desc: 'Lose 1 light each round.\nBelow 5, Sanity drain increases by 1.' };
 
 /** Unified cooldowns (no SP): Basics are always ready. */
 export const cooldownOf = (hero: Combatant, kind: AbilityKind) =>
   kind === 'skill' ? hero.skillCooldown : kind === 'ultimate' ? hero.ultimateCooldown : 0;
 export const canUse = (hero: Combatant, a: Ability) => cooldownOf(hero, a.kind) === 0;
+
+/** Print the hero's current amounts before target defenses, using the same rules as the cast. */
+export function abilityText(unit: Combatant, ability: Ability): string {
+  let text = ability.description;
+  if (!unit.isHero) return text;
+  for (const effect of ability.effects) {
+    if (effect.type === 'damage') {
+      const damage = outgoingDamage(unit, effect.amount, effect.damageType);
+      text = text.replace(`Deal ${effect.amount} `, `Deal ${damage} `);
+    } else if (effect.type === 'hpCost') {
+      const cost = hpCostOf(unit, effect.amount);
+      text = text.replace(`Pay ${effect.amount} Health.`, cost ? `Pay ${cost} Health.` : 'No Health cost at 1 Health.');
+    }
+  }
+  return text;
+}
