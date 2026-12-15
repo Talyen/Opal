@@ -3,10 +3,8 @@
 This document records deliberate gameplay and UX design decisions for Opal's combat prototype so future iterations preserve them.
 
 ## 0. Core UX Philosophy — Show, Don't Tell
-- **More information is often worse.** Adding more text, labels, pill badges, or redundant numbers is almost never the right solution to a UI/UX problem.
-- **Root-cause, don't annotate.** When something feels unclear, find the simplest, most elegant visual form for that information—and disclose only the key detail at the exact moment and context it matters.
-- **Teach through action and reaction.** Players should learn rules from immediate visual feedback (e.g., cooldown colour rising up a medallion, a medallion rising when selected, a spotlight shifting on hover) rather than reading explanatory prose or redundant counts like `3/5` next to five diamonds.
-- **Never clutter artwork.** Do not overlay text, badges, keybind pills, or dark scrims on top of ability card artwork or character art.
+
+Follow Opal’s [interface design principles](InterfaceDesign.md) for every screen. In combat, give each player question one home. Show the state through the scene, preview the player’s action on the affected combatants and disclose precise rules on inspection. Keep text, badges, keybinds and dark scrims off character and ability artwork.
 
 ## 1. Never reveal enemy intent
 
