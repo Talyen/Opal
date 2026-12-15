@@ -1507,15 +1507,15 @@ button:focus-visible {
   filter: brightness(.36) saturate(.78);
 }
 
+/* The result sits where the title does, bottom left, clear of the art. */
 .result-center {
   position: absolute;
-  inset: 0;
+  left: 82px;
+  bottom: 138px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 32px;
+  align-items: flex-start;
+  text-align: left;
 }
 
 .result-center b {
@@ -1527,7 +1527,7 @@ button:focus-visible {
 }
 
 .result-path {
-  margin: 34px 0 36px;
+  margin: 30px 0 32px;
 }
 
 .result-path .path-marks {
