@@ -15,6 +15,7 @@ const DESIGN_H = 720;
 
 interface FloatingLabel {
   text: Text;
+  targetId: string;
   vy: number;
   life: number;
   maxLife: number;
@@ -752,26 +753,28 @@ export class BattleStage {
 
   private spawnFloatingNumber(targetId: string, label: string, colorHex: number, isLarge: boolean) {
     const actor = this.actors.get(targetId);
-    if (!actor) return;
+    const anchor = this.unitAnchor(targetId, 118);
+    if (!actor || !anchor) return;
     const isWord = label.length > 4;
     const txt = new Text({
       text: label,
       style: new TextStyle({
         fontFamily: 'EB Garamond Variable, Georgia, serif',
-        fontSize: isLarge ? 42 : isWord ? 18 : 28,
+        fontSize: isLarge ? 54 : isWord ? 24 : 38,
         fontWeight: '700',
         fill: colorHex,
-        dropShadow: { color: 0x000000, alpha: 0.95, blur: 6, distance: 2 }
+        stroke: { color: 0x0b0806, width: 4, join: 'round' },
+        dropShadow: { color: 0x000000, alpha: 0.9, blur: 8, distance: 2 }
       })
     });
     txt.anchor.set(0.5);
-    const spawnY = Math.max(130, Math.min(480, actor.targetY - actor.baseHeight * actor.targetScale * 0.72));
-    txt.position.set(
-      actor.targetX + (Math.random() - 0.5) * 34,
-      spawnY + (Math.random() - 0.5) * 20
-    );
+    // Numbers rise from just over the struck unit's head, clear of the hit effect on its body,
+    // and stack when several land on one unit at once.
+    const stacked = this.floatingLabels.filter((f) => f.targetId === targetId && f.life < 0.3).length;
+    const at = this.fxLayer.toLocal({ x: anchor.x, y: Math.max(150, anchor.artTop + 40) });
+    txt.position.set(at.x + (stacked % 2 ? 26 : -6), at.y + stacked * 34);
     this.fxLayer.addChild(txt);
-    this.floatingLabels.push({ text: txt, vy: -58, life: 0, maxLife: 0.88 });
+    this.floatingLabels.push({ text: txt, targetId, vy: -34, life: 0, maxLife: 1.3 });
   }
 
   private tick(dt: number) {
@@ -870,7 +873,9 @@ export class BattleStage {
       const f = this.floatingLabels[i];
       f.life += dt;
       f.text.y += f.vy * dt;
-      f.text.alpha = Math.max(0, 1 - f.life / f.maxLife);
+      // A quick pop in, a steady hold, then a fade over the last 40%.
+      f.text.scale.set(f.life < 0.12 ? 1.25 - (f.life / 0.12) * 0.25 : 1);
+      f.text.alpha = Math.min(1, Math.max(0, (f.maxLife - f.life) / (f.maxLife * 0.4)));
       if (f.life >= f.maxLife) {
         f.text.destroy();
         this.floatingLabels.splice(i, 1);
