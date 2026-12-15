@@ -70,11 +70,11 @@ function revealedIntent(u: Combatant): Status | null {
   };
 }
 
-/** Enemy intent stays hidden unless `intentRevealed === true`. */
+/** Enemy intent stays hidden unless `intentRevealed === true`; hidden intent yields ''. */
 export function intentLine(engine: CombatEngine, u: Combatant): string {
   if (u.isHero) return '';
   const a = intendedAbility(u);
-  if (!a) return '<div class="st-row"><em>Intent hidden.</em></div>';
+  if (!a) return '';
   const torch = engine.torchlight < TORCH_FAILING ? '\nThe failing light adds 1 damage.' : '';
   return `<div class="st-row">${iconSvg('eye', { size: ICON_SM, color: PALETTE.goldBase })}<div><b>${a.name}</b>${formatLines(a.description + torch)}</div></div>`;
 }

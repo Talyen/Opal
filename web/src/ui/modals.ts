@@ -55,7 +55,9 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
           .join('')}`
       : '';
 
-    const intentHtml = !u.isHero ? `<div class="sec-title">Intent</div>${intentLine(engine, u)}` : '';
+    // A hidden intent is simply absent: the section appears only once something reveals it.
+    const intent = intentLine(engine, u);
+    const intentHtml = intent ? `<div class="sec-title">Intent</div>${intent}` : '';
 
     profileWrap.innerHTML = `<section class="profile panel z">
       <div class="profile-left">
@@ -65,7 +67,6 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
         <div class="profile-hp ${u.isHero ? '' : 'foe'}"><i style="width:${pct(u)}%"></i></div>
         <div class="profile-stats">
           <div class="kv-row"><span>Health</span><b>${u.currentHP} / ${u.maxHP}</b></div>
-          <div class="kv-row"><span>Speed</span><b>${u.speed}</b></div>
           ${u.isHero ? `<div class="kv-row"><span>Sanity</span><b>${cap(tier)}</b></div>` : ''}
         </div>
       </div>

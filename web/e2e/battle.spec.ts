@@ -102,7 +102,8 @@ test('tapping a hero opens their profile; enemy intent stays hidden', async ({ p
   const name = await foe.getAttribute('aria-label');
   await foe.click();
   const enemyDialog = page.getByRole('dialog', { name: name! });
-  await expect(enemyDialog).toContainText('Intent hidden.');
+  await expect(enemyDialog).toBeVisible();
+  await expect(enemyDialog).not.toContainText('Intent');
   await expect(enemyDialog).not.toContainText(/Strikes|judgment/);
   await enemyDialog.locator('.close-btn').click();
   await expect(enemyDialog).toBeHidden();
