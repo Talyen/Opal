@@ -40,9 +40,12 @@ export function createOverlays(engine: CombatEngine, layer: HTMLElement) {
     const ph = engine.activePhaseBanner;
     if (ph !== phaseFor) {
       phaseFor = ph;
-      for (const n of layer.querySelectorAll('.phase')) n.remove();
+      for (const n of layer.querySelectorAll('.phase-veil')) n.remove();
       if (ph) {
-        layer.appendChild(el('div', 'phase z', `<div class="k">${ph.bossName}</div><h2>${cap(ph.title.toLowerCase())}</h2><p>${ph.subtitle}</p>`));
+        // The world darkens around the words, so they read on any part of the scene.
+        layer.appendChild(
+          el('div', 'phase-veil', `<div class="phase z"><div class="k">${ph.bossName}</div><h2>${cap(ph.title.toLowerCase())}</h2><p>${ph.subtitle}</p></div>`)
+        );
       }
     }
   };
