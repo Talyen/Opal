@@ -105,7 +105,8 @@ test('tapping a hero opens their profile; enemy intent stays hidden', async ({ p
   await expect(enemyDialog).toBeVisible();
   await expect(enemyDialog).not.toContainText('Intent');
   await expect(enemyDialog).not.toContainText(/Strikes|judgment/);
-  await enemyDialog.locator('.close-btn').click();
+  // Tapping outside the Profile closes it.
+  await page.mouse.click(8, 360);
   await expect(enemyDialog).toBeHidden();
   expect((await state(page)).player).toBe(true);
 });

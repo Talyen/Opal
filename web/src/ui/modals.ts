@@ -28,6 +28,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     const tier = getEffectiveSanityTier(u);
     const st = statuses(u);
 
+    // Like the Battle Menu, it closes by tapping outside or Esc, so it carries no close button.
     profileWrap = el('div', 'backdrop');
     profileWrap.setAttribute('role', 'dialog');
     profileWrap.setAttribute('aria-modal', 'true');
@@ -71,7 +72,6 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
         </div>
       </div>
       <div class="profile-right">
-        <button type="button" class="close-btn" aria-label="Close">${iconSvg('x', { size: ICON_SM })}</button>
         ${
           st.length
             ? `<div class="sec-title">Statuses</div>${st
@@ -89,7 +89,6 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
 
     layer.appendChild(profileWrap);
     profileWrap.addEventListener('pointerdown', (ev) => { if (ev.target === profileWrap) closeProfile(); });
-    profileWrap.querySelector('.close-btn')!.addEventListener('click', () => closeProfile());
     hooks.onLayoutChange();
   }
 
