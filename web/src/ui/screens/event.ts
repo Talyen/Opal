@@ -137,9 +137,11 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
   function render() {
     const result = event.resultText(engine);
     if (result) {
+      // The chosen offering stays lit after it is taken.
+      const chosen = event.offers(engine).find((x) => x.id === pick);
       host.innerHTML = `<div class="screen shrine">
         <div class="key" style="background-image:url(${backdrop()})"></div>
-        <div class="dark" style="--hx:50%;--hy:50%"></div>
+        <div class="dark" style="--hx:${chosen?.hx ?? '50%'};--hy:${chosen?.hy ?? '50%'}"></div>
         ${partyStrip(engine)}
         <div class="shrine-dock obj z">
           <div class="shrine-cap"><h2>${event.resultHeading}</h2><p>${result}</p></div>
