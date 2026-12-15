@@ -16,6 +16,15 @@ test('title screen begins a run in the first encounter', async ({ page }) => {
   await expect(page.locator('#stage-host canvas')).toBeVisible();
 });
 
+test('Enter begins from the title without casting in the first battle', async ({ page }) => {
+  await open(page);
+  await page.keyboard.press('Enter');
+  await waitForPlayerTurn(page, 'hero_duelist');
+  const s = await state(page);
+  expect(s.round).toBe(1);
+  expect(s.busy).toBe(false);
+});
+
 for (const [query, label] of [
   ['?battle=1', 'first encounter'],
   ['?boss=1', 'boss encounter'],

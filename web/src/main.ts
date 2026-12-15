@@ -83,6 +83,18 @@ async function bootstrap() {
   const titleScreen = createTitleScreen(engine, screens);
   const eventScreen = createEventScreen(engine, screens, () => stage.currentBackdrop);
 
+  // Enter or Space presses the one button on the title and result screens. Captured first and
+  // stopped there, so the battle that starts cannot read the same key as a cast.
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (engine.screen !== 'title' && engine.screen !== 'victory' && engine.screen !== 'defeat') return;
+    const go = screens.querySelector<HTMLButtonElement>('#t-go, #r-go');
+    if (!go) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    go.click();
+  }, { capture: true });
+
   // ---------- Frame sync ----------
   let current: string | null = null;
   function renderUI() {
