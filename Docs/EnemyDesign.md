@@ -2,9 +2,9 @@
 
 ## Enemy presence
 
-An enemy should look dangerous before the player learns its name. Aim for eerie, striking designs that read as threats at battle size. Look for tension in the stance, a disturbing anatomical detail or an unfamiliar way of moving. Check the figure without its story. If it looks ready to offer a quest or deliver a joke, revisit the pose and silhouette. Avoid comic expressions, cute proportions and props that turn the encounter into a gag. Human enemies can meet the same test.
+An enemy should look dangerous before the player learns its name. Aim for eerie, striking designs that read as threats at battle size. Start with a striking silhouette, a tense stance and one uncanny detail. Favor restrained menace. A hand-shaped shadow or a mask with closed eyes can make a familiar figure unsettling. Avoid leaning on grotesque openings, body horror or alien biomechanical forms. Check the figure without its story. If it looks ready to offer a quest or deliver a joke, revisit the pose and silhouette. Avoid comic expressions, cute proportions and props that turn the encounter into a gag. Human enemies can meet the same test.
 
-The [predator studies](Studies/EnemyPacks-2026-12-15-C.md) explore this direction. Their palettes and body plans are examples, not roster decisions.
+The [folklore studies](Studies/EnemyPacks-2026-12-15-D.md) explore this direction. The [predator studies](Studies/EnemyPacks-2026-12-15-C.md) pushed the anatomy too far toward alien horror.
 
 ## Default batch: three thematic packs of three
 
