@@ -48,7 +48,7 @@ export function makeStartingParty(): Combatant[] {
         id: 'duelist_basic',
         name: 'Lunge',
         kind: 'basic',
-        description: 'Deal 2 Physical damage.',
+        description: 'Deal 2 Physical damage',
         cardArt: 'assets/cards/card_duelist_basic.webp',
         targetScope: 'singleEnemy',
         vfx: 'rapierLunge',
@@ -59,7 +59,7 @@ export function makeStartingParty(): Combatant[] {
         id: 'duelist_skill',
         name: 'Riposte',
         kind: 'skill',
-        description: 'Gain 2 Block.\nCounter the next enemy attack as Bleed.',
+        description: 'Gain 2 Block\nCounter the next enemy attack as Bleed',
         cardArt: 'assets/cards/card_duelist_skill.webp',
         targetScope: 'self',
         cooldownTurns: 2,
@@ -75,7 +75,7 @@ export function makeStartingParty(): Combatant[] {
         id: 'duelist_ult',
         name: 'Sever',
         kind: 'ultimate',
-        description: 'Deal 2 Bleed damage to all enemies.\nDetonate all enemy Bleed.',
+        description: 'Deal 2 Bleed damage to all enemies\nDetonate all enemy Bleed',
         cardArt: 'assets/cards/card_duelist_ult.webp',
         targetScope: 'allEnemies',
         cooldownTurns: 3,
@@ -116,7 +116,7 @@ export function makeStartingParty(): Combatant[] {
         id: 'crimson_basic',
         name: 'Siphon',
         kind: 'basic',
-        description: 'Deal 3 Physical damage.\nLeech.',
+        description: 'Deal 3 Physical damage\nLeech',
         cardArt: 'assets/cards/card_crimson_basic.webp',
         targetScope: 'singleEnemy',
         vfx: 'bloodLance',
@@ -127,7 +127,7 @@ export function makeStartingParty(): Combatant[] {
         id: 'crimson_skill',
         name: 'Tithe',
         kind: 'skill',
-        description: 'Pay 2 Health.\nDeal 2 Bleed damage to all enemies.',
+        description: 'Pay 2 Health\nDeal 2 Bleed damage to all enemies',
         cardArt: 'assets/cards/card_crimson_skill.webp',
         targetScope: 'allEnemies',
         cooldownTurns: 2,
@@ -143,7 +143,7 @@ export function makeStartingParty(): Combatant[] {
         id: 'crimson_ult',
         name: 'Communion',
         kind: 'ultimate',
-        description: 'Deal 3 Bleed damage to all enemies.\nEvery hero Leeches.',
+        description: 'Deal 3 Bleed damage to all enemies\nEvery hero Leeches',
         cardArt: 'assets/cards/card_crimson_ult.webp',
         targetScope: 'allEnemies',
         cooldownTurns: 4,
@@ -181,7 +181,7 @@ export function makeStartingParty(): Combatant[] {
         id: 'bodyguard_basic',
         name: 'Rebuke',
         kind: 'basic',
-        description: 'Deal 2 Stun damage.\nGain 1 Armor.',
+        description: 'Deal 2 Stun damage\nGain 1 Armor',
         cardArt: 'assets/cards/card_bodyguard_basic.webp',
         targetScope: 'singleEnemy',
         vfx: 'pommelRebuke',
@@ -195,7 +195,7 @@ export function makeStartingParty(): Combatant[] {
         id: 'bodyguard_skill',
         name: 'Interpose',
         kind: 'skill',
-        description: 'Gain 3 Block and 2 Thorns.\nRestore 1 Sanity to a hero.',
+        description: 'Gain 3 Block and 2 Thorns\nRestore 1 Sanity to a hero',
         cardArt: 'assets/cards/card_bodyguard_skill.webp',
         targetScope: 'singleAlly',
         cooldownTurns: 2,
@@ -212,7 +212,7 @@ export function makeStartingParty(): Combatant[] {
         id: 'bodyguard_ult',
         name: 'Aegis',
         kind: 'ultimate',
-        description: 'Every hero gains 2 Armor and 1 Sanity.\nGain 2 Torch.',
+        description: 'Every hero gains 2 Armor and 1 Sanity\nGain 2 Torch',
         cardArt: 'assets/cards/card_bodyguard_ult.webp',
         targetScope: 'allAllies',
         cooldownTurns: 4,
@@ -233,8 +233,8 @@ export function makeStartingParty(): Combatant[] {
 
 export const HABIT: Record<EnemyTargeting, string> = {
   guarded: '',
-  weakest: 'Hunts the most wounded hero.',
-  frayed: 'Preys on the most shaken hero.'
+  weakest: 'Hunts the hero with the least Health',
+  frayed: 'Hunts the hero with the least Sanity'
 };
 
 // Build independent effect arrays for both copies. The tooltip and resolution
@@ -242,20 +242,20 @@ export const HABIT: Record<EnemyTargeting, string> = {
 function enemyAbility(key: EnemyKey, kind: 'basic' | 'skill'): Ability {
   const enemy = ENEMIES[key];
   const move = enemy[kind];
-  const lines = [`Deal ${move.damage} ${KEYWORDS[move.type].label} damage${move.area ? ' to every hero' : ''}.`];
+  const lines = [`Deal ${move.damage} ${KEYWORDS[move.type].label} damage${move.area ? ' to every hero' : ''}`];
   const effects: AbilityEffect[] = [
     { type: 'damage', amount: move.damage, damageType: move.type, sanityDrain: move.drain }
   ];
-  if (move.drain) lines.push(`Drain ${move.drain} Sanity${move.area ? ' from every hero' : ''}.`);
+  if (move.drain) lines.push(`Drain ${move.drain} Sanity${move.area ? ' from every hero' : ''}`);
   for (const stat of ['block', 'armor'] as const) {
     const amount = move[stat];
     if (!amount) continue;
     effects.push({ type: stat === 'block' ? 'shield' : 'armor', amount, target: move.side ? 'side' : 'self' });
-    lines.push(`${move.side ? 'Every enemy gains' : 'Gain'} ${amount} ${KEYWORDS[stat].label}.`);
+    lines.push(`${move.side ? 'Every enemy gains' : 'Gain'} ${amount} ${KEYWORDS[stat].label}`);
   }
   if (move.dim) {
     effects.push({ type: 'torchlight', delta: -move.dim });
-    lines.push(`Dim ${move.dim} Torch.`);
+    lines.push(`Dim ${move.dim} Torch`);
   }
   return {
     id: `enemy_${key}_${kind}`, kind, name: move.name, description: lines.join('\n'), effects,

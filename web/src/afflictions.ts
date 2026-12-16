@@ -18,31 +18,31 @@ export const AFFLICTIONS: readonly AfflictionDef[] = [
     id: 'terrified',
     name: 'Terrified',
     subtitle: 'Nerve gone, they shrink from every shadow.',
-    desc: 'Cowers through 1 turn in 3.'
+    desc: 'Cowers 1 turn in 3'
   },
   {
     id: 'wrathful',
     name: 'Wrathful',
     subtitle: 'Rage spills out at friend and foe alike.',
-    desc: 'Deals 1 more damage.\nDrains every other hero 1 Sanity each turn.'
+    desc: 'Deals 1 more damage\nOther heroes lose 1 Sanity each turn'
   },
   {
     id: 'despairing',
     name: 'Despairing',
     subtitle: 'Why fight? The dark has already won.',
-    desc: 'Their Ultimate stops charging.'
+    desc: 'Ultimate stops charging'
   },
   {
     id: 'paranoid',
     name: 'Paranoid',
     subtitle: 'Every hand reaching out hides a knife.',
-    desc: 'Refuses Health, Block, Armor, Thorns and Sanity from other heroes.'
+    desc: 'Refuses Health, Block, Armor, Thorns and Sanity from other heroes'
   },
   {
     id: 'reckless',
     name: 'Reckless',
     subtitle: 'Guard dropped, blade swinging wild.',
-    desc: 'Single-target attacks strike a random enemy.\nTakes 1 more damage from enemy hits.'
+    desc: 'Single-target attacks hit a random enemy\nEnemy hits deal 1 more damage'
   }
 ];
 

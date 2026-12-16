@@ -1,7 +1,7 @@
 import { sound } from './audio';
 import { emptyStatus, makeBossEncounter, makeEncounter, makeStartingParty } from './content';
 import { AFFLICTIONS, COWER_CHANCE } from './afflictions';
-import { REWARDS, rewardById } from './rewards';
+import { CROWN_DESCRIPTION, REWARDS, rewardById } from './rewards';
 import {
   addCrowdControl, ccThreshold, decayBlock, type DamageType, forgeBonus, leechHeal, remainingDotDamage, resolveHit, tickDot
 } from './keywordRules';
@@ -611,7 +611,7 @@ export class CombatEngine {
       this.relics.push({
         id: 'crown_gilded_thorns',
         name: 'Crown of Gilded Thorns',
-        description: 'Battle Start: Every hero gains 1 Forge.\nUltimates are ready a turn sooner.'
+        description: CROWN_DESCRIPTION
       });
       this.shrineResultText = 'Crown of Gilded Thorns';
       this.shrineChoiceMade = true;

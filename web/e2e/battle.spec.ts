@@ -189,6 +189,7 @@ test('keyboard inspection keeps the action intact and ready abilities omit the h
   const start = await state(page);
   await page.keyboard.press('t');
   await expect(page.locator('.torch-tip')).toBeVisible();
+  await expect(page.locator('.torch-tip .tip-line')).toHaveText(['Lose 1 Torch each round', 'Below 5, enemies drain 1 more Sanity']);
   await page.keyboard.press('Enter');
   await expect(page.locator('.torch-tip')).toBeHidden();
   await page.keyboard.press('p');
@@ -210,7 +211,7 @@ test('ability tips use actual Forge damage and the Health floor', async ({ page 
     engine.enemies[0].shield = 2;
   });
   await page.locator('.card.basic').hover();
-  await expect(page.locator('.card-tip')).toContainText('Deal 3 Physical damage.');
+  await expect(page.locator('.card-tip')).toContainText('Deal 3 Physical damage');
   // Keep the pointer clear when the next hero's medallions slide back in.
   await page.mouse.move(0, 0);
   await page.keyboard.press('ArrowRight');
@@ -222,7 +223,7 @@ test('ability tips use actual Forge damage and the Health floor', async ({ page 
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_crimson');
   await page.keyboard.press('2');
-  await expect(page.locator('.card-tip')).toContainText('Pay 1 Health.');
+  await expect(page.locator('.card-tip .tip-line')).toHaveText(['Pay 1 Health', 'Deal 2 Bleed damage to all enemies']);
 });
 
 test('fully blocked hits spare Health and status icons disclose effects on inspection', async ({ page }) => {
@@ -241,10 +242,10 @@ test('fully blocked hits spare Health and status icons disclose effects on inspe
   const bleed = page.getByRole('button', { name: 'Bleed 3' });
   const block = page.getByRole('button', { name: 'Block 20' });
   await bleed.hover();
-  await expect(bleed.getByRole('tooltip')).toContainText('Lose 3 Health next turn, then clear.');
+  await expect(bleed.getByRole('tooltip')).toContainText('Lose 3 Health next turn, then clear Bleed');
   await block.hover();
   await expect(bleed.locator('.status-tip')).toBeHidden();
-  await expect(block.getByRole('tooltip')).toHaveText('Block 20Absorbs damage. Halves each turn.');
+  await expect(block.getByRole('tooltip')).toHaveText('Block 20Absorbs damage\nHalves each turn');
   await page.mouse.move(0, 0);
   await block.focus();
   await expect(block.getByRole('tooltip')).toBeVisible();

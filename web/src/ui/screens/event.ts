@@ -4,7 +4,7 @@ import { type CombatEngine, getEffectiveSanityTier, healthAfterOffer, lightAfter
 import { iconSvg, type IconName } from '../../icons';
 import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
-import { rewardById } from '../../rewards';
+import { CROWN_DESCRIPTION, rewardById } from '../../rewards';
 import { torchCopy } from '../combatantInfo';
 import type { RewardId } from '../../types';
 
@@ -16,7 +16,7 @@ interface EventOffer {
   art?: string;
   outcome?: string;
   unavailable?: boolean;
-  /** What the offer does, in keyword wording: one short sentence per line. */
+  /** What the offer does, in keyword wording: one effect per line, no periods. */
   detail: string;
 }
 
@@ -32,7 +32,7 @@ interface EventDefinition {
 }
 
 function lightChange(t: number) {
-  return t === TORCH_MAX ? 'Torch is already full.' : `Torch ${t} → ${restoredLight(t)}`;
+  return t === TORCH_MAX ? 'Torch is full' : `Torch ${t} → ${restoredLight(t)}`;
 }
 
 const SHRINE: EventDefinition = {
@@ -50,8 +50,8 @@ const SHRINE: EventDefinition = {
         id: 'brazier', icon: 'campfire', title: 'Kindle the Brazier', cta: 'Kindle',
         unavailable: brazierFull,
         detail: brazierFull
-          ? 'Torch, Health and Sanity are full.'
-          : 'Gain 4 Torch.\nLiving heroes restore 3 Sanity and 3 Health.'
+          ? 'Torch, Health and Sanity are full'
+          : 'Gain 4 Torch\nLiving heroes restore 3 Sanity and 3 Health'
       },
       {
         id: 'rations',
@@ -59,13 +59,13 @@ const SHRINE: EventDefinition = {
         title: 'Share Rations',
         cta: fallenHero ? 'Revive' : 'Rest',
         unavailable: fullHealth,
-        detail: fullHealth ? 'Everyone is at full Health.' : fallenHero
-          ? 'The fallen rise with 45% of their Health.\nEvery other hero restores 40% of their Health.'
-          : 'Every hero restores 40% of their Health.'
+        detail: fullHealth ? 'All heroes have full Health' : fallenHero
+          ? 'Revive fallen heroes at 45% Health\nOther heroes restore 40% Health'
+          : 'Every hero restores 40% Health'
       },
       {
         id: 'reliquary', icon: 'crown', title: 'Shatter the Reliquary', cta: 'Shatter',
-        detail: 'Battle Start: Every hero gains 1 Forge.\nUltimates are ready a turn sooner.\nLiving heroes lose 2 Sanity, down to 1.'
+        detail: `${CROWN_DESCRIPTION}\nLiving heroes lose 2 Sanity, down to 1`
       }
     ];
   },
@@ -103,17 +103,17 @@ const SPOILS: EventDefinition = {
         const healing = id === 'dressing';
         const gains = engine.heroes.flatMap((h) => {
           const amount = healing ? healthAfterOffer(h, id) - h.currentHP : sanityAfterOffer(h, id) - h.sanity;
-          if (healing && h.currentHP <= 0) return [`${h.name} revived with ${amount} Health.`];
+          if (healing && h.currentHP <= 0) return [`${h.name} revived with ${amount} Health`];
           const recovered = !healing && h.currentHP > 0 && h.resolveState === 'afflicted';
-          if (recovered) return [`${h.name} recovered${amount ? ` (+${amount} Sanity)` : ''}.`];
-          return amount > 0 ? [`${h.name} regained ${amount} ${healing ? 'Health' : 'Sanity'}.`] : [];
+          if (recovered) return [`${h.name} recovered${amount ? ` (+${amount} Sanity)` : ''}`];
+          return amount > 0 ? [`${h.name} regained ${amount} ${healing ? 'Health' : 'Sanity'}`] : [];
         });
         unavailable = !gains.length;
-        if (unavailable) detail = healing ? 'Everyone is at full Health.' : 'All living heroes have full Sanity.';
-        else if (healing && engine.heroes.every((h) => h.currentHP > 0)) detail = 'Every hero restores up to 5 Health.';
+        if (unavailable) detail = healing ? 'All heroes have full Health' : 'Living heroes have full Sanity';
+        else if (healing && engine.heroes.every((h) => h.currentHP > 0)) detail = 'Every hero restores up to 5 Health';
         else if (!healing) {
-          detail = 'Living heroes restore up to 4 Sanity.';
-          if (engine.heroes.some((h) => h.currentHP > 0 && h.resolveState === 'afflicted')) detail += '\nAfflicted heroes recover.';
+          detail = 'Living heroes restore up to 4 Sanity';
+          if (engine.heroes.some((h) => h.currentHP > 0 && h.resolveState === 'afflicted')) detail += '\nAfflicted heroes recover';
         }
         outcome = gains.join('\n') || detail;
       }

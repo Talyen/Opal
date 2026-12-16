@@ -1,8 +1,7 @@
 /**
  * Combat keywords. The first 20 match Alchemy's keyword set (all but Mana,
  * which conflicts with Opalescent's cooldown-only design): same ids, labels,
- * colors (except Leech) and effects (descriptions are reworded only where Alchemy talks about
- * cards, hands or decks). Sanity and Torch are Opalescent's own.
+ * colors (except Leech) and effects with shorter descriptions for combat. Sanity and Torch are Opalescent's own.
  *
  * Effects are documented in Docs/Keywords.md. Pure rule stubs live in
  * keywordRules.ts; most are not wired into the engine yet.
@@ -52,61 +51,61 @@ const row = (description: string, color: string, shine: [string, string], pillBg
 });
 
 const ROWS: Record<KeywordId, Row> = {
-  physical: row('Physical damage type.', '#cbd5e1', ['#cbd5e1', '#64748b']),
-  health: row('Health keeps you alive.', '#f87171', ['#f87171', '#b91c1c']),
-  block: row('Block absorbs damage before Health. Halves each turn.', '#7dd3fc', ['#7dd3fc', '#0ea5e9']),
+  physical: row('Armor reduces Physical damage', '#cbd5e1', ['#cbd5e1', '#64748b']),
+  health: row('At 0 Health, the combatant falls', '#f87171', ['#f87171', '#b91c1c']),
+  block: row('Absorbs damage\nHalves each turn', '#7dd3fc', ['#7dd3fc', '#0ea5e9']),
   dodge: row(
-    'Both sides have a base 5% chance to avoid each attack damage packet before Block and Armor, preventing its damage and status effects. Hero Dodge is capped at 75%. Damage over time, status-only effects and triggered damage cannot be Dodged.',
+    '5% base chance to avoid a hit and its effects before Block and Armor\nHero Dodge caps at 75%\nCannot avoid damage over time, triggered damage or status-only effects',
     '#bef264',
     ['#bef264', '#65a30d']
   ),
   armor: row(
-    'Armor reduces incoming Physical and Stun damage by 1 per stack. Lose 1 Armor when damaged.',
+    'Each stack reduces Physical and Stun damage by 1\nLose 1 Armor when damaged',
     '#9ca3af',
     ['#9ca3af', '#4b5563']
   ),
-  forge: row('Forge adds 1 Physical and Stun damage per stack.', '#fdba74', ['#fdba74', '#ea580c']),
+  forge: row('Each stack adds 1 Physical and Stun damage', '#fdba74', ['#fdba74', '#ea580c']),
   burn: row(
-    'Burn deals damage, then halves. It ticks at the start of the afflicted combatant’s turn.',
+    'Burn deals damage at turn start, then halves',
     '#fb923c',
     ['#fb923c', '#ea580c']
   ),
   freeze: row(
-    'Freeze builds toward Frozen, which skips a turn. Triggers at half the hero’s maximum Health or half the enemy’s Health before the hit.',
+    'Skip a turn when Freeze reaches half the hero’s max Health or half the enemy’s Health before the hit',
     '#67e8f9',
     ['#67e8f9', '#06b6d4']
   ),
-  holy: row('Holy damage type.', '#fde68a', ['#fde68a', '#d97706']),
+  holy: row('Holy damage ignores Armor', '#fde68a', ['#fde68a', '#d97706']),
   poison: row(
-    'Poison deals damage, then loses 20% of its stacks (at least 1). It ticks at the start of the afflicted combatant’s turn.',
+    'Poison deals damage at turn start\nThen lose 20% of stacks, at least 1',
     '#15803d',
     ['#15803d', '#14532d']
   ),
   bleed: row(
-    'Bleed deals extra damage once, then clears. It ticks at the start of the afflicted combatant’s turn.',
+    'Bleed deals damage at turn start, then clears',
     '#dc2626',
     ['#dc2626', '#7f1d1d']
   ),
   stun: row(
-    'Stun builds toward Stunned, which skips a turn. Triggers at half the hero’s maximum Health or half the enemy’s Health before the hit.',
+    'Skip a turn when Stun reaches half the hero’s max Health or half the enemy’s Health before the hit',
     '#fcd34d',
     ['#fcd34d', '#d97706']
   ),
-  nature: row('Nature damage type.', '#059669', ['#059669', '#064e3b']),
-  archery: row('Archery abilities use ranged attacks with varied damage types.', '#4d7c0f', ['#4d7c0f', '#1a2e05']),
-  companion: row('Summon an allied creature that acts alongside its summoner.', '#78350f', ['#78350f', '#451a03']),
-  leech: row('Leech restores half the damage dealt as Health.', '#d1888e', ['#d1888e', '#4c0519']),
-  wish: row('Choose one reward from a Wish offer, normally three choices.', '#f0abfc', ['#f0abfc', '#c026d3']),
-  consume: row('Consumed abilities cannot be used again for the rest of the battle.', '#a78bfa', ['#a78bfa', '#6d28d9']),
-  gold: row('Gold is exchanged for goods and services.', '#fde047', ['#fde047', '#ca8a04'], 'rgba(253, 224, 71, 0.15)'),
-  thorns: row('Thorns are consumed when hit, dealing Nature damage to the attacker.', '#059669', ['#059669', '#064e3b']),
+  nature: row('Nature damage ignores Armor', '#059669', ['#059669', '#064e3b']),
+  archery: row('Ranged attacks with varied damage types', '#4d7c0f', ['#4d7c0f', '#1a2e05']),
+  companion: row('Summon a creature that acts alongside you', '#78350f', ['#78350f', '#451a03']),
+  leech: row('Restore half the damage dealt as Health', '#d1888e', ['#d1888e', '#4c0519']),
+  wish: row('Choose 1 reward, usually from 3', '#f0abfc', ['#f0abfc', '#c026d3']),
+  consume: row('Cannot be used again this battle', '#a78bfa', ['#a78bfa', '#6d28d9']),
+  gold: row('Spend on goods and services', '#fde047', ['#fde047', '#ca8a04'], 'rgba(253, 224, 71, 0.15)'),
+  thorns: row('On hit, spend all Thorns to deal that much Nature damage back', '#059669', ['#059669', '#064e3b']),
   sanity: row(
-    'Sanity measures a hero’s nerve. Low Sanity frays and can break into Affliction; a Resolve check may make the hero Stalwart instead.',
+    'Below 6 Sanity, become Frayed\nAt 0, test Resolve for Stalwart or an Affliction',
     '#c8a2f7',
     ['#c8a2f7', '#7c3aed']
   ),
   torch: row(
-    'Torch is the party’s shared light. It sets the scene’s lighting and gives bonuses or penalties as it rises and falls.',
+    'Below 5 Torch, enemies drain 1 more Sanity\nBelow 4, enemy hits also deal 1 more damage',
     '#ffb464',
     ['#ffb464', '#c2410c']
   )

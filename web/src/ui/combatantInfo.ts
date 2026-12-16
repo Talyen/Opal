@@ -21,14 +21,14 @@ const STACKS: Array<{ key: 'armor' | 'forge' | 'thorns' | 'bleed' | 'burn' | 'po
 /** Active statuses only. */
 export function statuses(u: Combatant): Status[] {
   const out: Status[] = [];
-  if (u.riposte) out.push({ icon: 'swords', color: PALETTE.goldLight, name: 'Riposte', desc: 'Counters the next enemy attack as Bleed. The attack deals no damage.' });
-  if (u.shield > 0) out.push({ icon: 'shield', color: KEYWORDS.block.color, name: 'Block', desc: 'Absorbs damage. Halves each turn.', count: u.shield });
+  if (u.riposte) out.push({ icon: 'swords', color: PALETTE.goldLight, name: 'Riposte', desc: 'Negates the next enemy attack\nCounters with Bleed' });
+  if (u.shield > 0) out.push({ icon: 'shield', color: KEYWORDS.block.color, name: 'Block', desc: KEYWORDS.block.description, count: u.shield });
   for (const { key, icon } of STACKS) {
     const n = u.status[key];
-    if (n > 0) out.push({ icon, color: KEYWORDS[key].color, name: KEYWORDS[key].label, desc: key === 'bleed' ? `Lose ${n} Health next turn, then clear.` : KEYWORDS[key].description, count: n });
+    if (n > 0) out.push({ icon, color: KEYWORDS[key].color, name: KEYWORDS[key].label, desc: key === 'bleed' ? `Lose ${n} Health next turn, then clear Bleed` : KEYWORDS[key].description, count: n });
   }
   if (u.status.skipTurns > 0) {
-    out.push({ icon: 'spiral', color: KEYWORDS.stun.color, name: 'Stunned', desc: 'Skips the next turn.' });
+    out.push({ icon: 'spiral', color: KEYWORDS.stun.color, name: 'Stunned', desc: 'Skips next turn' });
   } else {
     if (u.status.stunBuildup > 0) out.push({ icon: 'spiral', color: KEYWORDS.stun.color, name: 'Stun', desc: KEYWORDS.stun.description, count: u.status.stunBuildup });
     if (u.status.freezeBuildup > 0) out.push({ icon: 'snowflake', color: KEYWORDS.freeze.color, name: 'Freeze', desc: KEYWORDS.freeze.description, count: u.status.freezeBuildup });
@@ -39,20 +39,20 @@ export function statuses(u: Combatant): Status[] {
       const a = afflictionById(u.affliction);
       out.push({ icon: 'skull', color: PALETTE.foeBright, name: a.name, desc: a.desc });
     }
-    else if (tier === 'virtuous') out.push({ icon: 'crown', color: PALETTE.goldLight, name: 'Stalwart', desc: 'Resolve holds. Deals 1 more damage.' });
-    else if (tier === 'frayed') out.push({ icon: 'brain', color: KEYWORDS.sanity.color, name: 'Frayed', desc: `${u.sanity} Sanity left. At 0, test Resolve.` });
+    else if (tier === 'virtuous') out.push({ icon: 'crown', color: PALETTE.goldLight, name: 'Stalwart', desc: 'Deals 1 more damage' });
+    else if (tier === 'frayed') out.push({ icon: 'brain', color: KEYWORDS.sanity.color, name: 'Frayed', desc: `${u.sanity} Sanity left\nTest Resolve at 0` });
   }
-  if (u.isBoss && u.bossPhaseTwo) out.push({ icon: 'zap', color: PALETTE.boss, name: 'Unbound', desc: 'Passes Judgment a turn sooner.' });
+  if (u.isBoss && u.bossPhaseTwo) out.push({ icon: 'zap', color: PALETTE.boss, name: 'Unbound', desc: 'Judgment recharges 1 turn sooner' });
   return out;
 }
 
 /** The flame's state and penalties. `longWick`: the Long Wick halves how often it dims. */
 export const torchCopy = (t: number, longWick = false) =>
   t < TORCH_FAILING
-    ? { name: 'Failing', desc: 'Enemy hits deal 1 more damage.\nSanity drain increases by 1.' }
+    ? { name: 'Failing', desc: 'Enemy hits deal 1 more damage\nEnemies drain 1 more Sanity' }
     : t < TORCH_GUTTERING
-      ? { name: 'Guttering', desc: 'Sanity drain increases by 1.\nBelow 4, enemy hits deal 1 more damage.' }
-      : { name: 'Steady', desc: `Lose 1 light ${longWick ? 'every other' : 'each'} round.\nBelow 5, Sanity drain increases by 1.` };
+      ? { name: 'Guttering', desc: 'Enemies drain 1 more Sanity\nBelow 4, enemy hits deal 1 more damage' }
+      : { name: 'Steady', desc: `Lose 1 Torch ${longWick ? 'every other' : 'each'} round\nBelow 5, enemies drain 1 more Sanity` };
 
 /** Unified cooldowns (no SP): Basics are always ready. */
 export const cooldownOf = (hero: Combatant, kind: AbilityKind) =>
@@ -69,7 +69,7 @@ export function abilityText(unit: Combatant, ability: Ability): string {
       text = text.replace(`Deal ${effect.amount} `, `Deal ${damage} `);
     } else if (effect.type === 'hpCost') {
       const cost = hpCostOf(unit, effect.amount);
-      text = text.replace(`Pay ${effect.amount} Health.`, cost ? `Pay ${cost} Health.` : 'No Health cost at 1 Health.');
+      text = text.replace(`Pay ${effect.amount} Health`, cost ? `Pay ${cost} Health` : 'No cost at 1 Health');
     }
   }
   return text;

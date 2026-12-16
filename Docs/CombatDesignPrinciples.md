@@ -12,7 +12,7 @@ Uncertainty is part of combat. Players can learn enemy habits, read ability desc
 
 ## 1a. Enemy habits
 
-Each enemy has one habit that asks something different of the party. Give single-target habits one home below the portrait in Profile, such as `Hunts the most wounded hero.`
+Each enemy has one habit that asks something different of the party. Give single-target habits one home below the portrait in Profile, such as `Hunts the hero with the least Health`
 
 | Enemy | Habit | Answer |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ Give each player question one home on screen. Limit persistent controls to the t
   - **Ultimate abilities** have a longer turn cooldown (typically 3–4 turns, never usable on Turn 1). While charging, colour rises up the circular artwork; hovering reveals remaining turns with an hourglass icon. When ready, the medallion softly breathes golden light.
   - **Enemy abilities** include one Basic without a cooldown and one Skill with a two- or three-turn cooldown. Only heroes have Ultimates. An enemy may start with zero to two turns on its Skill timer. After cooldowns tick, it uses a ready Skill with 70% probability and otherwise uses its Basic. Keep the decision private.
   - **Single-target or area only:** Every ability targets either a single combatant or all combatants on a side (no "adjacent" / cleave-splash targeting, which becomes ambiguous when foreground staging shifts positions).
-  - **Concise sentence lines & one-word names:** Ability names are kept to a single evocative word wherever possible (`Lunge`, `Riposte`, `Sever`, `Siphon`, `Tithe`, `Communion`, `Rebuke`, `Interpose`, `Aegis`). Descriptions use short, direct mechanical sentences on separate lines (e.g. `Deal 2 Physical damage.` / `Gain 2 Block.`) with color-coded bold keywords from the [keyword set](Keywords.md). Say "enemy", "hero" and "every hero" in plain words; Strike, Foe and Ally are not keywords.
+  - **Concise sentence lines & one-word names:** Ability names are kept to a single evocative word wherever possible (`Lunge`, `Riposte`, `Sever`, `Siphon`, `Tithe`, `Communion`, `Rebuke`, `Interpose`, `Aegis`). Follow the [tooltip copy rules](InterfaceDesign.md#tooltip-copy). Write each effect on a separate line without periods (e.g. `Deal 2 Physical damage` / `Gain 2 Block`) with color-coded bold keywords from the [keyword set](Keywords.md). Say "enemy", "hero" and "every hero" in plain words; Strike, Foe and Ally are not keywords.
   - **No middle dots (`·`) anywhere:** Never use middle-dot separators (`·`) anywhere in UI copy, tooltips, modals, or docs; use separate lines, clean spacing, or natural punctuation instead.
   - **Generous, flicker-free character hover:** Hit-testing fills interior transparent gaps and pads outward around each combatant's silhouette; character hover highlights hold for a minimum of `240 ms` with smooth lighting interpolation so sweeping the pointer never flickers.
   - **HP costs** (such as Tithe) never drop the caster below 1 HP, so a skill cannot kill its own caster.
@@ -113,7 +113,7 @@ Follow the existing Reliquary interface design. All HUD elements share tokens (c
 - **Minimum button & icon sizes (resolution-scaled with `--ui`):** `24px` (`ICON_SM` in `web/src/ui/dom.ts`) is the strict minimum icon size across the entire UI (status icons, Torch flame, cooldown hourglass, lethal markers); `28px` (`ICON_MD`) for the top-right Battle Menu glyph (a bare engraved icon on a `56×56px` target, no plate) and Shrine flame; `84px` for placeholder seals inside the Pick 3 cards; `54px` height for text buttons.
 - **Standardized rounded corners (zero sharp corners):** Every UI surface uses the shared radius scale — `--r-sm: 10px`, `--r-md: 14px`, `--r-lg: 18px`, and `--r-pill: 9999px` (health bars, circular ability medallions, cooldown pills). Selected medallions use a single bright border + soft ambient glow (no double border).
 - **Minimum artwork & thumbnail sizes:** Portrait thumbnails must be large enough to read faces at a glance — `46px` upcoming / `62px` active on the turn ribbon, `48px` on the Shrine party strip, `72×90px`+ in modals/drawers, and `96px` / `108px` for circular ability medallions.
-- **Instant, anchored tooltips:** Ability tooltips respond immediately on hover (zero hover delay) with a brief, quiet ink-settle and fade-out, centered directly above the hovered medallion with a pointer caret, left-aligned short sentences on separate lines, `25px` titles, `18px` body copy, and keyword colors defined once in `web/src/keywords.ts` (Alchemy's palette, plus Sanity violet and Torch amber).
+- **Instant, anchored tooltips:** Ability tooltips respond immediately on hover (zero hover delay) with a brief, quiet ink-settle and fade-out, centered directly above the hovered medallion with a pointer caret, short, left-aligned lines without periods, `25px` titles, `18px` body copy, and keyword colors defined once in `web/src/keywords.ts` (Alchemy's palette, plus Sanity violet and Torch amber).
 
 ## 4. Staging & Cinematography
 - **Battle landscapes:** Each encounter independently draws one of the eight [approved landscapes](BattleBackgrounds.md#in-game-landscapes). Keep the scene fixed through selection, turns and resizing. A replay seed reproduces the scenery without consuming combat rolls.

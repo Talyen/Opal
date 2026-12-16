@@ -4,7 +4,7 @@ test('choosing an offering at the Shrine and ascending starts the next battle', 
   await open(page, '?shrine=1');
   await expect(page.locator('.shrine .offer')).toHaveCount(3);
   await expect(page.locator('.shrine .offer.sel')).toHaveAttribute('data-id', 'brazier');
-  await expect(page.locator('.shrine-cap .detail')).toContainText('Gain 4 Torch.');
+  await expect(page.locator('.shrine-cap .tip-line')).toHaveText(['Gain 4 Torch', 'Living heroes restore 3 Sanity and 3 Health']);
 
   const reliquary = page.locator('.shrine .offer[data-id="reliquary"]');
   await reliquary.click();
@@ -154,7 +154,7 @@ test('Field Dressing discloses a full party and reports only actual gains', asyn
   await page.locator('[data-id="dressing"]').hover();
   await expect(page.locator('.detail .offer-name')).toHaveText('Field Dressing');
   await expect(page.locator('.offer .offer-name')).toHaveCount(0);
-  await expect(page.locator('.detail')).toContainText('Everyone is at full Health.');
+  await expect(page.locator('.detail')).toContainText('All heroes have full Health');
   await expect(page.locator('.offer.sel .offer-face')).toHaveCSS('filter', /grayscale/);
   await expect(page.locator('#s-confirm')).toBeDisabled();
   await page.keyboard.press('Enter');
@@ -168,8 +168,8 @@ test('Field Dressing discloses a full party and reports only actual gains', asyn
   });
   await page.locator('[data-id="dressing"]').click();
   await page.locator('#s-confirm').click();
-  await expect(page.locator('.detail')).toContainText('Duelist revived with 5 Health.');
-  await expect(page.locator('.detail')).toContainText('Crimson regained 2 Health.');
+  await expect(page.locator('.detail')).toContainText('Duelist revived with 5 Health');
+  await expect(page.locator('.detail')).toContainText('Crimson regained 2 Health');
   await expect(page.locator('.detail')).not.toContainText('Bodyguard');
 });
 

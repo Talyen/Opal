@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { makeBossEncounter, makeEnemy, makeEncounter, makeStartingParty } from './content';
 import { ENEMIES, PACKS, type EnemyKey } from './enemies';
+import { AFFLICTIONS } from './afflictions';
+import { CROWN_DESCRIPTION, REWARDS } from './rewards';
+import { abilityText, statuses, torchCopy } from './ui/combatantInfo';
 import { KEYWORDS } from './keywords';
 import { cssVar, PALETTE, type PaletteToken } from './palette';
 import type { Ability, Combatant } from './types';
@@ -75,7 +78,7 @@ describe('roster content', () => {
           switch (eff.type) {
             case 'damage': {
               const side = a.targetScope === 'allEnemies' ? (c.isHero ? ' to all enemies' : ' to every hero') : '';
-              check(a, `Deal ${eff.amount} ${KEYWORDS[eff.damageType].label} damage${side}.`);
+              check(a, `Deal ${eff.amount} ${KEYWORDS[eff.damageType].label} damage${side}`);
               if (eff.leech) check(a, 'Leech');
               if (eff.partyLeech) check(a, 'Every hero Leeches');
               if (eff.sanityDrain) check(a, `Drain ${eff.sanityDrain} Sanity`);
@@ -170,6 +173,28 @@ describe('assets', () => {
 });
 
 describe('copy rules', () => {
+  it('keeps tooltip effects on separate lines without periods', () => {
+    const descriptions = [
+      ...roster.flatMap(unit => unit.abilities.map(ability => ability.description)),
+      ...Object.values(KEYWORDS).map(keyword => keyword.description),
+      ...AFFLICTIONS.map(affliction => affliction.desc),
+      ...REWARDS.map(reward => reward.detail),
+      CROWN_DESCRIPTION,
+      ...[3, 4, 5].map(light => torchCopy(light).desc),
+      torchCopy(8, true).desc,
+      ...statuses({ ...heroes[0], riposte: true, shield: 2, sanity: 3 }).map(status => status.desc)
+    ];
+    for (const text of descriptions) {
+      expect(text, text).not.toContain('.');
+      for (const line of text.split('\n')) expect(line.trim(), text).not.toBe('');
+    }
+  });
+
+  it('preserves the second effect when Tithe costs no Health', () => {
+    const crimson = { ...heroes[1], currentHP: 1 };
+    expect(abilityText(crimson, crimson.abilities[1])).toBe('No cost at 1 Health\nDeal 2 Bleed damage to all enemies');
+  });
+
   it('uses no middle dots in source copy', () => {
     expect(Object.keys(sources)).toContain('./main.ts');
     for (const [file, text] of Object.entries(sources)) expect(text.includes('·'), file).toBe(false);

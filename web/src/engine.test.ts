@@ -1119,7 +1119,7 @@ describe('spoils and relics', () => {
     expect(engine.torchlight).toBe(3);
     expect(engine.relics.map((r) => r.id)).toEqual(['whetstone']);
     const lunge = engine.heroes[0].abilities[0];
-    expect(lunge.description).toBe('Deal 3 Physical damage.');
+    expect(lunge.description).toBe('Deal 3 Physical damage');
 
     engine.startNode(6);
     expect(engine.rewardOffers).not.toContain('whetstone');

@@ -36,6 +36,17 @@ Keep essential details reachable by touch and keyboard as well as pointer. Make 
 
 Some uncertainty belongs to the game. The player can inspect enemy abilities and learn habits. [Enemy intent stays private](CombatDesignPrinciples.md#1-never-reveal-enemy-intent) at every level of disclosure.
 
+## Tooltip copy
+
+**Use no periods in tooltip descriptions.** Give each sentence or separate effect its own line. Write the line breaks as `\n` in the source so they survive changes in screen width. Let long lines wrap naturally.
+
+Lead with the action, cost or trigger. Keep amounts, targets, timing and exceptions that affect the decision. Omit words the heading already supplies. Use the same copy in Profile, the Battle Menu and event outcomes.
+
+For example, Block needs two lines.
+
+> Absorbs damage<br>
+> Halves each turn
+
 ## Reviewing a screen
 
 - **Look at it at rest.** What draws the eye first? Which visible element could disappear without making the next decision harder?
