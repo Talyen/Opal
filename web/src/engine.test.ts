@@ -25,12 +25,8 @@ function setup(node?: number): CombatEngine {
 
 const unit = (engine: CombatEngine, id: string): Combatant => engine.unitById(id)!;
 
-/**
- * Steer an enemy's next move through its cooldowns, as play would: a ready Ultimate always fires,
- * and with Math.random pinned to 0.5 a ready Skill beats the Basic.
- */
-function forceKind(e: Combatant, kind: AbilityKind) {
-  e.ultimateCooldown = kind === 'ultimate' ? 0 : 99;
+// At the pinned 0.5 roll a ready Skill is chosen.
+function forceKind(e: Combatant, kind: 'basic' | 'skill') {
   e.skillCooldown = kind === 'skill' ? 0 : 99;
 }
 
@@ -42,11 +38,8 @@ function recordKinds(engine: CombatEngine, enemy: Combatant) {
     const ev = engine.latestAnimationEvent;
     if (!ev || ev.id === lastEvent || ev.actorId !== enemy.id || ev.tick) return;
     lastEvent = ev.id;
-    const cd = (k: AbilityKind) => enemy.abilities.find((a) => a.kind === k)?.cooldownTurns ?? 0;
-    kinds.push(
-      enemy.ultimateCooldown === cd('ultimate') - (enemy.isBoss && enemy.bossPhaseTwo ? 1 : 0) ? 'ultimate'
-        : enemy.skillCooldown === cd('skill') ? 'skill' : 'basic'
-    );
+    const cd = enemy.abilities[1].cooldownTurns!;
+    kinds.push(enemy.skillCooldown === cd - (enemy.bossPhaseTwo ? 1 : 0) && engine.roundNumber > (enemy.abilities[1].initialCooldown ?? 0) ? 'skill' : 'basic');
   });
   return kinds;
 }
@@ -129,8 +122,9 @@ describe('run flow', () => {
     // Duelist is fastest (126 speed)
     expect(engine.activeHero?.id).toBe('hero_duelist');
     for (const u of engine.allUnits) {
-      expect(u.abilities.map((a) => a.kind)).toEqual(['basic', 'skill', 'ultimate']);
-      expect(u.ultimateCooldown).toBeGreaterThanOrEqual(1);
+      expect(u.abilities.map((a) => a.kind)).toEqual(u.isHero ? ['basic', 'skill', 'ultimate'] : ['basic', 'skill']);
+      if (u.isHero) expect(u.ultimateCooldown).toBeGreaterThanOrEqual(1);
+      else expect(u.ultimateCooldown).toBe(0);
     }
     for (const h of engine.heroes) expect(h.skillCooldown).toBe(0);
     engine.selectAbility('ultimate', false);
@@ -164,8 +158,8 @@ describe('run flow', () => {
 
   it('ignores a second confirmation while the first cast is still resolving', async () => {
     const engine = setup();
-    const stalker = engine.enemies[0];
-    const hp = stalker.currentHP;
+    const wolf = engine.enemies[0];
+    const hp = wolf.currentHP;
     engine.turnQueue = ['hero_crimson'];
 
     const first = engine.confirmSelectedAbility();
@@ -174,7 +168,7 @@ describe('run flow', () => {
     await vi.runAllTimersAsync();
     await Promise.all([first, second]);
 
-    expect(hp - stalker.currentHP).toBe(2);
+    expect(hp - wolf.currentHP).toBe(2);
     expect(engine.activeHero?.id).toBe('hero_crimson');
   });
 
@@ -205,17 +199,17 @@ describe('run flow', () => {
     expect(rail[0]).toBe('hero_duelist');
     expect(rail).not.toContain('hero_crimson');
 
-    const stalker = unit(engine, 'enemy_stalker');
-    forceBasic(stalker, 1);
-    await castThen(engine, 'hero_crimson', stalker.id, 'hero_bodyguard');
+    const wolf = unit(engine, 'enemy_wolf');
+    forceBasic(wolf, 1);
+    await castThen(engine, 'hero_crimson', wolf.id, 'hero_bodyguard');
     expect(engine.activeHero?.id).toBe('hero_bodyguard');
   });
 
   it('moves from a cleared first encounter to spoils, then on to the next battle', async () => {
     const engine = setup();
-    const [stalker, ...rest] = engine.enemies;
+    const [wolf, ...rest] = engine.enemies;
     for (const e of rest) e.currentHP = 0;
-    stalker.currentHP = 1;
+    wolf.currentHP = 1;
 
     await castAndFinish(engine);
 
@@ -226,7 +220,7 @@ describe('run flow', () => {
     expect(new Set(engine.rewardOffers).size).toBe(3);
     engine.continueFromReward();
     expect(engine.screen).toBe('battle');
-    expect(engine.enemies.map((e) => e.id)).toEqual(['enemy_stalker', 'enemy_acolyte', 'enemy_stalker_b']);
+    expect(engine.enemies.map((e) => e.id)).toEqual(['enemy_reach', 'enemy_witness', 'enemy_reach_b']);
   });
 
   it('walks a seven-stop path: three battles, two spoils, the Shrine and the boss', () => {
@@ -253,11 +247,11 @@ describe('run flow', () => {
     unit(engine, 'hero_bodyguard').currentHP = 0;
     const duelist = engine.activeHero!;
     duelist.currentHP = 1;
-    const stalker = unit(engine, 'enemy_stalker');
-    stalker.currentHP = 9999;
-    forceBasic(stalker, 20);
+    const wolf = unit(engine, 'enemy_wolf');
+    wolf.currentHP = 9999;
+    forceBasic(wolf, 20);
 
-    await castThen(engine, stalker.id);
+    await castThen(engine, wolf.id);
 
     expect(duelist.currentHP).toBe(0);
     expect(engine.screen).toBe('defeat');
@@ -266,14 +260,14 @@ describe('run flow', () => {
 
   it('cancels the previous run when restarted mid enemy turn', async () => {
     const engine = setup();
-    const stalker = unit(engine, 'enemy_stalker');
-    forceBasic(stalker, 50);
-    engine.turnQueue = [stalker.id];
+    const wolf = unit(engine, 'enemy_wolf');
+    forceBasic(wolf, 50);
+    engine.turnQueue = [wolf.id];
 
     const p = engine.confirmSelectedAbility();
-    // The hero cast resolves (740 ms) and the Stalker winds up (320 ms) but has not struck.
+    // The hero cast resolves (740 ms) and the Wolf winds up (320 ms) but has not struck.
     await vi.advanceTimersByTimeAsync(800);
-    expect(engine.activeActionActorId).toBe(stalker.id);
+    expect(engine.activeActionActorId).toBe(wolf.id);
 
     engine.startNewRun();
     await vi.runAllTimersAsync();
@@ -289,15 +283,15 @@ describe('run flow', () => {
 
   it('cancels the battle when returning to the title mid enemy turn', async () => {
     const engine = setup();
-    const stalker = unit(engine, 'enemy_stalker');
-    forceBasic(stalker, 50);
-    for (const e of engine.enemies) if (e !== stalker) e.currentHP = 0;
-    engine.turnQueue = [stalker.id];
+    const wolf = unit(engine, 'enemy_wolf');
+    forceBasic(wolf, 50);
+    for (const e of engine.enemies) if (e !== wolf) e.currentHP = 0;
+    engine.turnQueue = [wolf.id];
 
     const p = engine.confirmSelectedAbility();
     await vi.advanceTimersByTimeAsync(800);
-    expect(engine.activeActionActorId).toBe(stalker.id);
-    // Thorns would kill the Stalker after its blow and move the stale run on to the spoils.
+    expect(engine.activeActionActorId).toBe(wolf.id);
+    // Thorns would kill the Wolf after its blow and move the stale run on to the spoils.
     unit(engine, 'hero_bodyguard').status.thorns = 99;
 
     engine.returnToTitle();
@@ -335,10 +329,10 @@ describe('run flow', () => {
 
   it('cancels a pending Resolve banner when the run restarts', async () => {
     const engine = setup();
-    const acolyte = unit(engine, 'enemy_acolyte');
-    forceBasic(acolyte, 1, { drain: 2, area: true });
+    const hart = unit(engine, 'enemy_hart');
+    forceBasic(hart, 1, { drain: 2, area: true });
     engine.heroes[0].sanity = 1;
-    engine.turnQueue = [acolyte.id];
+    engine.turnQueue = [hart.id];
 
     const p = engine.confirmSelectedAbility();
     // Hero cast 740 + enemy wind-up 320 + enemy animation 800: the Resolve banner is up.
@@ -358,16 +352,16 @@ describe('run flow', () => {
 describe('targeting', () => {
   it('cycles single targets with wraparound and skips fallen foes', () => {
     const engine = setup();
-    const [stalker, wraith, acolyte] = engine.enemies;
-    wraith.currentHP = 0;
-    expect(engine.selectedTargetId).toBe(stalker.id);
+    const [wolf, middle, otherWolf] = engine.enemies;
+    middle.currentHP = 0;
+    expect(engine.selectedTargetId).toBe(wolf.id);
 
     engine.cycleTarget(1);
-    expect(engine.selectedTargetId).toBe(acolyte.id);
+    expect(engine.selectedTargetId).toBe(otherWolf.id);
     engine.cycleTarget(1);
-    expect(engine.selectedTargetId).toBe(stalker.id);
+    expect(engine.selectedTargetId).toBe(wolf.id);
     engine.cycleTarget(-1);
-    expect(engine.selectedTargetId).toBe(acolyte.id);
+    expect(engine.selectedTargetId).toBe(otherWolf.id);
   });
 
   it('cycles from the target on show when the selection is stale', () => {
@@ -378,7 +372,7 @@ describe('targeting', () => {
     crimson.currentHP = 2;
     engine.selectAbility('skill', false);
     // A selection left over from an enemy ability falls back to the most wounded ally.
-    engine.selectedTargetId = 'enemy_stalker';
+    engine.selectedTargetId = 'enemy_wolf';
     expect([...engine.highlightedTargetIds]).toEqual([crimson.id]);
 
     engine.cycleTarget(1);
@@ -413,37 +407,37 @@ describe('targeting', () => {
 
   it('retargets on tapping a valid target and inspects on tapping anything else', () => {
     const engine = setup();
-    const [stalker, wraith] = engine.enemies;
+    const [wolf, middle] = engine.enemies;
 
-    engine.tapUnit(wraith.id);
-    expect(engine.selectedTargetId).toBe(wraith.id);
+    engine.tapUnit(middle.id);
+    expect(engine.selectedTargetId).toBe(middle.id);
     expect(engine.inspectedUnitId).toBeNull();
 
     // Tapping the current target, or an ally during a foe-targeted ability, toggles inspection.
-    engine.tapUnit(wraith.id);
-    expect(engine.inspectedUnitId).toBe(wraith.id);
-    engine.tapUnit(wraith.id);
+    engine.tapUnit(middle.id);
+    expect(engine.inspectedUnitId).toBe(middle.id);
+    engine.tapUnit(middle.id);
     expect(engine.inspectedUnitId).toBeNull();
     engine.tapUnit('hero_crimson');
     expect(engine.inspectedUnitId).toBe('hero_crimson');
-    expect(engine.selectedTargetId).toBe(wraith.id);
+    expect(engine.selectedTargetId).toBe(middle.id);
 
     // Fallen units cannot be tapped.
-    stalker.currentHP = 0;
-    engine.tapUnit(stalker.id);
-    expect(engine.selectedTargetId).toBe(wraith.id);
+    wolf.currentHP = 0;
+    engine.tapUnit(wolf.id);
+    expect(engine.selectedTargetId).toBe(middle.id);
   });
 
   it('allows inspection but no targeting outside the player turn', async () => {
     const engine = setup();
-    const stalker = engine.enemies[0];
-    engine.turnQueue = [stalker.id];
+    const wolf = engine.enemies[0];
+    engine.turnQueue = [wolf.id];
     const p = engine.confirmSelectedAbility();
     await vi.advanceTimersByTimeAsync(100);
 
     engine.tapUnit(engine.enemies[2].id);
     expect(engine.inspectedUnitId).toBe(engine.enemies[2].id);
-    expect(engine.selectedTargetId).toBe(stalker.id);
+    expect(engine.selectedTargetId).toBe(wolf.id);
     expect(engine.targetPreviews.size).toBe(0);
     engine.selectAbility('skill', false);
     expect(engine.selectedAbilityKind).toBe('basic');
@@ -461,29 +455,29 @@ describe('hero abilities', () => {
         engine.relics = [{ id: 'crown_gilded_thorns', name: 'Crown', description: '' }];
         engine.startNode(1);
       }
-      const stalker = engine.enemies[0];
+      const wolf = engine.enemies[0];
       const expected = relic ? 3 : 2;
-      expect(engine.targetPreviews.get(stalker.id)?.predictedDamage).toBe(expected);
+      expect(engine.targetPreviews.get(wolf.id)?.predictedDamage).toBe(expected);
 
       await castThen(engine, 'hero_crimson');
-      expect(stalker.maxHP - stalker.currentHP).toBe(expected);
+      expect(wolf.maxHP - wolf.currentHP).toBe(expected);
       expect(engine.latestAnimationEvent?.floatingTexts[0]).toMatchObject({ text: `${expected}`, isLarge: false });
     }
   });
 
   it('previews the selected ability against another target without retargeting', () => {
     const engine = setup();
-    const [stalker, acolyte] = engine.enemies;
-    acolyte.shield = 1;
-    expect(engine.selectedTargetId).toBe(stalker.id);
-    expect(engine.previewAgainst(acolyte.id)).toMatchObject({ predictedDamage: 2, blockSpent: 1 });
-    expect(engine.selectedTargetId).toBe(stalker.id);
-    expect(acolyte.shield).toBe(1);
+    const [wolf, hart] = engine.enemies;
+    hart.shield = 1;
+    expect(engine.selectedTargetId).toBe(wolf.id);
+    expect(engine.previewAgainst(hart.id)).toMatchObject({ predictedDamage: 2, blockSpent: 1 });
+    expect(engine.selectedTargetId).toBe(wolf.id);
+    expect(hart.shield).toBe(1);
     // Already the target, a hero for an enemy ability, or an ability with no single target.
-    expect(engine.previewAgainst(stalker.id)).toBeNull();
+    expect(engine.previewAgainst(wolf.id)).toBeNull();
     expect(engine.previewAgainst('hero_crimson')).toBeNull();
     engine.selectAbility('skill', false);
-    expect(engine.previewAgainst(acolyte.id)).toBeNull();
+    expect(engine.previewAgainst(hart.id)).toBeNull();
   });
 
   it('heals Crimson with Siphon Leech, half the damage rounded', async () => {
@@ -492,11 +486,11 @@ describe('hero abilities', () => {
     await castThen(engine, crimson.id);
 
     crimson.currentHP = 5;
-    const stalker = engine.enemies[0];
-    const stalkerHP = stalker.currentHP;
+    const wolf = engine.enemies[0];
+    const wolfHP = wolf.currentHP;
     expect(engine.targetPreviews.get(crimson.id)?.predictedHeal).toBe(2);
     await castThen(engine, 'hero_bodyguard');
-    expect(stalkerHP - stalker.currentHP).toBe(3);
+    expect(wolfHP - wolf.currentHP).toBe(3);
     expect(crimson.currentHP).toBe(7);
   });
 
@@ -523,36 +517,36 @@ describe('hero abilities', () => {
 
   it('ticks Bleed once at the enemy\'s turn start, which can kill it before it acts', async () => {
     const engine = setup();
-    const [stalker, acolyte] = engine.enemies;
-    stalker.status.bleed = 3;
-    acolyte.status.bleed = 2;
-    acolyte.currentHP = 2;
+    const [wolf, hart] = engine.enemies;
+    wolf.status.bleed = 3;
+    hart.status.bleed = 2;
+    hart.currentHP = 2;
     const heroHP = totalHP(engine.heroes);
 
-    await castThen(engine, stalker.id, acolyte.id, 'hero_crimson');
-    // Lunge 2, then the Stalker bleeds 3 and still acts.
-    expect(stalker.maxHP - stalker.currentHP).toBe(5);
-    expect(stalker.status.bleed).toBe(0);
-    expect(acolyte.currentHP).toBe(0);
-    // The Stalker's opening Rend still lands; the Acolyte never acts.
-    expect(totalHP(engine.heroes)).toBe(heroHP - 2);
+    await castThen(engine, wolf.id, hart.id, 'hero_crimson');
+    // Lunge 2, then the Wolf bleeds 3 and still acts.
+    expect(wolf.maxHP - wolf.currentHP).toBe(5);
+    expect(wolf.status.bleed).toBe(0);
+    expect(hart.currentHP).toBe(0);
+    // The Wolf's opening Snap still lands; the Hart never acts.
+    expect(totalHP(engine.heroes)).toBe(heroHP - 1);
     expect(engine.activeHero?.id).toBe('hero_crimson');
   });
 
   it('detonates every enemy\'s Bleed with Sever, after its own Bleed damage lands', async () => {
     const engine = setup();
     const duelist = engine.activeHero!;
-    const [stalker, acolyte] = engine.enemies;
-    stalker.status.bleed = 3;
+    const [wolf, hart] = engine.enemies;
+    wolf.status.bleed = 3;
     duelist.ultimateCooldown = 0;
     engine.selectAbility('ultimate', false);
     expect(engine.highlightedTargetIds.size).toBe(3);
-    expect(engine.targetPreviews.get(stalker.id)?.predictedDamage).toBe(7);
-    expect(engine.targetPreviews.get(acolyte.id)?.predictedDamage).toBe(4);
+    expect(engine.targetPreviews.get(wolf.id)?.predictedDamage).toBe(7);
+    expect(engine.targetPreviews.get(hart.id)?.predictedDamage).toBe(4);
 
     await castThen(engine, 'hero_crimson');
-    expect(stalker.maxHP - stalker.currentHP).toBe(7);
-    expect(acolyte.maxHP - acolyte.currentHP).toBe(4);
+    expect(wolf.maxHP - wolf.currentHP).toBe(7);
+    expect(hart.maxHP - hart.currentHP).toBe(4);
     for (const e of engine.enemies) expect(e.status.bleed).toBe(0);
   });
 
@@ -597,19 +591,19 @@ describe('hero abilities', () => {
   it('Stuns with Rebuke once buildup reaches half the target\'s Health, skipping its turn', async () => {
     const engine = setup();
     const bodyguard = unit(engine, 'hero_bodyguard');
-    const stalker = engine.enemies[0];
+    const wolf = engine.enemies[0];
     engine.tapUnit(engine.enemies[1].id);
     await castThen(engine, bodyguard.id);
 
-    // Threshold: half the Stalker's 12 Health before the hit.
-    stalker.status.stunBuildup = 4;
-    engine.tapUnit(stalker.id);
+    // Threshold: half the Wolf's 12 Health before the hit.
+    wolf.status.stunBuildup = 4;
+    engine.tapUnit(wolf.id);
     const heroHP = totalHP(engine.heroes);
-    await castThen(engine, stalker.id, 'hero_duelist');
+    await castThen(engine, wolf.id, 'hero_duelist');
 
     expect(bodyguard.status.armor).toBe(1);
-    expect(stalker.maxHP - stalker.currentHP).toBe(2);
-    expect(stalker.status).toMatchObject({ stunBuildup: 0, skipTurns: 0, ccImmunityTurns: 3 });
+    expect(wolf.maxHP - wolf.currentHP).toBe(2);
+    expect(wolf.status).toMatchObject({ stunBuildup: 0, skipTurns: 0, ccImmunityTurns: 3 });
     expect(totalHP(engine.heroes)).toBe(heroHP);
     expect(engine.activeHero?.id).toBe('hero_duelist');
   });
@@ -625,62 +619,59 @@ describe('hero abilities', () => {
 });
 
 describe('enemy turns', () => {
-  it('runs enemies on the same Basic / Skill / Ultimate cooldown rules', async () => {
+  it('applies the elite skill to its whole side and starts the cooldown', async () => {
     const engine = setup();
-    const acolyte = unit(engine, 'enemy_acolyte');
-    const kinds = recordKinds(engine, acolyte);
-    expect(acolyte.skillCooldown).toBe(0);
+    const hart = unit(engine, 'enemy_hart');
+    const kinds = recordKinds(engine, hart);
+    expect(hart.skillCooldown).toBe(0);
 
-    // A ready Skill is chosen 7 times in 10; the pinned roll of 0.5 picks Chant.
-    await castThen(engine, acolyte.id, 'hero_duelist');
-    // Chant shields every enemy and goes on its 3-turn cooldown.
+    // A ready Skill is chosen 7 times in 10; the pinned roll of 0.5 picks Rime.
+    await castThen(engine, hart.id, 'hero_duelist');
+    // Rime shields every enemy and goes on its 3-turn cooldown.
     for (const e of engine.enemies) expect(e.shield).toBe(2);
-    expect(acolyte.skillCooldown).toBe(3);
+    expect(hart.skillCooldown).toBe(3);
     expect(kinds).toEqual(['skill']);
   });
 
-  it('casts an enemy Ultimate once it comes off cooldown, then restarts its cooldown', async () => {
+  it('returns to the Basic during the Skill cooldown', async () => {
     const engine = setup();
     for (const h of engine.heroes) Object.assign(h, { maxHP: 9999, currentHP: 9999, sanity: 9999 });
     for (const e of engine.enemies) Object.assign(e, { maxHP: 9999, currentHP: 9999 });
-    const stalker = unit(engine, 'enemy_stalker');
+    const wolf = unit(engine, 'enemy_wolf');
 
-    const kinds = recordKinds(engine, stalker);
+    const kinds = recordKinds(engine, wolf);
     const casts: Array<{ round: number; kind: string | undefined; targets: number }> = [];
     let pending: (typeof casts)[number] | null = null;
     engine.subscribe(() => {
       // Wind-up (no targets yet) precedes action resolution.
-      if (engine.activeActionActorId === stalker.id && engine.activeActionTargetIds.length === 0 && !pending) {
+      if (engine.activeActionActorId === wolf.id && engine.activeActionTargetIds.length === 0 && !pending) {
         pending = { round: engine.roundNumber, kind: undefined, targets: 0 };
       }
       const ev = engine.latestAnimationEvent;
-      if (pending && ev?.actorId === stalker.id) {
+      if (pending && ev?.actorId === wolf.id) {
         casts.push({ ...pending, targets: ev.targetIds.length });
         pending = null;
       }
     });
     while (engine.roundNumber < 5) await castAndFinish(engine);
 
-    // Like a hero's, each cooldown counts down from round 2 at the start of the Stalker's turn and
-    // is usable the turn it reaches 0: Pounce opens at 2 and is ready in round 3, Howl at 3 in round 4.
     expect(casts.map((c) => c.round)).toEqual([1, 2, 3, 4]);
-    expect(kinds).toEqual(['basic', 'basic', 'skill', 'ultimate']);
-    expect(casts[3].targets).toBe(3);
-    expect(stalker.ultimateCooldown).toBe(5); // round 5 has begun, but the Stalker has not ticked yet
+    expect(kinds).toEqual(['basic', 'basic', 'skill', 'basic']);
+    expect(casts[3].targets).toBe(1);
+    expect(wolf.skillCooldown).toBe(1);
   });
 
   it('chooses at the start of its turn, so a cooldown that ticks to 0 is used that turn', async () => {
     const engine = setup();
     freezeEnemies(engine);
-    const acolyte = unit(engine, 'enemy_acolyte');
-    const kinds = recordKinds(engine, acolyte);
-    acolyte.skillCooldown = 99;
-    acolyte.ultimateCooldown = 1;
+    const hart = unit(engine, 'enemy_hart');
+    const kinds = recordKinds(engine, hart);
+    hart.skillCooldown = 1;
     engine.roundNumber = 2; // cooldowns tick from round 2
 
-    await castThen(engine, acolyte.id, 'hero_duelist');
-    expect(kinds).toEqual(['ultimate']);
-    expect(acolyte.ultimateCooldown).toBe(5);
+    await castThen(engine, hart.id, 'hero_duelist');
+    expect(kinds).toEqual(['skill']);
+    expect(hart.skillCooldown).toBe(3);
   });
 
   it('publishes the same state whichever action an enemy has rolled, through its wind-up', async () => {
@@ -690,22 +681,22 @@ describe('enemy turns', () => {
       (_, v) => (v instanceof Map || v instanceof Set ? [...v] : v)
     );
     const snapshots = [];
-    // A roll of 0.5 readies the Acolyte's Chant; 0.95 keeps it on Dirge.
+    // A roll of 0.5 readies the Hart's Rime; 0.95 keeps it on Gore.
     for (const roll of [0.5, 0.95]) {
-      const engine = new CombatEngine({ rng: () => roll });
+      const engine = new CombatEngine({ packRng: () => 0.5, rng: () => roll });
       engine.startNewRun();
-      const acolyte = unit(engine, 'enemy_acolyte');
+      const hart = unit(engine, 'enemy_hart');
       const atStart = published(engine);
-      engine.turnQueue = [acolyte.id];
+      engine.turnQueue = [hart.id];
       const cast = engine.confirmSelectedAbility();
-      // The hero cast resolves (740 ms); the Acolyte is winding up (320 ms) but has not acted.
+      // The hero cast resolves (740 ms); the Hart is winding up (320 ms) but has not acted.
       await vi.advanceTimersByTimeAsync(800);
-      expect(engine.activeActionActorId).toBe(acolyte.id);
+      expect(engine.activeActionActorId).toBe(hart.id);
       const windUp = published(engine);
       await vi.runAllTimersAsync();
       await cast;
-      const chant = acolyte.abilities.find((a) => a.kind === 'skill')!;
-      snapshots.push({ kind: acolyte.skillCooldown === chant.cooldownTurns ? 'skill' : 'basic', atStart, windUp });
+      const chant = hart.abilities.find((a) => a.kind === 'skill')!;
+      snapshots.push({ kind: hart.skillCooldown === chant.cooldownTurns ? 'skill' : 'basic', atStart, windUp });
     }
     const [skill, basic] = snapshots;
     expect([skill.kind, basic.kind]).toEqual(['skill', 'basic']);
@@ -715,16 +706,16 @@ describe('enemy turns', () => {
 
   it('stages the acting enemy and its target in the foreground, then clears them', async () => {
     const engine = setup();
-    const stalker = engine.enemies[0];
+    const wolf = engine.enemies[0];
 
     const staged: string[][] = [];
     engine.subscribe(() => {
-      if (engine.activeActionActorId === stalker.id) staged.push([...engine.activeActionTargetIds]);
+      if (engine.activeActionActorId === wolf.id) staged.push([...engine.activeActionTargetIds]);
     });
-    await castThen(engine, stalker.id, 'hero_crimson');
+    await castThen(engine, wolf.id, 'hero_crimson');
 
     // Wind-up shows the actor alone, then the strike brings its single target forward:
-    // the Stalker hunts the hero with the least Health.
+    // the Wolf hunts the hero with the least Health.
     expect(staged[0]).toEqual([]);
     expect(staged.at(-1)).toEqual(['hero_crimson']);
     expect(engine.activeActionActorId).toBeNull();
@@ -733,12 +724,12 @@ describe('enemy turns', () => {
 
   it('absorbs enemy damage with shield before HP', async () => {
     const engine = setup();
-    const stalker = engine.enemies[0];
-    forceBasic(stalker, 3);
+    const wolf = engine.enemies[0];
+    forceBasic(wolf, 3);
     for (const h of engine.heroes) h.shield = 2;
     const before = totalHP(engine.heroes);
 
-    await castThen(engine, stalker.id, 'hero_crimson');
+    await castThen(engine, wolf.id, 'hero_crimson');
 
     expect(before - totalHP(engine.heroes)).toBe(1);
     expect(unit(engine, 'hero_bodyguard').shield).toBe(0);
@@ -746,12 +737,12 @@ describe('enemy turns', () => {
 
   it('reduces Physical hits with Armor, losing 1 Armor when Health is lost', async () => {
     const engine = setup();
-    const stalker = engine.enemies[0];
+    const wolf = engine.enemies[0];
     const guard = unit(engine, 'hero_bodyguard');
-    forceBasic(stalker, 3);
+    forceBasic(wolf, 3);
     guard.status.armor = 2;
 
-    await castThen(engine, stalker.id, 'hero_crimson');
+    await castThen(engine, wolf.id, 'hero_crimson');
     expect(guard.maxHP - guard.currentHP).toBe(1);
     expect(guard.status.armor).toBe(1);
   });
@@ -759,19 +750,19 @@ describe('enemy turns', () => {
   it('hits 1 harder below 4 Torch and drains 1 more Sanity below 5', async () => {
     const engine = setup();
     const crimson = unit(engine, 'hero_crimson');
-    const acolyte = unit(engine, 'enemy_acolyte');
-    forceBasic(acolyte, 1, { drain: 2, targeting: 'frayed' });
+    const hart = unit(engine, 'enemy_hart');
+    forceBasic(hart, 1, { drain: 2, targeting: 'frayed' });
 
     engine.torchlight = 4;
-    await castThen(engine, acolyte.id, 'hero_crimson');
+    await castThen(engine, hart.id, 'hero_crimson');
     expect(crimson.maxHP - crimson.currentHP).toBe(1);
     expect(crimson.sanity).toBe(9 - 3);
 
-    const stalker = unit(engine, 'enemy_stalker');
-    forceBasic(stalker, 2);
+    const wolf = unit(engine, 'enemy_wolf');
+    forceBasic(wolf, 2);
     engine.torchlight = 3;
     const guard = unit(engine, 'hero_bodyguard');
-    await castThen(engine, stalker.id, 'hero_bodyguard');
+    await castThen(engine, wolf.id, 'hero_bodyguard');
     expect(guard.maxHP - guard.currentHP).toBe(3);
   });
 
@@ -779,7 +770,7 @@ describe('enemy turns', () => {
     const engine = setup();
     const crimson = unit(engine, 'hero_crimson');
     const bodyguard = unit(engine, 'hero_bodyguard');
-    const stalker = unit(engine, 'enemy_stalker');
+    const wolf = unit(engine, 'enemy_wolf');
 
     await castThen(engine, bodyguard.id);
     engine.selectAbility('skill', false);
@@ -787,17 +778,17 @@ describe('enemy turns', () => {
     expect(engine.targetPreviews.get(bodyguard.id)?.predictedShield).toBe(3);
     expect(engine.targetPreviews.get(crimson.id)?.restoresSanity).toBe(true);
 
-    forceBasic(stalker, 2);
-    const stalkerHP = stalker.currentHP;
-    await castThen(engine, stalker.id, 'hero_duelist');
+    forceBasic(wolf, 2);
+    const wolfHP = wolf.currentHP;
+    await castThen(engine, wolf.id, 'hero_duelist');
 
     expect(crimson.sanity).toBe(10);
     // Block absorbs the blow; Thorns still fire, spending every stack.
     expect(bodyguard.currentHP).toBe(bodyguard.maxHP);
     expect(bodyguard.shield).toBe(1);
     expect(bodyguard.status.thorns).toBe(0);
-    expect(stalkerHP - stalker.currentHP).toBe(2);
-    expect(engine.latestAnimationEvent).toMatchObject({ tick: true, targetIds: [stalker.id] });
+    expect(wolfHP - wolf.currentHP).toBe(2);
+    expect(engine.latestAnimationEvent).toMatchObject({ tick: true, targetIds: [wolf.id] });
   });
 
   it('triggers Boss Phase 2 at <= 52% Health, dims the lantern 2, hardens and readies Judgment', async () => {
@@ -817,25 +808,28 @@ describe('enemy turns', () => {
 
     expect(boss.bossPhaseTwo).toBe(true);
     expect(boss.status.armor).toBe(3);
-    // Unbinding readies Judgment for the Seraph's next turn.
-    expect(boss.ultimateCooldown).toBe(0);
+    // Unbinding clears the skill cooldown. The roll still happens at action time.
+    expect(boss.skillCooldown).toBe(0);
     expect(sawPhaseBanner).toBe(true);
     expect(engine.activePhaseBanner).toBeNull();
     expect(engine.torchlight).toBe(6);
     expect(engine.isPlayerTurn).toBe(true);
+    await castThen(engine, boss.id, 'hero_bodyguard');
+    expect(boss.skillCooldown).toBe(2);
+    expect(engine.latestAnimationEvent?.isUltimate).toBe(false);
   });
 });
 
 describe('resolve', () => {
   it('afflicts a hero whose Sanity hits 0 on a failed check', async () => {
     const engine = setup();
-    const acolyte = unit(engine, 'enemy_acolyte');
-    forceBasic(acolyte, 1, { drain: 2, area: true });
+    const hart = unit(engine, 'enemy_hart');
+    forceBasic(hart, 1, { drain: 2, area: true });
     const duelist = engine.heroes[0];
     duelist.sanity = 1;
 
     // 0.5 >= 0.3 -> afflicted; 0.5 picks the middle Affliction.
-    await castThen(engine, acolyte.id);
+    await castThen(engine, hart.id);
     expect(duelist.resolveState).toBe('afflicted');
     expect(duelist.affliction).toBe('despairing');
     expect(getEffectiveSanityTier(duelist)).toBe('afflicted');
@@ -843,14 +837,14 @@ describe('resolve', () => {
   });
 
   it('steadies a hero on a passed check: Stalwart, 5 Sanity, and 2 Torch', async () => {
-    vi.mocked(Math.random).mockReturnValue(0.1);
     const engine = setup();
-    const acolyte = unit(engine, 'enemy_acolyte');
-    forceBasic(acolyte, 1, { drain: 2, area: true });
+    vi.mocked(Math.random).mockReturnValue(0.1);
+    const hart = unit(engine, 'enemy_hart');
+    forceBasic(hart, 1, { drain: 2, area: true });
     const duelist = engine.heroes[0];
     duelist.sanity = 1;
 
-    await castThen(engine, acolyte.id, 'hero_duelist');
+    await castThen(engine, hart.id, 'hero_duelist');
     expect(duelist).toMatchObject({ resolveState: 'virtuous', sanity: 5 });
     expect(engine.torchlight).toBe(10);
     expect(engine.stats).toMatchObject({ resolveChecks: 1, virtues: 1 });
@@ -1053,8 +1047,8 @@ describe('afflictions', () => {
   }
 
   it('makes a Terrified hero cower through a turn when the roll comes up', async () => {
-    vi.mocked(Math.random).mockReturnValue(0.1);
     const engine = setup();
+    vi.mocked(Math.random).mockReturnValue(0.1);
     freezeEnemies(engine);
     const crimson = unit(engine, 'hero_crimson');
     afflict(crimson, 'terrified');
@@ -1091,8 +1085,8 @@ describe('afflictions', () => {
   });
 
   it('sends a Reckless hero\'s attack at a random enemy and lets enemies hit them harder', async () => {
-    vi.mocked(Math.random).mockReturnValue(0.9);
     const engine = setup();
+    vi.mocked(Math.random).mockReturnValue(0.9);
     const duelist = engine.activeHero!;
     afflict(duelist, 'reckless');
     engine.tapUnit(engine.enemies[0].id);
@@ -1101,10 +1095,10 @@ describe('afflictions', () => {
     expect(last.maxHP - last.currentHP).toBe(2);
     expect(engine.enemies[0].currentHP).toBe(engine.enemies[0].maxHP);
 
-    const stalker = unit(engine, 'enemy_stalker');
-    forceBasic(stalker, 2, { targeting: 'weakest' });
+    const wolf = unit(engine, 'enemy_wolf');
+    forceBasic(wolf, 2, { targeting: 'weakest' });
     duelist.currentHP = 5;
-    await castThen(engine, stalker.id, 'hero_bodyguard');
+    await castThen(engine, wolf.id, 'hero_bodyguard');
     expect(duelist.currentHP).toBe(2);
   });
 });
@@ -1214,19 +1208,19 @@ describe('relics from spoils', () => {
   it('revives only the first hero to fall each battle with the Saint’s Knucklebone', async () => {
     const engine = setup();
     grant(engine, 'knucklebone');
-    const stalker = unit(engine, 'enemy_stalker');
+    const wolf = unit(engine, 'enemy_wolf');
     const [duelist, crimson] = engine.heroes;
-    stalker.currentHP = 99;
-    stalker.maxHP = 99;
-    forceBasic(stalker, 6, { targeting: 'weakest' });
+    wolf.currentHP = 99;
+    wolf.maxHP = 99;
+    forceBasic(wolf, 6, { targeting: 'weakest' });
     duelist.currentHP = 2;
-    await castThen(engine, stalker.id, 'hero_bodyguard');
+    await castThen(engine, wolf.id, 'hero_bodyguard');
     expect(duelist.currentHP).toBe(1);
 
     duelist.currentHP = 20;
     crimson.currentHP = 2;
-    forceBasic(stalker, 6, { targeting: 'weakest' });
-    await castThen(engine, stalker.id, 'hero_crimson');
+    forceBasic(wolf, 6, { targeting: 'weakest' });
+    await castThen(engine, wolf.id, 'hero_crimson');
     expect(crimson.currentHP).toBe(0);
   });
 
@@ -1244,26 +1238,33 @@ describe('relics from spoils', () => {
 });
 
 describe('enemy habits', () => {
-  it('lets the Acolyte prey on the most shaken hero who still has Sanity', async () => {
+  it('lets the Hart prey on the most shaken hero who still has Sanity', async () => {
     const engine = setup();
-    const acolyte = unit(engine, 'enemy_acolyte');
-    forceKind(acolyte, 'basic');
+    const hart = unit(engine, 'enemy_hart');
+    forceKind(hart, 'basic');
     unit(engine, 'hero_bodyguard').sanity = 3;
     const before = unit(engine, 'hero_bodyguard').currentHP;
-    await castThen(engine, acolyte.id, 'hero_crimson');
+    await castThen(engine, hart.id, 'hero_crimson');
     expect(before - unit(engine, 'hero_bodyguard').currentHP).toBe(2);
     expect(unit(engine, 'hero_bodyguard').sanity).toBe(2);
   });
 
-  it('dims the lantern with the Wraith\'s Toll and burns every hero with Fumes', async () => {
+  it('dims the lantern when Hollow Moon uses Wane', async () => {
     const engine = setup();
-    const wraith = unit(engine, 'enemy_wraith');
-    forceKind(wraith, 'ultimate');
-    await castThen(engine, wraith.id, 'hero_crimson');
+    vi.mocked(Math.random).mockReturnValue(0.3);
+    engine.startNode(5);
+    const moon = unit(engine, 'enemy_hollow_moon');
+    await castThen(engine, moon.id, 'hero_crimson');
     expect(engine.torchlight).toBe(7);
+    expect(moon.skillCooldown).toBe(3);
+  });
 
-    forceKind(wraith, 'skill');
-    await castThen(engine, wraith.id, 'hero_crimson');
+  it('burns every hero with Scatter', async () => {
+    const engine = setup(BOSS_NODE);
+    const bearer = unit(engine, 'enemy_bearer');
+    for (const hero of engine.heroes) hero.shield = 0;
+    forceKind(bearer, 'skill');
+    await castThen(engine, bearer.id, 'hero_crimson');
     // Crimson's turn has begun, so her Burn already ticked away.
     expect(unit(engine, 'hero_duelist').status.burn).toBe(1);
     expect(unit(engine, 'hero_bodyguard').status.burn).toBe(1);

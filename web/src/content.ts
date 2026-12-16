@@ -1,5 +1,5 @@
 import type { LandscapeLight } from './grounding';
-import type { DamageType } from './keywordRules';
+import { ENEMIES, PACKS, type EnemyKey } from './enemies';
 import { KEYWORDS } from './keywords';
 import type { Ability, AbilityEffect, Combatant, CombatantStatus, EncounterId, EnemyTargeting } from './types';
 
@@ -231,188 +231,62 @@ export function makeStartingParty(): Combatant[] {
   return [duelist, crimson, bodyguard];
 }
 
-type EnemyMove = {
-  name: string;
-  damage: number;
-  /** Defaults to Physical. Bleed and Burn also leave stacks on the hero. */
-  damageType?: DamageType;
-  drain?: number;
-  vfx: Ability['vfx'];
-  accentHex: number;
-  cooldownTurns?: number;
-  initialCooldown?: number;
-  /** Effects after the damage, with their own description lines. */
-  extra?: { effect: AbilityEffect; text: string }[];
-};
-
 export const HABIT: Record<EnemyTargeting, string> = {
   guarded: '',
   weakest: 'Hunts the most wounded hero.',
   frayed: 'Preys on the most shaken hero.'
 };
 
-/** Area moves hit every hero. Single-target moves follow the enemy's targeting habit. */
-function enemyKit(prefix: string, basic: EnemyMove, skill: EnemyMove & { area?: boolean }, ult: EnemyMove): Ability[] {
-  const describe = (m: EnemyMove, area: boolean) => {
-    const type = KEYWORDS[m.damageType ?? 'physical'].label;
-    const lines = [`Deal ${m.damage} ${type} damage${area ? ' to every hero' : ''}.`];
-    if (m.drain) lines.push(`Drain ${m.drain} Sanity.`);
-    for (const x of m.extra ?? []) lines.push(x.text);
-    return lines.join('\n');
-  };
-  const build = (kind: Ability['kind'], m: EnemyMove, area: boolean): Ability => ({
-    id: `${prefix}_${kind === 'ultimate' ? 'ult' : kind}`,
-    name: m.name,
-    kind,
-    description: describe(m, area),
-    cardArt: '',
-    targetScope: area ? 'allEnemies' : 'singleEnemy',
-    ...(kind === 'basic' ? {} : { cooldownTurns: m.cooldownTurns, initialCooldown: m.initialCooldown }),
-    vfx: m.vfx,
-    accentHex: m.accentHex,
-    effects: [
-      { type: 'damage', amount: m.damage, damageType: m.damageType ?? 'physical', ...(m.drain ? { sanityDrain: m.drain } : {}) },
-      ...(m.extra ?? []).map((x) => x.effect)
-    ]
-  });
-  return [build('basic', basic, false), build('skill', skill, skill.area ?? false), build('ultimate', ult, true)];
-}
-
-const enemyBase = {
-  isHero: false,
-  shield: 0,
-  resolveState: 'none',
-  isBoss: false,
-  bossPhaseTwo: false,
-  sanity: 10
-} as const;
-
-function stalker(id: string, slotIndex: number): Combatant {
-  return {
-    ...enemyBase,
-    id,
-    name: 'Gloom Stalker',
-    title: 'Shadow Hound',
-    spritePath: 'assets/sprites/enemy_stalker.webp',
-    portraitPath: 'assets/sprites/portrait_enemy_stalker.webp',
-    slotIndex,
-    baseHeight: 245,
-    maxHP: 12,
-    currentHP: 12,
-    speed: 112,
-    status: emptyStatus(),
-    skillCooldown: 2,
-    ultimateCooldown: 3,
-    targeting: 'weakest',
-    abilities: enemyKit(
-      id.replace('enemy_', ''),
-      { name: 'Rend', damage: 2, vfx: 'shadowClaw', accentHex: 0xd93b52 },
-      { name: 'Pounce', damage: 2, damageType: 'bleed', vfx: 'shadowClaw', accentHex: 0xd93b52, cooldownTurns: 3, initialCooldown: 2 },
-      { name: 'Howl', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 5, initialCooldown: 3 }
-    )
-  };
-}
-
-function acolyte(id: string, slotIndex: number): Combatant {
-  return {
-    ...enemyBase,
-    id,
-    name: 'Hollow Acolyte',
-    title: 'Dread Cantor',
-    spritePath: 'assets/sprites/enemy_acolyte.webp',
-    portraitPath: 'assets/sprites/portrait_enemy_acolyte.webp',
-    slotIndex,
-    baseHeight: 262,
-    maxHP: 14,
-    currentHP: 14,
-    speed: 98,
-    status: emptyStatus(),
-    skillCooldown: 0,
-    ultimateCooldown: 3,
-    targeting: 'frayed',
-    abilities: enemyKit(
-      id.replace('enemy_', ''),
-      { name: 'Dirge', damage: 2, drain: 1, vfx: 'dreadMist', accentHex: 0xb5838d },
-      {
-        name: 'Chant', damage: 1, drain: 1, area: true, vfx: 'dreadMist', accentHex: 0x9b5de5, cooldownTurns: 3, initialCooldown: 0,
-        extra: [{ effect: { type: 'shield', amount: 2, target: 'side' }, text: 'Every enemy gains 2 Block.' }]
-      },
-      { name: 'Requiem', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 5, initialCooldown: 3 }
-    )
-  };
-}
-
-function wraith(id: string, slotIndex: number, name = 'Censer Wraith', title = 'Lantern Phantom', baseHeight = 262): Combatant {
-  return {
-    ...enemyBase,
-    id,
-    name,
-    title,
-    spritePath: 'assets/sprites/enemy_wraith.webp',
-    portraitPath: 'assets/sprites/portrait_enemy_wraith.webp',
-    slotIndex,
-    baseHeight,
-    maxHP: 13,
-    currentHP: 13,
-    speed: 102,
-    status: emptyStatus(),
-    skillCooldown: 0,
-    ultimateCooldown: 3,
-    targeting: 'guarded',
-    abilities: enemyKit(
-      id.replace('enemy_', ''),
-      { name: 'Swing', damage: 2, vfx: 'shadowClaw', accentHex: 0x9d4edd },
-      { name: 'Fumes', damage: 1, damageType: 'burn', area: true, vfx: 'dreadMist', accentHex: 0xfb923c, cooldownTurns: 3, initialCooldown: 0 },
-      {
-        name: 'Toll', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 5, initialCooldown: 3,
-        extra: [{ effect: { type: 'torchlight', delta: -1 }, text: 'Dim 1 Torch.' }]
-      }
-    )
-  };
-}
-
-/** The first battle: one of each. */
-export function makeNode1Enemies(): Combatant[] {
-  return makeEncounter('vigil');
-}
-
-export function makeEncounter(id: EncounterId): Combatant[] {
-  switch (id) {
-    case 'vigil':
-      return [stalker('enemy_stalker', 0), acolyte('enemy_acolyte', 1), wraith('enemy_wraith', 2)];
-    case 'hunt':
-      return [stalker('enemy_stalker', 0), acolyte('enemy_acolyte', 1), stalker('enemy_stalker_b', 2)];
-    case 'procession':
-      return [wraith('enemy_wraith', 0), acolyte('enemy_acolyte', 1), wraith('enemy_wraith_b', 2)];
+// Build independent effect arrays for both copies. The tooltip and resolution
+// share the same values, including the side receiving defensive effects.
+function enemyAbility(key: EnemyKey, kind: 'basic' | 'skill'): Ability {
+  const enemy = ENEMIES[key];
+  const move = enemy[kind];
+  const lines = [`Deal ${move.damage} ${KEYWORDS[move.type].label} damage${move.area ? ' to every hero' : ''}.`];
+  const effects: AbilityEffect[] = [
+    { type: 'damage', amount: move.damage, damageType: move.type, sanityDrain: move.drain }
+  ];
+  if (move.drain) lines.push(`Drain ${move.drain} Sanity${move.area ? ' from every hero' : ''}.`);
+  for (const stat of ['block', 'armor'] as const) {
+    const amount = move[stat];
+    if (!amount) continue;
+    effects.push({ type: stat === 'block' ? 'shield' : 'armor', amount, target: move.side ? 'side' : 'self' });
+    lines.push(`${move.side ? 'Every enemy gains' : 'Gain'} ${amount} ${KEYWORDS[stat].label}.`);
   }
+  if (move.dim) {
+    effects.push({ type: 'torchlight', delta: -move.dim });
+    lines.push(`Dim ${move.dim} Torch.`);
+  }
+  return {
+    id: `enemy_${key}_${kind}`, kind, name: move.name, description: lines.join('\n'), effects,
+    cardArt: '', accentHex: enemy.accent,
+    targetScope: move.area ? 'allEnemies' : 'singleEnemy',
+    vfx: move.vfx ?? (move.area || move.drain ? 'dreadMist' : 'shadowClaw'),
+    ...(kind === 'skill' ? { cooldownTurns: enemy.skill.cooldown, initialCooldown: enemy.skill.opening ?? 0 } : {})
+  };
+}
+
+export function makeEnemy(key: EnemyKey, slotIndex: number): Combatant {
+  const def = ENEMIES[key];
+  return {
+    id: `enemy_${key}${slotIndex === 2 ? '_b' : ''}`,
+    name: def.name, title: def.title, slotIndex, baseHeight: def.height,
+    spritePath: `assets/sprites/enemy_${key}.webp`,
+    portraitPath: `assets/sprites/portrait_enemy_${key}.webp`,
+    isHero: false, isBoss: key === 'seraph', bossPhaseTwo: false,
+    maxHP: def.hp, currentHP: def.hp, speed: def.speed, targeting: def.targeting,
+    status: emptyStatus(), shield: 0, sanity: 10, resolveState: 'none',
+    skillCooldown: def.skill.opening ?? 0, ultimateCooldown: 0,
+    abilities: [enemyAbility(key, 'basic'), enemyAbility(key, 'skill')]
+  };
+}
+
+export function makeEncounter(id: EncounterId, roll: number): Combatant[] {
+  const pool = PACKS[id];
+  const [elite, minion] = pool[Math.floor(roll * pool.length)];
+  return [makeEnemy(minion, 0), makeEnemy(elite, 1), makeEnemy(minion, 2)];
 }
 
 export function makeBossEncounter(): Combatant[] {
-  return [
-    {
-      ...enemyBase,
-      id: 'enemy_seraph',
-      name: 'The Weeping Seraph',
-      title: 'Fallen Gilded Choir',
-      spritePath: 'assets/sprites/enemy_seraph.webp',
-      portraitPath: 'assets/sprites/portrait_enemy_seraph.webp',
-      slotIndex: 0,
-      baseHeight: 365,
-      maxHP: 40,
-      currentHP: 40,
-      speed: 110,
-      status: emptyStatus(),
-      skillCooldown: 0,
-      ultimateCooldown: 3,
-      isBoss: true,
-      targeting: 'guarded',
-      abilities: enemyKit(
-        'seraph',
-        { name: 'Smite', damage: 3, drain: 1, vfx: 'dreadMist', accentHex: 0xe6c373 },
-        { name: 'Lament', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0xc77dff, cooldownTurns: 3, initialCooldown: 0, area: true },
-        { name: 'Judgment', damage: 2, drain: 2, vfx: 'seraphJudgement', accentHex: 0xffd166, cooldownTurns: 4, initialCooldown: 3 }
-      )
-    },
-    wraith('enemy_wraith_boss', 1, 'Choir Wraith', 'Attendant', 255)
-  ];
+  return [makeEnemy('seraph', 1), makeEnemy('bearer', 0)];
 }

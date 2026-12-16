@@ -1,5 +1,7 @@
 # Designing Opalescent enemies in Google Flow
 
+The [playable roster](EnemyRoster.md) includes all 21 favorites from the December 15 import. Roles and pairings are provisional.
+
 ## Enemy presence
 
 An enemy should look dangerous before the player learns its name. Aim for eerie, striking designs that read as threats at battle size. Start with a striking silhouette, a tense stance and one uncanny detail. Favor restrained menace. A hand-shaped shadow or a mask with closed eyes can make a familiar figure unsettling. Avoid leaning on grotesque openings, body horror or alien biomechanical forms. Check the figure without its story. If it looks ready to offer a quest or deliver a joke, revisit the pose and silhouette. Avoid comic expressions, cute proportions and props that turn the encounter into a gag. Human enemies can meet the same test.

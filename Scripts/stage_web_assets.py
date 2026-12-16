@@ -67,7 +67,7 @@ def main():
         print(f"Staged card: {key}")
     card_sheet.save(raw_dir / "cards_sheet.jpg", "JPEG", quality=88)
 
-    # 2. Stage 7 exact-footline transparent sprites + portraits
+    # 2. Stage exact-footline transparent sprites + portraits
     for key in SPRITE_KEYS:
         src = find_raw(raw_dir, key)
         if src is None:

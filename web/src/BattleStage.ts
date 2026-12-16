@@ -1,7 +1,9 @@
 import { Application, Assets, Container, Graphics, Sprite, Text, TextStyle, type Texture } from 'pixi.js';
+import { stageSlot } from './staging';
 import { sound } from './audio';
 import { CombatantActor, type VFXSpriteParticle } from './CombatantActor';
-import { BATTLE_BACKGROUNDS, LANDSCAPE_LIGHTS, makeBossEncounter, makeNode1Enemies, makeStartingParty } from './content';
+import { ENEMIES, type EnemyKey } from './enemies';
+import { BATTLE_BACKGROUNDS, LANDSCAPE_LIGHTS, makeEnemy, makeStartingParty } from './content';
 import { loadDuelistMotion, type MotionSet } from './motion';
 import type { Rng } from './rng';
 import { type CombatEngine, TORCH_MAX, TORCH_START } from './engine';
@@ -60,7 +62,6 @@ export class BattleStage {
   private shakeIntensity = 0;
   private hitStopTimer = 0;
   private punchTime = 0;
-  private punchX = 0;
   private punchY = 0;
   private punchZoom = 1;
 
@@ -74,13 +75,8 @@ export class BattleStage {
   onHoverUnit: ((id: string, hovered: boolean) => void) | null = null;
   onRightClickUnit: ((id: string) => void) | null = null;
 
-  private camX = 0;
   private camY = 0;
   private camScale = 1;
-  private targetCamX = 0;
-  private targetCamY = 0;
-  private targetCamScale = 1;
-
   private backdropEnemies: Combatant[] | null = null;
   private backdropPath: string;
   private pendingBackdrop: string | null = null;
@@ -153,7 +149,7 @@ export class BattleStage {
     host.innerHTML = '';
     host.appendChild(canvas);
 
-    const roster = [...makeStartingParty(), ...makeNode1Enemies(), ...makeBossEncounter()];
+    const roster = [...makeStartingParty(), ...(Object.keys(ENEMIES) as EnemyKey[]).map(key => makeEnemy(key, 0))];
     const assetPaths = [this.backdropPath, ...new Set(roster.map(unit => unit.spritePath))];
     const hudPaths = new Set(roster.flatMap(unit => [
       unit.portraitPath, ...(unit.ultimateArtPath ? [unit.ultimateArtPath] : []),
@@ -273,7 +269,7 @@ export class BattleStage {
     const spare = (this.viewH - DESIGN_H * this.arenaScale) / 2;
     this.arenaLayer.position.set(
       (this.viewW - DESIGN_W * this.arenaScale) / 2,
-      spare - Math.max(0, 36 * this.arenaScale - spare)
+      spare - Math.max(0, 20 * this.arenaScale - spare)
     );
 
     // 3. Full-viewport atmospheric overlays
@@ -329,34 +325,11 @@ export class BattleStage {
       }
     }
 
-    const activeHero = this.engine.activeHero;
     const selectedAbility = this.engine.selectedAbility;
     const highlighted = this.engine.highlightedTargetIds;
     const primaryEnemyId = this.engine.primaryTargetEnemyId;
     const actionActorId = this.engine.activeActionActorId;
     const actionTargetSet = new Set(this.engine.activeActionTargetIds);
-    const inHeroAction = actionActorId?.startsWith('hero_') ?? false;
-    const inEnemyAction = actionActorId !== null && !actionActorId.startsWith('hero_');
-
-    // Keep acting/targeted combatants in the foreground during BOTH selection AND full ability animations!
-    const fgEnemyIds = this.engine.isPlayerTurn
-      ? this.engine.enemies.filter((e) => e.currentHP > 0 && highlighted.has(e.id)).map((e) => e.id)
-      : inHeroAction
-        ? this.engine.enemies.filter((e) => actionTargetSet.has(e.id)).map((e) => e.id)
-        : inEnemyAction
-          ? [actionActorId]
-          : [];
-
-    const fgHeroId =
-      activeHero && (this.engine.isPlayerTurn || actionActorId === activeHero.id)
-        ? activeHero.id
-        : inHeroAction
-          ? actionActorId
-          : inEnemyAction && this.engine.activeActionTargetIds.length === 1
-            ? this.engine.activeActionTargetIds[0]
-            : null;
-    const plan = this.planStage(fgHeroId, fgEnemyIds);
-
     for (const unit of all) {
       let actor = this.actors.get(unit.id);
       if (!actor) {
@@ -373,7 +346,8 @@ export class BattleStage {
           (id) => this.onHoldEndUnit?.(id),
           (id) => this.onRightClickUnit?.(id)
         );
-        const pos = plan.get(unit.id) ?? { x: unit.isHero ? 280 : 1000, y: 530, scale: 0.9, z: 10 };
+        const pos = stageSlot(unit, tex.width / tex.height);
+        actor.root.zIndex = pos.front ? 2 : 1;
         actor.root.position.set(pos.x, pos.y);
         actor.root.scale.set(pos.scale);
         actor.currentScale = pos.scale;
@@ -387,22 +361,9 @@ export class BattleStage {
       const isActive = unit.id === this.engine.activeUnitId;
       const isTargeted = this.engine.isPlayerTurn && highlighted.has(unit.id);
       const isPrimaryEnemy = unit.id === primaryEnemyId && this.engine.isPlayerTurn;
-      const isForegroundHero = unit.isHero && unit.id === fgHeroId;
-      const fgEnemyIdx = !unit.isHero ? fgEnemyIds.indexOf(unit.id) : -1;
-      const isForeground = isForegroundHero || fgEnemyIdx >= 0;
-
-      const slot = plan.get(unit.id);
-      if (slot) {
-        actor.targetX = slot.x;
-        actor.targetY = slot.y;
-        actor.targetScale = slot.scale;
-        actor.slotZ = slot.z;
-      }
-
-      const recessed =
-        (this.engine.isPlayerTurn || inHeroAction || inEnemyAction) &&
-        ((unit.isHero && !isForegroundHero && !isTargeted && !(inEnemyAction && actionTargetSet.has(unit.id))) ||
-          (!unit.isHero && fgEnemyIdx < 0));
+      const isForeground = unit.slotIndex === 1;
+      const recessed = (this.engine.isPlayerTurn || actionActorId !== null) &&
+        !isActive && !isTargeted && unit.id !== actionActorId && !actionTargetSet.has(unit.id);
 
       const readyKind: AbilityKind | null =
         isActive && unit.isHero && this.engine.isPlayerTurn ? (selectedAbility?.kind ?? null) : null;
@@ -421,33 +382,6 @@ export class BattleStage {
       );
     }
 
-    // Cinematic camera movement & zoom (stays locked during hero action too!)
-    if (inHeroAction || (activeHero && this.engine.isPlayerTurn)) {
-      const scope = selectedAbility?.targetScope ?? 'singleEnemy';
-      const ultZoom = selectedAbility?.kind === 'ultimate' ? 0.03 : 0;
-      if (scope === 'self' || scope === 'singleAlly' || scope === 'allAllies') {
-        this.targetCamScale = 1.05 + ultZoom;
-        this.targetCamX = 44;
-        this.targetCamY = -12;
-      } else if (fgEnemyIds.length >= 2) {
-        this.targetCamScale = 1.03 + ultZoom;
-        this.targetCamX = -22;
-        this.targetCamY = -10;
-      } else {
-        this.targetCamScale = 1.06 + ultZoom;
-        this.targetCamX = -16;
-        this.targetCamY = -14;
-      }
-    } else if (this.engine.activeUnitId && !this.engine.activeUnitId.startsWith('hero_')) {
-      this.targetCamScale = 1.04;
-      this.targetCamX = -34;
-      this.targetCamY = -10;
-    } else {
-      this.targetCamScale = 1.0;
-      this.targetCamX = 0;
-      this.targetCamY = 0;
-    }
-
     const ev = this.engine.latestAnimationEvent;
     if (!ev) {
       if (this.lastEventId !== -1) {
@@ -458,61 +392,6 @@ export class BattleStage {
       this.lastEventId = ev.id;
       this.playAnimationEvent(ev);
     }
-  }
-
-  /**
-   * Stage plan for the full-bleed frame (design px, 1280×720).
-   * The action bar occupies bottom-centre, so:
-   *  - the acting hero stands in the middle of the left half (x 256) and
-   *    targeted foes in the middle of the right half (x 1024);
-   *  - background units spread into the space the foreground pair leaves
-   *    free, ordered by slot, so faces stay visible without shrinking anyone;
-   *  - in a row of three the middle unit stands a step back (and behind).
-   * Fallen units are left where they fell.
-   */
-  private planStage(fgHeroId: string | null, fgEnemyIds: string[]): Map<string, { x: number; y: number; scale: number; z: number }> {
-    type Slot = { x: number; y: number; scale: number; z: number };
-    const plan = new Map<string, Slot>();
-    const bySlot = (a: Combatant, b: Combatant) => a.slotIndex - b.slotIndex;
-
-    // Heroes
-    if (fgHeroId) plan.set(fgHeroId, { x: 256, y: 716, scale: 1.64, z: 48 });
-    const bgHeroes = this.engine.heroes.filter((h) => h.id !== fgHeroId && h.currentHP > 0).sort(bySlot);
-    const heroXs: Record<number, number[]> = fgHeroId
-      ? { 1: [470], 2: [120, 470] }
-      : { 1: [300], 2: [190, 430], 3: [140, 310, 480] };
-    bgHeroes.forEach((h, i) => {
-      const n = bgHeroes.length;
-      const mid = n === 3 && i === 1;
-      plan.set(h.id, { x: (heroXs[n] ?? heroXs[1])[i] ?? 290, y: mid ? 516 : 530, scale: 0.9, z: mid ? 11 : 13 + i });
-    });
-
-    // Enemies: foreground target(s) centered on the enemy side (x = 1024), background enemies
-    // flanking wide on left & right (700, 1215) so a broad creature in front never hides them.
-    const fgN = fgEnemyIds.length;
-    fgEnemyIds.forEach((id, i) => {
-      const u = this.engine.unitById(id);
-      if (!u) return;
-      const fgScale = u.isBoss ? 1.38 : 1.58;
-      if (fgN === 1) plan.set(id, { x: 1024, y: 716, scale: fgScale, z: 44 });
-      else if (fgN === 2) plan.set(id, { x: [924, 1124][i], y: 716, scale: fgScale, z: 44 + i });
-      else plan.set(id, { x: [858, 1024, 1190][Math.min(2, i)], y: 716, scale: fgScale, z: 43 + i });
-    });
-    const bgEnemies = this.engine.enemies.filter((e) => !fgEnemyIds.includes(e.id) && e.currentHP > 0).sort(bySlot);
-    const hasBoss = bgEnemies.some((e) => e.isBoss);
-    const n = bgEnemies.length;
-    const enemyXs: number[] =
-      fgN === 0
-        ? n === 3 ? [800, 970, 1140] : n === 2 ? [850, 1090] : [hasBoss ? 980 : 1024]
-        : fgN === 1
-          ? n === 2 ? [700, 1215] : [730]
-          : [760];
-    bgEnemies.forEach((e, i) => {
-      const mid = n === 3 && i === 1;
-      const y = e.isBoss ? 548 : mid ? 516 : 530;
-      plan.set(e.id, { x: enemyXs[i] ?? 1024, y, scale: e.isBoss ? 0.98 : 0.9, z: e.isBoss ? 22 : mid ? 15 : 17 + i });
-    });
-    return plan;
   }
 
   /** Highlight a combatant from external HUD hover (e.g. hovering its turn-ribbon medallion). */
@@ -539,7 +418,7 @@ export class BattleStage {
       const r = actor.sprite.toLocal({ x: feet.x + half, y: feet.y });
       artTop = actor.sprite.toGlobal({ x: 0, y: actor.mask.topBetween(l.x, r.x) }).y;
     }
-    return { x: feet.x, y: feet.y, headY: head.y, artTop, scale: actor.targetScale, fg: actor.targetScale > 1.1 };
+    return { x: feet.x, y: feet.y, headY: head.y, artTop, scale: actor.targetScale, fg: actor.isForeground };
   }
 
   private scheduleBeat(delaySec: number, run: () => void, ready?: () => boolean) {
@@ -567,10 +446,8 @@ export class BattleStage {
       if (animated || ev.vfx === 'riposte' || !this.actors.has(ev.actorId)) return;
       if (isSupport) {
         actor.lungeX = 18 * dir;
-      } else if (firstTarget) {
-        actor.lungeX = (firstTarget.targetX - actor.targetX) * 0.48;
       } else {
-        actor.lungeX = 180 * dir;
+        actor.lungeX = 28 * dir;
       }
     });
 
@@ -586,7 +463,6 @@ export class BattleStage {
       if (firstTarget && !isSupport) {
         this.punchTime = ev.isUltimate ? 0.36 : 0.22;
         this.punchZoom = ev.isUltimate ? 1.12 : 1.07;
-        this.punchX = (DESIGN_W / 2 - firstTarget.targetX) * 0.14 * this.arenaScale;
         this.punchY = -14;
       }
 
@@ -816,16 +692,11 @@ export class BattleStage {
     }
 
     const camLerp = Math.min(1, dt * 7);
-    const goalX = this.punchTime > 0 ? this.punchX : this.targetCamX;
-    // Raise the whole composition during playback so the lower bar clears
-    // the soles. Limit the pan to the background's overscan on short screens.
-    const framingY = this.punchTime > 0 ? this.punchY : this.targetCamY;
-    const goalY = !this.engine.inEnemySequence ? framingY
-      : -Math.min(this.viewH * 0.069, 50 * this.arenaScale);
-    const goalScale = this.punchTime > 0 ? this.punchZoom : this.targetCamScale;
+    // Keep the camera still during selection and turn changes. Punch only on impact.
+    const goalY = this.punchTime > 0 ? this.punchY : 0;
+    const goalScale = this.punchTime > 0 ? this.punchZoom : 1;
     if (this.punchTime > 0) this.punchTime -= dt;
 
-    this.camX += (goalX - this.camX) * camLerp;
     this.camY += (goalY - this.camY) * camLerp;
     this.camScale += (goalScale - this.camScale) * camLerp;
 
@@ -836,7 +707,7 @@ export class BattleStage {
       sx = (Math.random() - 0.5) * 2 * this.shakeIntensity;
       sy = (Math.random() - 0.5) * 1.2 * this.shakeIntensity;
     }
-    this.world.position.set(this.viewW / 2 + this.camX + sx, this.viewH / 2 + this.camY + sy);
+    this.world.position.set(this.viewW / 2 + sx, this.viewH / 2 + this.camY + sy);
     this.world.scale.set(this.camScale);
 
     // Ambient embers across full viewport

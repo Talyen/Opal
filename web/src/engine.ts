@@ -87,7 +87,7 @@ const THORNWREATH_THORNS = 2;
 const HOOK_BLEED_CHANCE = 0.2;
 /** Armor the Seraph gains when the Choir is unbound. */
 const BOSS_PHASE_ARMOR = 3;
-/** Chance an enemy uses a ready Skill instead of its Basic. Ultimates always fire when ready. */
+/** Chance an enemy uses a ready Skill instead of its Basic. */
 const ENEMY_SKILL_CHANCE = 0.7;
 
 /** The run, in order: battles, spoils, the Shrine and the boss. Stops are numbered from 1. */
@@ -105,6 +105,10 @@ export const BOSS_NODE = RUN_PATH.length;
 
 const DOT_ORDER: readonly DotStatus[] = ['burn', 'poison', 'bleed'];
 const isDot = (t: DamageType): t is DotStatus => t === 'bleed' || t === 'burn' || t === 'poison';
+
+export function enemySkillCooldown(enemy: Combatant): number {
+  return enemy.abilities[1].cooldownTurns! - (enemy.bossPhaseTwo ? 1 : 0);
+}
 
 export function getEffectiveSanityTier(c: Combatant): SanityTier {
   if (c.resolveState === 'afflicted' || c.resolveState === 'virtuous') {
@@ -154,6 +158,8 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 export interface EngineOptions {
   /** Random source for damage variance, resolve checks and enemy targeting. Defaults to Math.random. */
   rng?: Rng;
+  /** Seeded pack draws must not shift rewards, targeting or Resolve rolls. */
+  packRng?: Rng;
   /** Pacing between staged steps. Defaults to real timers; the balance sim passes an instant one. */
   delay?: (ms: number) => Promise<void>;
   /** Optional presentation pacing. Static art and headless play keep the default timings. */
@@ -223,12 +229,14 @@ export class CombatEngine {
   private runGeneration = 0;
   private listeners = new Set<() => void>();
   private readonly rng: Rng;
+  private readonly packRng: Rng;
   private readonly actionMs: Partial<Record<VFXStyle, number>>;
   private readonly delay: (ms: number) => Promise<void>;
 
   constructor(options: EngineOptions = {}) {
     // Wrapped so tests that spy on Math.random after construction still take effect.
     this.rng = options.rng ?? (() => Math.random());
+    this.packRng = options.packRng ?? this.rng;
     this.delay = options.delay ?? sleep;
     this.actionMs = options.actionMs ?? {};
   }
@@ -428,12 +436,6 @@ export class CombatEngine {
       // Never usable immediately on turn 1 (minimum initial cooldown of 1 even with relic)
       h.ultimateCooldown = Math.max(1, initCd - relicReduction);
     }
-    for (const e of this.enemies) {
-      const skill = e.abilities.find((a) => a.kind === 'skill');
-      const ult = e.abilities.find((a) => a.kind === 'ultimate');
-      e.skillCooldown = skill?.initialCooldown ?? 0;
-      e.ultimateCooldown = Math.max(1, ult?.initialCooldown ?? 2);
-    }
   }
 
   startNewRun() {
@@ -487,7 +489,7 @@ export class CombatEngine {
 
     const stop = this.currentStop;
     if (stop.kind === 'battle' || stop.kind === 'boss') {
-      this.enemies = (stop.kind === 'boss' ? makeBossEncounter() : makeEncounter(stop.encounter)).slice(0, MAX_ENEMIES);
+      this.enemies = (stop.kind === 'boss' ? makeBossEncounter() : makeEncounter(stop.encounter, this.packRng())).slice(0, MAX_ENEMIES);
       this.roundNumber = 1;
       this.stats.totalRounds += 1;
       this.resetBattleCooldowns();
@@ -1063,7 +1065,7 @@ export class CombatEngine {
       ctx.damageDealt += dealt;
       if (target.isBoss && !target.bossPhaseTwo && target.currentHP > 0 && target.currentHP / target.maxHP <= 0.52) {
         target.bossPhaseTwo = true;
-        target.ultimateCooldown = 0;
+        target.skillCooldown = 0;
         // Unbound: the Seraph hardens and passes Judgment more often (see executeEnemyTurn).
         target.status.armor += BOSS_PHASE_ARMOR;
         ctx.torchlight = Math.max(TORCH_MIN, ctx.torchlight - 2);
@@ -1227,11 +1229,8 @@ export class CombatEngine {
     }
     const targetIds = targets.map((h) => h.id);
 
-    if (chosenKind === 'ultimate') {
-      // Unbound, the Seraph passes Judgment a turn sooner.
-      enemy.ultimateCooldown = (ability.cooldownTurns ?? 4) - (enemy.isBoss && enemy.bossPhaseTwo ? 1 : 0);
-    } else if (chosenKind === 'skill') {
-      enemy.skillCooldown = ability.cooldownTurns ?? 2;
+    if (chosenKind === 'skill') {
+      enemy.skillCooldown = enemySkillCooldown(enemy);
     }
 
     this.activeActionActorId = enemy.id;
@@ -1240,7 +1239,7 @@ export class CombatEngine {
       actorId: enemy.id,
       targetIds,
       vfx,
-      isUltimate: enemy.isBoss && enemy.bossPhaseTwo,
+      isUltimate: false,
       screenShake: enemy.isBoss ? 12 : 6
     });
     this.emit();
@@ -1311,13 +1310,8 @@ export class CombatEngine {
     }
   }
 
-  /** Enemies play by the same Basic / Skill / Ultimate cooldown rules as heroes: a ready Ultimate always fires. */
   private chooseEnemyAbility(enemy: Combatant): Ability {
-    const ult = enemy.abilities.find((a) => a.kind === 'ultimate');
-    const skill = enemy.abilities.find((a) => a.kind === 'skill');
-    const basic = enemy.abilities.find((a) => a.kind === 'basic');
-    if (ult && enemy.ultimateCooldown === 0) return ult;
-    if (skill && enemy.skillCooldown === 0 && (!basic || this.rng() < ENEMY_SKILL_CHANCE)) return skill;
-    return basic ?? skill ?? ult ?? enemy.abilities[0];
+    const [basic, skill] = enemy.abilities;
+    return enemy.skillCooldown === 0 && this.rng() < ENEMY_SKILL_CHANCE ? skill : basic;
   }
 }

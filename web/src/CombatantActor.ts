@@ -1,3 +1,4 @@
+import { MIDLINE } from './staging';
 import { Container, type Filter, Graphics, MeshPlane, Sprite, type Texture } from 'pixi.js';
 import { type AlphaMask, alphaMaskFor } from './alphaMask';
 import { getEffectiveSanityTier, SANITY_DIRE, SANITY_LUCID, SANITY_MAX, TORCH_MAX } from './engine';
@@ -10,7 +11,7 @@ import {
   updateCharacterGIFilter
 } from './shaders';
 import { type Motion, type MotionSet, MotionWindow } from './motion';
-import { STEP_LIFT, StageTravel, stageOrder } from './staging';
+
 import type { AbilityKind, Combatant, SanityTier, VFXStyle } from './types';
 import type { StylisedVFXTextures } from './vfxTextures';
 
@@ -51,9 +52,8 @@ export class CombatantActor {
   readonly sprite: Sprite;
   readonly giFilter: Filter;
   readonly sanityHalo = new Graphics();
-  /** Contact shadows: stay on the ground and fade a little while a step lifts the body. */
   private readonly feet = new Container();
-  /** Artwork and halo: lifts and leans around the feet during a depth move. */
+
   private readonly body = new Container();
 
   readonly baseSpriteScale: number;
@@ -64,9 +64,6 @@ export class CombatantActor {
   targetY = 0;
   targetScale = 1;
   currentScale = 1;
-  /** The slot's draw order, used to break ties between combatants on one line. */
-  slotZ = 0;
-  private travel: StageTravel | null = null;
   private offsetX = 0;
 
   lungeX = 0;
@@ -414,20 +411,10 @@ export class CombatantActor {
     }
 
     const lerp = Math.min(1, dt * 8.0);
-    const goal = { x: this.targetX, y: this.targetY, scale: this.targetScale };
-    this.travel ??= new StageTravel(goal);
-    this.travel.aim(goal);
-    const at = this.travel.step(dt);
     this.offsetX += (this.lungeX + this.recoilX - this.offsetX) * lerp;
-    this.root.x = at.x + this.offsetX;
-    this.root.y = at.y;
-    this.currentScale = at.scale;
-    this.root.scale.set(this.currentScale);
-    this.root.zIndex = stageOrder(at.y, this.slotZ);
-    const { lift, lean } = this.travel.gait;
-    this.body.y = -lift;
-    this.body.rotation = lean;
-    this.feet.alpha = 1 - 0.35 * (lift / STEP_LIFT);
+    const halfWidth = this.staticArt.width * this.baseSpriteScale * this.currentScale / 2;
+    const x = this.targetX + this.offsetX;
+    this.root.x = this.isHero ? Math.min(x, MIDLINE - halfWidth - 8) : Math.max(x, MIDLINE + halfWidth + 8);
     this.currentDepth += (this.targetDepth - this.currentDepth) * lerp;
 
     if (this.isHovered) {

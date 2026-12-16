@@ -128,7 +128,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
     }
   }
 
-  // Bars follow actors as they move between staging positions.
+  // Bars follow actors through attacks and recoil.
   const loop = () => {
     if (engine.screen === 'battle' && layer.childElementCount) place();
     requestAnimationFrame(loop);

@@ -7,7 +7,7 @@ import { BattleStage } from './BattleStage';
 import { BOSS_NODE, CombatEngine, SHRINE_NODE } from './engine';
 import { duelistActionMs } from './motion';
 import { KEYWORDS } from './keywords';
-import { seededRng, seedFromQuery } from './rng';
+import { runRng, seededRng, seedFromQuery } from './rng';
 import { createBattleHud } from './ui/battleHud';
 import type { UiContext } from './ui/context';
 import { el } from './ui/dom';
@@ -35,7 +35,7 @@ async function bootstrap() {
   // ?seed=<int> replays the same variance and enemy targeting.
   const seed = seedFromQuery(window.location.search);
   const engine = new CombatEngine({
-    rng: seed === null ? undefined : seededRng(seed),
+    ...(seed === null ? {} : runRng(seed)),
     actionMs: duelistActionMs
   });
   // Independent scenery rolls keep combat replays unchanged.

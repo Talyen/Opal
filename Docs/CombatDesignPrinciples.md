@@ -16,14 +16,14 @@ Each enemy has one habit that asks something different of the party. Give single
 
 | Enemy | Habit | Answer |
 | --- | --- | --- |
-| Gloom Stalker | Single-target attacks hunt the hero with the least Health; Pounce Bleeds. | Keep Health even, or kill it first. |
-| Hollow Acolyte | Preys on the hero with the least Sanity; Chant gives every enemy 2 Block. | Focus it before Chant stacks Block. |
-| Censer Wraith | Fumes Burn every hero; Toll dims Torch. | Race it, or spend on the lantern. |
-| Weeping Seraph | Unbound at 52% Health: gains 3 Armor, dims Torch 2 and passes Judgment a turn sooner. | Save Bleed and Stun for phase two. |
+| Rime Wolf | Hunts the hero with the least Health. Snap builds Freeze and Frostbite inflicts Bleed. | Keep Health even or kill it first. |
+| White Hart | Hunts the hero with the least Sanity. Rime grants every enemy 2 Block and deals Freeze damage to every hero. | Focus it before Rime stacks Block. |
+| Ember Bearer | Scatter deals Burn damage to every hero. | Defeat the attendant early to limit party damage. |
+| Weeping Seraph | At 52% Health it gains 3 Armor, dims Torch by 2, readies Judgment and reduces its cooldown to 2 turns. | Save Bleed and Stun for phase two. |
 
 ## 1b. Resolve and Afflictions
 
-At 0 Sanity a hero faces a Resolve check. On a pass (3 in 10) they turn Stalwart: Sanity resets to 5, they deal 1 more damage, and the lantern brightens by 2. On a fail they roll one Affliction. Each is a single flaw whose rule matches its name. The verdict (Stalwart or the Affliction's name, in title case) rises over that hero on stage and follows them as the stage re-stages; the hero is the portrait, so it carries none:
+At 0 Sanity a hero faces a Resolve check. On a pass (3 in 10) they turn Stalwart: Sanity resets to 5, they deal 1 more damage, and the lantern brightens by 2. On a fail they roll one Affliction. Each is a single flaw whose rule matches its name. The verdict (Stalwart or the Affliction's name, in title case) rises over that hero on stage and follows them as the hero acts; the hero is the portrait, so it carries none:
 
 | Affliction | Effect |
 | --- | --- |
@@ -36,6 +36,8 @@ At 0 Sanity a hero faces a Resolve check. On a pass (3 in 10) they turn Stalwart
 Afflictions last until the Brazier restores Sanity to 5 or more, Smelling Salts or a revival clears them. Add new Afflictions in `web/src/afflictions.ts` and enforce them in `engine.ts`.
 
 ## 1c. The run
+
+The three regular battles draw from pools of five, three and four [enemy packs](EnemyRoster.md). Each fields one elite and two copies of a minion. Pack selection has its own seeded stream. The Weeping Seraph fights alongside one Ember Bearer.
 
 The run follows one fixed path of seven stops (`RUN_PATH` in `engine.ts`): a battle, spoils, a battle, the Shrine, a battle, spoils and the boss. Health, Sanity and Torch carry from stop to stop. Spoils offer three of the eleven rewards in `rewards.ts`, never a relic already held. Three restore Health, Sanity or Torch once. The eight relics last the run, and each changes a decision rather than a number on a card:
 
@@ -86,7 +88,7 @@ Give each player question one home on screen. Limit persistent controls to the t
   - **Basic abilities** have no cooldown and are always usable.
   - **Skill abilities** have a short turn cooldown (typically 2 turns, starting ready on Turn 1). While cooling down, colour rises up the circular artwork from the bottom; hovering reveals remaining turns with an hourglass icon.
   - **Ultimate abilities** have a longer turn cooldown (typically 3–4 turns, never usable on Turn 1). While charging, colour rises up the circular artwork; hovering reveals remaining turns with an hourglass icon. When ready, the medallion softly breathes golden light.
-  - **Enemies play by the same rules:** Every enemy has its own Basic, Skill, and Ultimate kit governed by the same turn cooldowns. An enemy chooses when its turn begins, after its cooldowns tick, just as a hero does, so an ability is used the turn its cooldown reaches 0. A ready Ultimate always fires; a ready Skill is chosen 7 times in 10.
+  - **Enemy abilities** include one Basic without a cooldown and one Skill with a two- or three-turn cooldown. Only heroes have Ultimates. An enemy may start with zero to two turns on its Skill timer. After cooldowns tick, it uses a ready Skill with 70% probability and otherwise uses its Basic. Keep the decision private.
   - **Single-target or area only:** Every ability targets either a single combatant or all combatants on a side (no "adjacent" / cleave-splash targeting, which becomes ambiguous when foreground staging shifts positions).
   - **Concise sentence lines & one-word names:** Ability names are kept to a single evocative word wherever possible (`Lunge`, `Riposte`, `Sever`, `Siphon`, `Tithe`, `Communion`, `Rebuke`, `Interpose`, `Aegis`). Descriptions use short, direct mechanical sentences on separate lines (e.g. `Deal 2 Physical damage.` / `Gain 2 Block.`) with color-coded bold keywords from the [keyword set](Keywords.md). Say "enemy", "hero" and "every hero" in plain words; Strike, Foe and Ally are not keywords.
   - **No middle dots (`·`) anywhere:** Never use middle-dot separators (`·`) anywhere in UI copy, tooltips, modals, or docs; use separate lines, clean spacing, or natural punctuation instead.
@@ -96,7 +98,7 @@ Give each player question one home on screen. Limit persistent controls to the t
 - **Keywords:** Opalescent uses Alchemy's keywords except Mana, plus Sanity and Torch, with Alchemy's colors and effects. See [Keywords](Keywords.md) for each effect and which are live. Marked, Guard, Crit and Execute were removed as mechanics; there are no critical hits. Show each active status as a single icon above the Health bar. Hover, focus or tap to reveal its name, current amount when applicable and the same effect description used in Profile. Keep counts and text off the battlefield at rest.
 - **No glowing outlines around combatants:** Selection, hover, and foreground prominence are communicated through **2.5D directional lighting, spotlight lift, and atmospheric depth**, never cartoon/neon rim borders.
 - **No incoming status effect previews on combatants:** Status lists reflect *active* effects only—do not preview incoming statuses (such as debuffs on enemies or buff indicators on foreground heroes) before an ability is cast.
-- **No target indicator on foreground party combatants:** The active hero in the foreground is already framed by staging, spotlighting, and the turn ribbon and does not need a target/arrow indicator.
+- **Party focus** comes from the active portrait and lighting. Keep the acting hero free of extra target indicators.
 - **Materials:** Matte obsidian/charcoal ink surfaces with razor-thin antique-gold hairlines and warm candlelit serif typography that harmonize with the inked dark-fantasy illustrations. No glass, blur, heavy 3D bevels, or translucent panels.
 
 Display the hero’s current damage before defenses in Profile and ability tooltips, including Forge and Resolve bonuses. Quote the actual Health cost after the 1 Health floor. Keep the target’s precise loss on its bar. Show a plain blue shield above the bar only while Block is active. Hover, focus or tap it to read the current amount. Never preview Block gains or spending on the shield. Only damage left after Block reaches the Health preview or counts toward a lethal hit.
@@ -115,9 +117,9 @@ Follow the existing Reliquary interface design. All HUD elements share tokens (c
 
 ## 4. Staging & Cinematography
 - **Battle landscapes:** Each encounter independently draws one of the eight [approved landscapes](BattleBackgrounds.md#in-game-landscapes). Keep the scene fixed through selection, turns and resizing. A replay seed reproduces the scenery without consuming combat rolls.
-- **Symmetrical middle-anchored foreground:** Combatants use only two discrete sizes — smaller background standing depth and full-scale close-up foreground. Both the acting hero (left half, `x = 256`) and targeted enemy (right half, `x = 1024`) stand centered in the middle of their respective side with background allies/foes flanking symmetrically on left and right. Area abilities bring all targeted foes forward at full foreground scale.
-- **Depth moves:** Moving between depths eases in and out along one depth value, so height and scale change together. Combatants stepping back start first. Those stepping forward follow a beat later. Draw order follows where each combatant stands that frame, so combatants who pass each other swap order as they cross. The body takes small steps along the way: it lifts at most 5 px at background scale, and leans up to about 2.6° toward the side it is moving to. Contact shadows stay on the ground and fade slightly at each lift.
-- **Grounded combatants:** Idle feet stay planted. Depth moves and actions may step, lift a limb or jump, and airborne actors may float at an authored height. Preserve proportions throughout. Keep the ground plane fixed. Keep hero and enemy close-ups in the foreground until the action finishes.
+- **Fixed formation.** Slot 1 stays in front on each side. Slots 0 and 2 stay behind, including when the centre falls. In the two-enemy finale the boss takes the centre. Keep each team on its own side of the screen midpoint. Use lighting to show focus and hold the camera still during selection.
+- **Scale.** On the 1280 × 720 stage the front row stands at y = 716 and the back row at y = 596 before floor clearance. Size enemies against a 276 px hero at the same depth. Aim for at least 75% of that height in front and 60% behind. Very long bodies such as wolves use 53% and extra vertical clearance so their faces remain visible.
+- **Grounded combatants.** Preserve proportions and planted feet. Allow attack animations, recoil and authored hovering. Keep the same formation throughout targeting, turns and area actions.
 
 Keep silhouettes separate and foreground actors clear of the action bar through the end of friendly and enemy actions. Verify both with the [browser checks](Development.md#browser-checks).
 
@@ -135,7 +137,7 @@ Damage over time, Thorns and skipped turns play as reactions: numbers and a flin
 
 ### Footing and landscape light
 
-Use a small feathered contact for each planted boot or paw. Cloth can have weaker contact where the hem grazes the floor. The Wraith leaves a diffuse shadow beneath its trailing robe. The Seraph's pointed greaves cast narrow contacts under a softer wing silhouette. Keep empty space between feet free of a central oval.
+Use a small feathered contact for each planted boot or paw. Cloth can have weaker contact where the hem grazes the floor. The Funeral Shade leaves a diffuse shadow beneath its trailing robe. The Seraph's pointed greaves cast narrow contacts under a softer wing silhouette. Keep empty space between feet free of a central oval.
 
 When adding or retrimming art, update `FOOTING` in `web/src/grounding.ts` against the shipped sprite. Measure each contact in texture pixels from the left and up from the bottom, then give it a horizontal radius. List contacts from left to right with room between them. The projected silhouette starts along this edge and follows the same actor transform as the art. Only the shadow mesh changes shape.
 
@@ -145,7 +147,7 @@ Use broad lighting across the body. Keep painted ink edges free of shader highli
 
 Give each character a readable signature gesture during the loop, with a quiet return to the starting pose. Keep the floor fixed and the character attentive to their opponent. The Duelist test is subtler than the desired production motion. See the [Flow workflow and animation trial](BattleIdleAnimation.md) for the complete process.
 
-Solid characters use 25% stronger cast shadows, 10% stronger contact shadows and 17% less cast blur than the initial per-foot pass. Preserve the Wraith's softer spectral settings.
+Solid characters use 25% stronger cast shadows, 10% stronger contact shadows and 17% less cast blur than the initial per-foot pass. Preserve the Funeral Shade's softer spectral settings.
 
 ### Prototype review refinements
 

@@ -508,7 +508,7 @@ button:focus-visible {
   left: 50%;
   bottom: 18px;
   width: 360px;
-  margin-left: -180px;
+  margin-left: -232px; /* Keep the last medallion clear of broad foreground enemies. */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1110,6 +1110,14 @@ button:focus-visible {
 .profile-ab .tip-line {
   font-size: var(--fs-xs);
   color: var(--text);
+}
+
+.profile-ab .kw[tabindex] { cursor: help; }
+.enemy-keyword-tip {
+  bottom: auto;
+  translate: none;
+  color: var(--text);
+  z-index: 1;
 }
 
 /* ---------- Lightweight Battle Menu Modal ---------- */

@@ -19,7 +19,8 @@ test('choosing an offering at the Shrine and ascending starts the next battle', 
   await waitForPlayerTurn(page);
   const s = await state(page);
   expect(s.node).toBe(5);
-  expect(s.enemies).toContain('enemy_wraith_b');
+  expect(s.enemies).toHaveLength(3);
+  expect(s.enemies[2]).toBe(`${s.enemies[0]}_b`);
 });
 
 test('taking spoils keeps a relic and presses on to the next battle', async ({ page }) => {

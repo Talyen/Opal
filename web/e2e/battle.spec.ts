@@ -80,18 +80,15 @@ test('canvas hit areas match the art: tap a foe to target, tap again to cast, th
   let p = await unitPoint(page, foes[2]);
   await page.mouse.click(p.x, p.y);
   expect((await state(page)).target).toBe(foes[2]);
-  // The new target steps into the foreground, so find it again before confirming.
   p = await unitPoint(page, foes[2]);
   await page.mouse.click(p.x, p.y);
 
-  // Crimson acts, then the Stalker takes its turn before the Bodyguard.
+  // Crimson acts, then the first minion takes its turn before the Bodyguard.
   await waitForPlayerTurn(page, 'hero_crimson');
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_bodyguard');
 
-  // After an enemy turn's staging, hit areas still follow the art. The selected foe now
-  // stands in the foreground covering the others' bodies, so tap a background foe's head.
-  p = await unitPoint(page, foes[1], 0.1);
+  p = await unitPoint(page, foes[1], 0.4);
   await page.mouse.click(p.x, p.y);
   expect((await state(page)).target).toBe(foes[1]);
 });
@@ -115,6 +112,14 @@ test('tapping a hero opens their profile; enemy intent stays hidden', async ({ p
   await expect(enemyDialog).toBeVisible();
   await expect(enemyDialog).not.toContainText('Intent');
   await expect(enemyDialog).not.toContainText(/Strikes|judgment/);
+  await expect(enemyDialog.locator('.profile-ab')).toHaveCount(2);
+  await expect(enemyDialog).toContainText('Basic');
+  await expect(enemyDialog).toContainText('turn cooldown');
+  const keyword = enemyDialog.locator('.profile-ab .kw').first();
+  await keyword.hover();
+  await expect(enemyDialog.getByRole('tooltip')).toBeVisible();
+  await keyword.focus();
+  await expect(enemyDialog.getByRole('tooltip')).toContainText(await keyword.innerText());
   // Tapping outside the Profile closes it.
   await page.mouse.click(8, 360);
   await expect(enemyDialog).toBeHidden();
@@ -212,7 +217,7 @@ test('ability tips use actual Forge damage and the Health floor', async ({ page 
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('.wbar.tgt .status-icon[aria-label^="Block "]')).toHaveAttribute('aria-label', 'Block 2');
   const chunk = await page.locator('.wbar.tgt .track .p').evaluate((el: HTMLElement) => parseFloat(el.style.width));
-  expect(chunk).toBeCloseTo(100 / 12);
+  expect(chunk).toBeCloseTo(100 / await page.evaluate(() => window.__OPALESCENT_ENGINE__.enemies[0].maxHP));
   await expect(page.locator('.wbar.tgt .track .p')).toBeVisible();
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_crimson');

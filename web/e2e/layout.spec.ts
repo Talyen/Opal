@@ -37,3 +37,25 @@ test('resizing mid-battle keeps hit areas aligned', async ({ page }) => {
   await page.mouse.click(p.x, p.y);
   expect((await state(page)).target).toBe(foe);
 });
+
+test('the formation stays put across targeting and turns with wide enemies', async ({ page }) => {
+  await open(page, '?battle=1&seed=42');
+  const formation = () => page.evaluate(() => {
+    const stage = window.__OPALESCENT_STAGE__;
+    return window.__OPALESCENT_ENGINE__.allUnits.map(unit => {
+      const actor = stage.actor(unit.id)!;
+      return [unit.id, actor.targetX, actor.targetY, actor.targetScale, actor.isForeground];
+    });
+  });
+  const initial = await formation();
+  await page.keyboard.press('ArrowRight');
+  expect(await formation()).toEqual(initial);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.activeHero?.id === 'hero_crimson' &&
+    window.__OPALESCENT_ENGINE__.isPlayerTurn);
+  expect(await formation()).toEqual(initial);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.activeHero?.id === 'hero_bodyguard' &&
+    window.__OPALESCENT_ENGINE__.isPlayerTurn);
+  expect(await formation()).toEqual(initial);
+});

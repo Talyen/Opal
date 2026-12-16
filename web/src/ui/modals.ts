@@ -1,6 +1,8 @@
 // Centered Combatant Profile modal and the lightweight Battle Menu. One open at a time.
 import { abilityFace } from './abilityFace';
 import { pathMarks } from './screens/event';
+import { KEYWORDS, extractKeywordIds } from '../keywords';
+import { enemySkillCooldown } from '../engine';
 import { HABIT } from '../content';
 import { sound } from '../audio';
 import { type IconName, iconSvg } from '../icons';
@@ -60,6 +62,8 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
       ? `${st.length ? '<div class="sec-title">Abilities</div>' : ''}${u.abilities
           .map((a) => {
             const cd = cooldownOf(u, a.kind);
+            const role = u.isHero ? '' : a.kind === 'basic' ? 'Basic' :
+              `Skill, ${enemySkillCooldown(u)}-turn cooldown`;
             const cdTag =
               cd > 0
                 ? `<span class="cd-tag">${iconSvg('hourglass', { size: ICON_SM, color: PALETTE.goldLight })}${cd}</span>`
@@ -68,7 +72,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
             return `<div class="profile-ab ${a.cardArt ? '' : 'no-art'}">
               ${orb}
               <div>
-                <div class="ab-head"><b>${a.name}</b>${cdTag}</div>
+                <div class="ab-head"><b>${a.name}</b>${role ? `<span class="cd-tag">${role}</span>` : ''}${cdTag}</div>
                 <div class="ab-lines">${formatLines(abilityText(u, a))}</div>
               </div>
             </div>`;
@@ -105,6 +109,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     </section>`;
 
     layer.appendChild(profileWrap);
+    if (!u.isHero) bindEnemyKeywords(profileWrap);
     profileWrap.querySelectorAll('.profile-browse button').forEach((button, i) => {
       button.addEventListener('click', () => cycleProfile(i ? 1 : -1));
     });
@@ -206,4 +211,35 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
       closeMenu();
     }
   };
+}
+
+// Anchor outside the scrolling ability column so even the last line has room.
+function bindEnemyKeywords(dialog: HTMLElement) {
+  const tip = el('div', 'status-tip enemy-keyword-tip z');
+  tip.id = 'enemy-keyword-tip';
+  tip.setAttribute('role', 'tooltip');
+  dialog.appendChild(tip);
+  const hide = () => { tip.style.display = 'none'; };
+  dialog.querySelector('.profile-right')?.addEventListener('scroll', hide);
+  for (const word of dialog.querySelectorAll<HTMLElement>('.profile-ab .kw')) {
+    const [id] = extractKeywordIds(word.textContent ?? '');
+    if (!id) continue;
+    word.tabIndex = 0;
+    word.setAttribute('aria-describedby', tip.id);
+    const show = () => {
+      tip.textContent = KEYWORDS[id].description;
+      tip.style.display = 'block';
+      const box = word.getBoundingClientRect();
+      const { width, height } = tip.getBoundingClientRect();
+      const scale = Number(getComputedStyle(dialog).getPropertyValue('--ui')) || 1;
+      const x = Math.min(innerWidth - width - 8, Math.max(8, box.left + (box.width - width) / 2));
+      tip.style.left = `${x / scale}px`;
+      tip.style.top = `${(box.top > height + 12 ? box.top - height - 8 : box.bottom + 8) / scale}px`;
+    };
+    word.addEventListener('pointerenter', show);
+    word.addEventListener('pointerleave', hide);
+    word.addEventListener('focus', show);
+    word.addEventListener('blur', hide);
+    word.addEventListener('click', show);
+  }
 }

@@ -32,21 +32,31 @@ SOURCE_MAP = {
     "hero_duelist": "Duelist.png",
     "hero_crimson": "Crimson.png",
     "hero_bodyguard": "Bodyguard.png",
-    "enemy_acolyte": "Cultist_swinging_brass_censer_fe9c6ed7.jpg",
-    "enemy_stalker": "Gothic_hound_beast_prowling_4e912b95.jpg",
-    "enemy_wraith": "Censer_Wraith_enemy_sprite_illus__971e9544.jpg",
+    "enemy_aurochs": "Horned_aurochs_guards_stone_circle_1e9ad181_2K.png",
+    "enemy_scarab": "Dark_fantasy_insect_character_co…_5c923681_2K.png",
+    "enemy_shade": "Dark_fantasy_character_concept_art_2ed72987_2K.png",
+    "enemy_fallen": "Fallen_seraph_guarding_dead_sun_dc323afb_2K.png",
+    "enemy_veil_moth": "Moth_creature_character_concept_…_9d0acee1_2K.png",
+    "enemy_hollow_moon": "Headless_wraith_walking_under_moon_bc34926c_2K.png",
+    "enemy_revenant": "Moon_revenant_character_design_c…_36d551c8_2K.png",
+    "enemy_coalhorn": "Black_mountain_ram_character_con…_ac270f2f_2K.png",
+    "enemy_boar": "Boar_character_concept_art_71bdf5a9_2K.png",
+    "enemy_adder": "Black_adder_character_concept_de…_6876d950_2K.png",
+    "enemy_witch": "Blackthorn_witch_in_battle_idle_8d616d5b_2K.png",
+    "enemy_bowman": "Masked_bowman_character_concept_art_435a55af_2K.png",
+    "enemy_duelist": "Masked_duelist_holding_sword_1221afd3_2K.png",
+    "enemy_champion": "Masked_knight_standing_with_grea…_e72503af_2K.png",
+    "enemy_wolf": "Charcoal_wolf_stalking_quarry_2184107c_2K.png",
+    "enemy_hart": "Stag_hunting_travelers_in_snow_971a8fca_2K.png",
+    "enemy_reach": "Shadow_monster_in_battle_idle_267cbe0d_2K.png",
+    "enemy_witness": "Night_terror_monster_in_battle_a31a6191_2K.png",
+    "enemy_bearer": "Cultist_holding_glowing_ember_bowl_c3f85e60_2K.png",
+    "enemy_weaver": "Spider_character_sewing_bridal_veil_0de2860c_2K.png",
+    "enemy_palace_moth": "Silk_moth_character_battle_idle_566cf8e2_2K.png",
     "enemy_seraph": "Gothic_angel_holding_golden_spear_c516d654.jpg",
 }
 
-SPRITE_KEYS = [
-    "hero_duelist",
-    "hero_crimson",
-    "hero_bodyguard",
-    "enemy_acolyte",
-    "enemy_stalker",
-    "enemy_wraith",
-    "enemy_seraph",
-]
+SPRITE_KEYS = [key for key in SOURCE_MAP if key.startswith(("hero_", "enemy_"))]
 
 OPAQUE_KEYS = [
     *BATTLE_BACKGROUNDS,
@@ -209,8 +219,27 @@ def trim_sprite_exact_footline(img: Image.Image) -> Image.Image:
 # Square portrait crops for art whose face is not top-centre, as fractions of the
 # trimmed sprite: (left, top, size as a share of the width).
 PORTRAIT_FOCUS = {
-    # The Stalker is a quadruped: its head leads on the left, below the antlers.
-    "enemy_stalker": (0.02, 0.12, 0.42),
+    "enemy_aurochs": (0.059, 0.187, 0.402),
+    "enemy_scarab": (0.162, 0.266, 0.331),
+    "enemy_shade": (0.025, 0, 0.466),
+    "enemy_fallen": (0.246, 0.019, 0.425),
+    "enemy_veil_moth": (0.046, 0.449, 0.333),
+    "enemy_hollow_moon": (0.276, 0, 0.372),
+    "enemy_revenant": (0.167, 0.136, 0.508),
+    "enemy_coalhorn": (0.047, 0.152, 0.411),
+    "enemy_boar": (0.002, 0.39, 0.399),
+    "enemy_adder": (0.369, 0.042, 0.307),
+    "enemy_witch": (0.284, 0.056, 0.426),
+    "enemy_bowman": (0.167, 0.009, 0.46),
+    "enemy_duelist": (0.497, 0.002, 0.314),
+    "enemy_champion": (0.284, 0, 0.328),
+    "enemy_wolf": (0.012, 0.21, 0.261),
+    "enemy_hart": (0.12, 0.39, 0.342),
+    "enemy_reach": (0.225, 0.477, 0.279),
+    "enemy_witness": (0.295, 0.124, 0.341),
+    "enemy_bearer": (0.159, 0, 0.515),
+    "enemy_weaver": (0.36, 0.009, 0.217),
+    "enemy_palace_moth": (0.256, 0.098, 0.332),
 }
 
 
@@ -283,7 +312,8 @@ def main():
         cutout = make_cutout(src)
         trimmed = trim_sprite_exact_footline(cutout)
         save_webp(trimmed, out_dir / "sprites" / f"{key}.webp")
-        portrait = make_portrait_crop(cutout)
+        focus = PORTRAIT_FOCUS.get(key)
+        portrait = make_portrait_crop(trimmed if focus else cutout, focus)
         save_webp(portrait, out_dir / "sprites" / f"portrait_{key}.webp")
         print(f"Processed sprite + portrait: {key} {trimmed.size}")
 

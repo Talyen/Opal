@@ -1,7 +1,8 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { makeBossEncounter, makeEncounter, makeStartingParty } from './content';
+import { makeBossEncounter, makeEnemy, makeEncounter, makeStartingParty } from './content';
+import { ENEMIES, PACKS, type EnemyKey } from './enemies';
 import { KEYWORDS } from './keywords';
 import { cssVar, PALETTE, type PaletteToken } from './palette';
 import type { Ability, Combatant } from './types';
@@ -15,16 +16,37 @@ const sources = import.meta.glob<string>(['./**/*.ts', './*.css', '!./**/*.test.
 const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
 sources['./styles.css'] = css;
 const heroes = makeStartingParty();
-const enemies = [...makeEncounter('vigil'), makeEncounter('hunt')[2], makeEncounter('procession')[2], ...makeBossEncounter()];
+const enemies = (Object.keys(ENEMIES) as EnemyKey[]).map(key => makeEnemy(key, 0));
 const roster: Combatant[] = [...heroes, ...enemies];
 
 describe('roster content', () => {
-  it('gives every combatant a unique id and a Basic / Skill / Ultimate kit', () => {
+  it('fields every enemy with independent copies of the same minion around each elite', () => {
+    const seen = new Set(makeBossEncounter().map(e => e.spritePath));
+    for (const stop of Object.keys(PACKS) as (keyof typeof PACKS)[]) {
+      PACKS[stop].forEach(([leader, follower], i) => {
+        const pack = makeEncounter(stop, (i + 0.5) / PACKS[stop].length);
+        expect(new Set(pack.map(e => e.id)).size).toBe(3);
+        const [left, elite, right] = pack;
+        expect(elite.name).toBe(ENEMIES[leader].name);
+        expect(left.name).toBe(ENEMIES[follower].name);
+        expect(left.spritePath).toBe(right.spritePath);
+        expect(left.baseHeight).toBeLessThan(elite.baseHeight);
+        expect(left.abilities).toEqual(right.abilities);
+        expect(left.abilities[1].effects).not.toBe(right.abilities[1].effects);
+        expect(left.status).not.toBe(right.status);
+        for (const e of pack) seen.add(e.spritePath);
+      });
+    }
+    expect(seen).toEqual(new Set(enemies.map(e => e.spritePath)));
+    expect(new Set(enemies.flatMap(e => e.abilities.map(a => a.name))).size).toBe(2 * enemies.length);
+  });
+
+  it('gives only heroes an Ultimate and keeps combatant IDs unique', () => {
     expect(new Set(roster.map((c) => c.id)).size).toBe(roster.length);
     const abilityIds = roster.flatMap((c) => c.abilities.map((a) => `${c.id}:${a.id}`));
     expect(new Set(abilityIds).size).toBe(abilityIds.length);
     for (const c of roster) {
-      expect(c.abilities.map((a) => a.kind), c.id).toEqual(['basic', 'skill', 'ultimate']);
+      expect(c.abilities.map((a) => a.kind), c.id).toEqual(c.isHero ? ['basic', 'skill', 'ultimate'] : ['basic', 'skill']);
       expect(c.currentHP, c.id).toBe(c.maxHP);
     }
   });
@@ -34,6 +56,7 @@ describe('roster content', () => {
       const [basic, skill, ult] = c.abilities;
       expect(basic.cooldownTurns ?? 0, basic.id).toBe(0);
       expect(skill.cooldownTurns, skill.id).toBeGreaterThanOrEqual(1);
+      if (!c.isHero) continue;
       expect(ult.cooldownTurns, ult.id).toBeGreaterThanOrEqual(3);
       expect(ult.initialCooldown, ult.id).toBeGreaterThanOrEqual(1);
       if (c.isHero) expect(skill.initialCooldown ?? 0, skill.id).toBe(0);

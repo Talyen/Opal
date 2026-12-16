@@ -19,3 +19,8 @@ export function seedFromQuery(search: string): number | null {
   if (raw === null || !/^\d+$/.test(raw)) return null;
   return Number(raw);
 }
+
+/** Keep pack draws independent of combat and reward rolls, including in the simulator. */
+export function runRng(seed: number) {
+  return { rng: seededRng(seed), packRng: seededRng(seed ^ 0x5041434b) };
+}

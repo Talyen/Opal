@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { LANDSCAPE_LIGHTS, makeBossEncounter, makeEncounter, makeStartingParty } from './content';
+import { LANDSCAPE_LIGHTS, makeEnemy, makeStartingParty } from './content';
+import { ENEMIES, type EnemyKey } from './enemies';
 import { castProfile, contactPoints, FOOTING, projectShadow } from './grounding';
 
 describe('ground contact', () => {
   it('covers each grounded combatant with ordered, distinct contacts', () => {
-    const encounters = (['vigil', 'hunt', 'procession'] as const).flatMap((id) => makeEncounter(id));
-    for (const unit of [...makeStartingParty(), ...encounters, ...makeBossEncounter()]) {
+    const encounters = (Object.keys(ENEMIES) as EnemyKey[]).map(key => makeEnemy(key, 0));
+    for (const unit of [...makeStartingParty(), ...encounters]) {
       expect(FOOTING, unit.id).toHaveProperty([unit.spritePath]);
       const { contacts, hoverHeight } = FOOTING[unit.spritePath];
       if (hoverHeight && !contacts.length) continue;
@@ -61,10 +62,10 @@ describe('ground contact', () => {
       .toEqual(projectShadow(406, 774, footing.contacts, light).positions);
   });
 
-  it('keeps the mesh from folding between the Stalker’s staggered paws', () => {
-    const { contacts } = FOOTING['assets/sprites/enemy_stalker.webp'];
+  it('keeps the mesh from folding between the Wolf’s staggered paws', () => {
+    const { contacts } = FOOTING['assets/sprites/enemy_wolf.webp'];
     for (const light of Object.values(LANDSCAPE_LIGHTS)) {
-      const { positions: p } = projectShadow(782, 645, contacts, light);
+      const { positions: p } = projectShadow(794, 413, contacts, light);
       const near = p.length / 2;
       for (let i = 2; i < near; i += 2) {
         const j = near + i;

@@ -21,9 +21,9 @@ Keep `web/node_modules/` and `web/dist/` out of Git. [CI](../.github/workflows/c
 
 Paths below are relative to [web/src](../web/src/). Follow the [combat design principles](CombatDesignPrinciples.md).
 
-- `types.ts` defines shared contracts. `content.ts` creates combatants and encounters and defines stats, abilities, enemy habits and art paths. `rewards.ts` and `afflictions.ts` hold the spoils and Afflictions. Trace changed ability IDs through `engine.ts` and match descriptions to targeting, costs, cooldowns and resolved effects.
+- `types.ts` defines shared contracts. `content.ts` creates combatants and encounters and builds enemy effects and descriptions from the kits in `enemies.ts`. That file also defines the pack pools. `rewards.ts` and `afflictions.ts` hold the spoils and Afflictions. Trace changed ability IDs through `engine.ts` and match descriptions to targeting, costs, cooldowns and resolved effects.
 - `engine.ts` owns rules, turns and run state. Keep it independent of Pixi and the DOM. Publish changes through subscriptions. For delayed actions, follow the generation-checked `wait` pattern and return on cancellation so an old turn cannot mutate a restarted run.
-- `new CombatEngine({ rng, delay })` injects randomness and pacing. Use `this.rng()` for combat rolls, never `Math.random()`. The seeded generator lives in `rng.ts`. Scenery uses a separate stream in `main.ts`.
+- `new CombatEngine({ rng, delay })` injects randomness and pacing. Use `this.rng()` for combat rolls, never `Math.random()`. The seeded generator lives in `rng.ts`. `runRng(seed)` gives the game and simulator independent combat and pack streams. Scenery uses a separate stream in `main.ts`.
 - Add rule regressions in `engine.test.ts` with fake timers and controlled randomness. Start an async cast, advance timers, then await completion. Assert intermediate states when timing matters. `content.test.ts` covers roster rules, ability descriptions and referenced art paths.
 
 ### Balance changes
@@ -45,7 +45,7 @@ Aim for a run that can be lost: the greedy policy should win roughly half the ti
 | Keyboard shortcuts, `holdable` and the input gate that prevents casts on release | `ui/keyboard.ts`, `ui/dom.ts` |
 | Title, between-battle offers and results | `ui/screens/title.ts`, `ui/screens/event.ts`, `ui/screens/result.ts`. The engine calls the Shrine screen `shrine` and the spoils screen `reward`; both share the [Pick 3](CombatDesignPrinciples.md#pick-3) card row and outcome screen. Set `EventOffer.art` to a portrait illustration path when available. |
 | Interface styling and icons | `styles.css`, `icons.ts`, [palette](Palette.md) and [keyword colors](Keywords.md) |
-| Scene, actors, placement and depth moves, footing, idles and hit testing | `BattleStage.ts`, `CombatantActor.ts`, `staging.ts`, `grounding.ts`, `motion.ts`, `alphaMask.ts` |
+| Scene, actors, fixed formation, footing, idles and hit testing | `BattleStage.ts`, `CombatantActor.ts`, `staging.ts`, `grounding.ts`, `motion.ts`, `alphaMask.ts` |
 | Rendering effects and sound | `shaders.ts`, `vfxTextures.ts`, `audio.ts` |
 
 ## Browser checks
@@ -63,7 +63,7 @@ The [Playwright suite](../web/e2e/) checks console errors, page errors and missi
 
 Run `CI=1 npm run e2e` to reproduce the hosted Playwright settings. CI runs one Chrome worker at half pixel density to reduce software rendering load. The CSS viewports and pointer coordinates stay the same. Local runs use full density. Neither configuration retries failures.
 
-For moving targets, wait for the actor to reach its destination before tapping. Observe brief UI changes inside the page during the action. A browser round trip can outlast a turn, and the animation can keep playing after the engine returns control.
+Check that turn and target changes leave every slot in place. Observe brief UI changes inside the page during the action. A browser round trip can outlast a turn, and the animation can keep playing after the engine returns control.
 
 ## Battle preparation
 

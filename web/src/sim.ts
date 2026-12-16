@@ -1,7 +1,7 @@
 // Headless run simulator for balance checks. Drives the real CombatEngine with a seeded
 // RNG, instant pacing and a scripted player, so results are reproducible per seed.
 import { BOSS_NODE, CombatEngine } from './engine';
-import { seededRng } from './rng';
+import { runRng } from './rng';
 import type { AbilityKind, RewardId } from './types';
 
 export type EventChoice = 'brazier' | 'rations' | 'reliquary';
@@ -56,7 +56,7 @@ function chooseTarget(engine: CombatEngine) {
 export async function simulateRun(seed: number, options: SimOptions): Promise<RunResult> {
   const policy = options.policy ?? 'greedy';
   const maxDecisions = options.maxDecisions ?? 2000;
-  const engine = new CombatEngine({ rng: seededRng(seed), delay: instant });
+  const engine = new CombatEngine({ ...runRng(seed), delay: instant });
   engine.startNewRun();
 
   let firstBattleRounds = 0;
