@@ -19,11 +19,14 @@ export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const pct = (u: Combatant) => Math.max(0, Math.min(100, (u.currentHP / Math.max(1, u.maxHP)) * 100));
 
 /** Bold and color-code combat keywords (keywords.ts) across tooltips, Profile modal, and Battle Menu. */
+/** A relic's trigger opens its line, such as `On Kill:`. */
+const TRIGGER = /^(On Kill|Battle Start):/;
+
 export function formatLines(desc: string): string {
   return desc
     .split('\n')
     .filter(Boolean)
-    .map((line) => `<div class="tip-line">${highlightKeywords(line)}</div>`)
+    .map((line) => `<div class="tip-line">${highlightKeywords(line).replace(TRIGGER, '<span class="trigger">$1:</span>')}</div>`)
     .join('');
 }
 

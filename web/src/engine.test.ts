@@ -178,7 +178,7 @@ describe('run flow', () => {
     expect(engine.activeHero?.id).toBe('hero_crimson');
   });
 
-  it('ends a round by dimming the lantern 1 Torchlight (never below 1) and rebuilding the queue', async () => {
+  it('ends a round by dimming the lantern 1 Torch (never below 1) and rebuilding the queue', async () => {
     const engine = setup();
     freezeEnemies(engine);
     expect(engine.torchlight).toBe(8);
@@ -756,7 +756,7 @@ describe('enemy turns', () => {
     expect(guard.status.armor).toBe(1);
   });
 
-  it('hits 1 harder below 4 Torchlight and drains 1 more Sanity below 5', async () => {
+  it('hits 1 harder below 4 Torch and drains 1 more Sanity below 5', async () => {
     const engine = setup();
     const crimson = unit(engine, 'hero_crimson');
     const acolyte = unit(engine, 'enemy_acolyte');
@@ -842,7 +842,7 @@ describe('resolve', () => {
     expect(engine.stats).toMatchObject({ resolveChecks: 1, afflictions: 1, virtues: 0 });
   });
 
-  it('steadies a hero on a passed check: Stalwart, 5 Sanity, and 2 Torchlight', async () => {
+  it('steadies a hero on a passed check: Stalwart, 5 Sanity, and 2 Torch', async () => {
     vi.mocked(Math.random).mockReturnValue(0.1);
     const engine = setup();
     const acolyte = unit(engine, 'enemy_acolyte');
@@ -882,7 +882,7 @@ describe('shrine', () => {
     return engine;
   }
 
-  it('restores Torchlight, Sanity and 3 Health at the brazier, calming the afflicted', () => {
+  it('restores Torch, Sanity and 3 Health at the brazier, calming the afflicted', () => {
     const engine = atShrine();
     engine.torchlight = 4;
     engine.heroes[0].sanity = 2;
@@ -1195,25 +1195,23 @@ describe('relics from spoils', () => {
     expect(engine.heroes.map((h) => h.status.thorns)).toEqual([2, 2, 0]);
   });
 
-  it('turns Physical Basics to Bleed with the Bloodletter’s Hook and leaves Stun alone', async () => {
-    const engine = setup();
-    engine.startNode(2);
-    engine.rewardOffers = ['hook', 'oil', 'salts'];
-    engine.chooseReward('hook');
-    expect(engine.heroes.map((h) => h.abilities[0].description)).toEqual([
-      'Deal 2 Bleed damage.',
-      'Deal 3 Bleed damage.\nLeech.',
-      'Deal 2 Stun damage.\nGain 1 Armor.'
-    ]);
-    engine.continueFromReward();
-    const target = unit(engine, engine.selectedTargetId!);
-    target.shield = 0;
-    target.status.armor = 0;
-    await castThen(engine, 'hero_crimson');
-    expect(target.status.bleed).toBe(2);
+  it('gives Physical hits a 1 in 5 chance to Bleed with the Bloodletter’s Hook, without changing the hit', async () => {
+    for (const [roll, bleed] of [[0.1, 2], [0.5, 0]] as const) {
+      vi.spyOn(Math, 'random').mockReturnValue(roll);
+      const engine = setup();
+      grant(engine, 'hook');
+      const target = unit(engine, engine.selectedTargetId!);
+      target.shield = 0;
+      target.status.armor = 0;
+      const before = target.currentHP;
+      expect(engine.targetPreviews.get(target.id)?.predictedDamage).toBe(2);
+      await castThen(engine, 'hero_crimson');
+      expect(before - target.currentHP).toBe(2);
+      expect(target.status.bleed).toBe(bleed);
+    }
   });
 
-  it('spares only the first hero who would fall each battle with the Saint’s Knucklebone', async () => {
+  it('revives only the first hero to fall each battle with the Saint’s Knucklebone', async () => {
     const engine = setup();
     grant(engine, 'knucklebone');
     const stalker = unit(engine, 'enemy_stalker');

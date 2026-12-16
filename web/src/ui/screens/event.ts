@@ -33,7 +33,7 @@ interface EventDefinition {
 }
 
 function lightChange(t: number) {
-  return t === TORCH_MAX ? 'Torchlight is already full.' : `Torchlight ${t} → ${restoredLight(t)}`;
+  return t === TORCH_MAX ? 'Torch is already full.' : `Torch ${t} → ${restoredLight(t)}`;
 }
 
 const SHRINE: EventDefinition = {
@@ -52,8 +52,8 @@ const SHRINE: EventDefinition = {
         id: 'brazier', icon: 'campfire', title: 'Kindle the Brazier', cta: 'Kindle',
         unavailable: brazierFull,
         detail: brazierFull
-          ? 'Torchlight, Health and Sanity are full.'
-          : 'Gain 4 Torchlight.\nLiving heroes restore 3 Sanity and 3 Health.'
+          ? 'Torch, Health and Sanity are full.'
+          : 'Gain 4 Torch.\nLiving heroes restore 3 Sanity and 3 Health.'
       },
       {
         id: 'rations',
@@ -67,7 +67,7 @@ const SHRINE: EventDefinition = {
       },
       {
         id: 'reliquary', icon: 'crown', title: 'Shatter the Reliquary', cta: 'Shatter',
-        detail: 'Every hero starts each battle with 1 Forge.\nUltimates are ready a turn sooner.\nLiving heroes lose 2 Sanity, down to 1.'
+        detail: 'Battle Start: Every hero gains 1 Forge.\nUltimates are ready a turn sooner.\nLiving heroes lose 2 Sanity, down to 1.'
       }
     ];
   },
@@ -165,10 +165,10 @@ function partyStrip(engine: CombatEngine): string {
         </button>`;
       })
       .join('')}
-    <button type="button" class="shrine-flame ${light}" style="--t:${(t / TORCH_MAX).toFixed(2)}" aria-label="Torchlight">
+    <button type="button" class="shrine-flame ${light}" style="--t:${(t / TORCH_MAX).toFixed(2)}" aria-label="Torch">
       <span class="flame-ghost" aria-hidden="true">${iconSvg('flame', { size: ICON_MD })}</span>
       <span class="flame-ic">${iconSvg('flame', { size: ICON_MD })}</span>
-      <span class="condition"><strong>Torchlight ${t} / ${TORCH_MAX}</strong>${torchCopy(t).name}</span>
+      <span class="condition"><strong>Torch ${t} / ${TORCH_MAX}</strong>${torchCopy(t).name}</span>
     </button>
     ${pathMarks(engine)}
   </div>`;

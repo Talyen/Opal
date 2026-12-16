@@ -63,7 +63,7 @@ html, body, #app {
   --gold-deep: #986b32;
   --gold-pale: #f3e4ca;
 
-  /* Flame light for Torchlight, charge and Ultimate glows */
+  /* Flame light for Torch, charge and Ultimate glows */
   --flame: #f0b858;
   --flame-pale: #ffe8b0;
 
@@ -93,7 +93,7 @@ html, body, #app {
   --block: #7dd3fc;
   --block-lo: #0369a1;
 
-  /* Torchlight bar: steady, guttering, failing */
+  /* Torch bar: steady, guttering, failing */
   --torch-steady-lo: #b85c1c;
   --torch-steady: #e89b3c;
   --torch-steady-hi: #ffe094;
@@ -369,7 +369,7 @@ button:focus-visible {
   background: linear-gradient(180deg, transparent, var(--gold-mid) 50%, transparent);
 }
 
-/* ---------- Torchlight: the lantern flame itself (directly below Turn Ribbon) ---------- */
+/* ---------- Torch: the lantern flame itself (directly below Turn Ribbon) ---------- */
 /* --t runs 0..1. The flame shrinks, dims and reddens as the light fades, and gutters when low. */
 .torch-wrap {
   --t: 1;
@@ -380,7 +380,7 @@ button:focus-visible {
   place-items: center;
   width: 56px;
   height: 48px;
-  color: var(--kw-torchlight);
+  color: var(--kw-torch);
   transition: top .32s var(--ease);
   cursor: default;
 }
@@ -779,6 +779,12 @@ button:focus-visible {
   font-size: var(--fs-xs);
   line-height: 1.4;
   color: var(--text);
+}
+
+/* A relic's trigger, such as On Kill: */
+.tip-line .trigger {
+  color: var(--gold-pale);
+  font-weight: 600;
 }
 
 /* ---------- On-Stage Combatant Bars (Wider, Pill-Rounded, Contextual) ---------- */
@@ -1533,7 +1539,7 @@ button:focus-visible {
   place-items: center;
   width: 40px;
   height: 48px;
-  color: var(--kw-torchlight);
+  color: var(--kw-torch);
 }
 
 /* A pale flame at the restored size breathes behind the current one while the offer would add light. */

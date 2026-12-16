@@ -212,7 +212,7 @@ export function makeStartingParty(): Combatant[] {
         id: 'bodyguard_ult',
         name: 'Aegis',
         kind: 'ultimate',
-        description: 'Every hero gains 2 Armor and 1 Sanity.\nGain 2 Torchlight.',
+        description: 'Every hero gains 2 Armor and 1 Sanity.\nGain 2 Torch.',
         cardArt: 'assets/cards/card_bodyguard_ult.webp',
         targetScope: 'allAllies',
         cooldownTurns: 4,
@@ -365,7 +365,7 @@ function wraith(id: string, slotIndex: number, name = 'Censer Wraith', title = '
       { name: 'Fumes', damage: 1, damageType: 'burn', area: true, vfx: 'dreadMist', accentHex: 0xfb923c, cooldownTurns: 3, initialCooldown: 0 },
       {
         name: 'Toll', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 5, initialCooldown: 3,
-        extra: [{ effect: { type: 'torchlight', delta: -1 }, text: 'Dim 1 Torchlight.' }]
+        extra: [{ effect: { type: 'torchlight', delta: -1 }, text: 'Dim 1 Torch.' }]
       }
     )
   };

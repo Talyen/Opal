@@ -80,7 +80,7 @@ describe('roster content', () => {
               check(a, `${eff.amount} Sanity`);
               break;
             case 'torchlight':
-              check(a, `${Math.abs(eff.delta)} Torchlight`);
+              check(a, `${Math.abs(eff.delta)} Torch`);
               break;
             case 'heal':
               check(a, `${eff.amount}`);

@@ -38,7 +38,7 @@ Aim for a run that can be lost: the greedy policy should win roughly half the ti
 
 | Area | Files in `web/src/` |
 | --- | --- |
-| Ribbon, Torchlight flame, the Battle Menu button and stage taps or holds | `ui/battleHud.ts` |
+| Ribbon, Torch flame, the Battle Menu button and stage taps or holds | `ui/battleHud.ts` |
 | Medallions and tooltip, placeholder ability glyphs, health bars and statuses | `ui/actionBar.ts`, `ui/abilityFace.ts`, `ui/worldBars.ts` |
 | Profile, Battle Menu and combatant details | `ui/modals.ts`, `ui/combatantInfo.ts` |
 | Ultimate cut-in, the Resolve verdict over its hero and the phase banner | `ui/overlays.ts` |
@@ -56,7 +56,7 @@ For input or staging changes, repeat at 1280×720 and a resized viewport.
 
 1. Tap to select and confirm via the raised medallion or current target.
 2. Tap a hero outside ally targeting. Hold or right-click an enemy. Check that each opens Profile and that releasing a hold never casts.
-3. Try keys 1–3, left and right arrows, Enter, Esc, M, P for Profile and T for Torchlight. Compare with pointer actions.
+3. Try keys 1–3, left and right arrows, Enter, Esc, M, P for Profile and T for Torch. Compare with pointer actions.
 4. Follow an enemy turn through completion. Check that targets, visible art and hit areas stay aligned and foreground actors clear the action bar.
 
 The [Playwright suite](../web/e2e/) checks console errors, page errors and missing same-origin assets. Tests drive `window.__OPALESCENT_ENGINE__` and locate combatants through `window.__OPALESCENT_STAGE__.unitAnchor`. Run the suite alongside manual play for the changes listed in [AGENTS.md](../AGENTS.md).

@@ -39,7 +39,7 @@ export const SANITY_MAX = 10;
 export const SANITY_LUCID = 6;
 /** At or below this a Frayed hero shows the stronger dread wisps. */
 export const SANITY_DIRE = 3;
-/** Torchlight runs TORCH_MIN..TORCH_MAX. Below TORCH_FAILING enemy hits deal +1; below TORCH_GUTTERING Sanity drain is +1. */
+/** Torch runs TORCH_MIN..TORCH_MAX. Below TORCH_FAILING enemy hits deal +1; below TORCH_GUTTERING Sanity drain is +1. */
 export const TORCH_MAX = 10;
 export const TORCH_MIN = 1;
 export const TORCH_START = 8;
@@ -47,11 +47,11 @@ export const TORCH_FAILING = 4;
 export const TORCH_GUTTERING = 5;
 /** Block each hero carries into the boss. */
 const BOSS_OPENING_BLOCK = 2;
-/** Health the Shrine's brazier restores to every living hero, alongside Torchlight and Sanity. */
+/** Health the Shrine's brazier restores to every living hero, alongside Torch and Sanity. */
 const BRAZIER_HEAL = 3;
 
 export const restoredLight = (light: number) => Math.min(TORCH_MAX, light + 4);
-/** Torchlight after taking an offer: Lamp Oil and the Brazier restore light. */
+/** Torch after taking an offer: Lamp Oil and the Brazier restore light. */
 export const lightAfterOffer = (light: number, offer: Offering) =>
   offer === 'oil' || offer === 'brazier' ? restoredLight(light) : light;
 
@@ -83,6 +83,8 @@ export function healthAfterOffer(h: Combatant, offer: Offering) {
 const BULWARK_BLOCK = 2;
 /** Thorns the Thornwreath grants every hero at the start of each battle. */
 const THORNWREATH_THORNS = 2;
+/** Chance the Bloodletter's Hook adds Bleed to a hero's Physical hit. */
+const HOOK_BLEED_CHANCE = 0.2;
 /** Armor the Seraph gains when the Choir is unbound. */
 const BOSS_PHASE_ARMOR = 3;
 /** Chance an enemy uses a ready Skill instead of its Basic. Ultimates always fire when ready. */
@@ -539,16 +541,6 @@ export class CombatEngine {
           basic.description = basic.description.replace(/Deal \d+/, `Deal ${dmg.amount}`);
         }
         break;
-      case 'hook':
-        for (const h of this.heroes) {
-          const basic = h.abilities.find((a) => a.kind === 'basic');
-          for (const eff of basic?.effects ?? []) {
-            if (eff.type !== 'damage' || eff.damageType !== 'physical') continue;
-            eff.damageType = 'bleed';
-            basic!.description = basic!.description.replace('Physical damage', 'Bleed damage');
-          }
-        }
-        break;
       case 'salts':
         for (const h of living) {
           h.sanity = sanityAfterOffer(h, id);
@@ -592,7 +584,7 @@ export class CombatEngine {
           if (h.resolveState === 'afflicted' && h.sanity >= 5) calm(h);
         }
       }
-      this.shrineResultText = 'The brazier flares warm against the dark. Torchlight, Sanity and Health restored.';
+      this.shrineResultText = 'The brazier flares warm against the dark. Torch, Sanity and Health restored.';
       this.shrineChoiceMade = true;
     } else if (choice === 'rations') {
       let revived = false;
@@ -617,7 +609,7 @@ export class CombatEngine {
       this.relics.push({
         id: 'crown_gilded_thorns',
         name: 'Crown of Gilded Thorns',
-        description: 'Every hero starts each battle with 1 Forge. Ultimates are ready a turn sooner.'
+        description: 'Battle Start: Every hero gains 1 Forge.\nUltimates are ready a turn sooner.'
       });
       this.shrineResultText = 'Whispers claw at your minds, yet the Crown of Gilded Thorns answers your call.';
       this.shrineChoiceMade = true;
@@ -1049,7 +1041,7 @@ export class CombatEngine {
   private dealDirect(ctx: Resolution, target: Combatant, amount: number, _type: DamageType): number {
     let dealt = Math.min(target.currentHP, Math.max(0, amount));
     if (dealt <= 0) return 0;
-    // Saint's Knucklebone spares the first hero who would fall each battle. Never in a preview.
+    // Saint's Knucklebone revives the first hero to fall each battle with 1 Health. Never in a preview.
     const spared = target.isHero && dealt === target.currentHP && ctx.heroes === this.heroes && this.hasRelic('saints_knucklebone') && !this.knuckleboneSpent;
     if (spared) {
       this.knuckleboneSpent = true;
@@ -1065,7 +1057,7 @@ export class CombatEngine {
         isLarge: false
       });
     }
-    if (spared) ctx.floats.push({ targetId: target.id, text: 'Spared', colorHex: pixi('floatHeal'), isLarge: false });
+    if (spared) ctx.floats.push({ targetId: target.id, text: 'Revived', colorHex: pixi('floatHeal'), isLarge: false });
     if (!target.isHero && target.currentHP <= 0) this.onEnemyFalls(ctx);
     if (!target.isHero) {
       ctx.damageDealt += dealt;
@@ -1079,6 +1071,16 @@ export class CombatEngine {
       }
     }
     return dealt;
+  }
+
+  /**
+   * Bloodletter's Hook: Physical damage that reaches Health may also Bleed, adding stacks equal
+   * to the damage dealt. The hit itself is unchanged, so the preview stays exact. Live casts only.
+   */
+  private rollHookBleed(ctx: Resolution, target: Combatant, dealt: number, type: DamageType) {
+    if (type !== 'physical' || dealt <= 0 || target.currentHP <= 0 || ctx.enemies !== this.enemies) return;
+    if (!this.hasRelic('bloodletters_hook') || this.rng() >= HOOK_BLEED_CHANCE) return;
+    target.status.bleed += dealt;
   }
 
   /** Relics that answer a kill. Runs in previews too, so the party sees what a lethal blow restores. */
@@ -1096,7 +1098,7 @@ export class CombatEngine {
     ctx.floats.push({ targetId: h.id, text: `+${healed}`, colorHex: pixi('floatHeal'), isLarge: false });
   }
 
-  /** Resolves a hero ability against `ctx`, the live battle or a preview copy. Uses no randomness. */
+  /** Resolves a hero ability against `ctx`, the live battle or a preview copy. Rolls only on a live cast. */
   private applyAbility(ctx: Resolution, hero: Combatant, ability: Ability, targetIds: string[], primary: string | null) {
     const enemyTargets = () => targetIds.map((id) => ctx.enemies.find((e) => e.id === id && e.currentHP > 0)).filter((e) => e !== undefined);
     // A Paranoid hero accepts nothing from another hero.
@@ -1115,6 +1117,7 @@ export class CombatEngine {
           const raw = outgoingDamage(hero, eff.amount, eff.damageType);
           for (const e of enemyTargets()) {
             const d = this.hit(ctx, e, raw, eff.damageType);
+            this.rollHookBleed(ctx, e, d, eff.damageType);
             totalDealt += d;
             if (e.id === primary || targetIds.length === 1) primaryDealt += d;
           }

@@ -18,8 +18,8 @@ Each enemy has one habit that asks something different of the party. Give single
 | --- | --- | --- |
 | Gloom Stalker | Single-target attacks hunt the hero with the least Health; Pounce Bleeds. | Keep Health even, or kill it first. |
 | Hollow Acolyte | Preys on the hero with the least Sanity; Chant gives every enemy 2 Block. | Focus it before Chant stacks Block. |
-| Censer Wraith | Fumes Burn every hero; Toll dims Torchlight. | Race it, or spend on the lantern. |
-| Weeping Seraph | Unbound at 52% Health: gains 3 Armor, dims Torchlight 2 and passes Judgment a turn sooner. | Save Bleed and Stun for phase two. |
+| Censer Wraith | Fumes Burn every hero; Toll dims Torch. | Race it, or spend on the lantern. |
+| Weeping Seraph | Unbound at 52% Health: gains 3 Armor, dims Torch 2 and passes Judgment a turn sooner. | Save Bleed and Stun for phase two. |
 
 ## 1b. Resolve and Afflictions
 
@@ -37,18 +37,20 @@ Afflictions last until the Brazier restores Sanity to 5 or more, Smelling Salts 
 
 ## 1c. The run
 
-The run follows one fixed path of seven stops (`RUN_PATH` in `engine.ts`): a battle, spoils, a battle, the Shrine, a battle, spoils and the boss. Health, Sanity and Torchlight carry from stop to stop. Spoils offer three of the eleven rewards in `rewards.ts`, never a relic already held. Three restore Health, Sanity or Torchlight once. The eight relics last the run, and each changes a decision rather than a number on a card:
+The run follows one fixed path of seven stops (`RUN_PATH` in `engine.ts`): a battle, spoils, a battle, the Shrine, a battle, spoils and the boss. Health, Sanity and Torch carry from stop to stop. Spoils offer three of the eleven rewards in `rewards.ts`, never a relic already held. Three restore Health, Sanity or Torch once. The eight relics last the run, and each changes a decision rather than a number on a card:
 
 | Relic | Effect | What it asks of the party |
 | --- | --- | --- |
-| Whetstone | Every hero's Basic deals 1 more damage. | Lean on Basics while Skills cool. |
-| Bulwark Charm | Every hero starts each battle with 2 Block. | Spend the first round on damage. |
-| Ember Phial | When an enemy falls, gain 1 Torchlight. | Finish one enemy before spreading damage. |
-| Mourning Veil | When an enemy falls, every living hero restores 1 Sanity. | Kill to steady nerves instead of waiting for the Brazier. |
-| Thornwreath | Every hero starts each battle with 2 Thorns. | The first hit on each hero is answered; the Bodyguard's Interpose stacks on it. |
-| Bloodletter's Hook | Every Basic that deals Physical damage deals Bleed damage instead. | Lunge and Siphon pass Armor and feed Sever, but lose Forge. Rebuke keeps its Stun. |
-| Saint's Knucklebone | Once each battle, the first hero who would fall keeps 1 Health. | One risky turn per battle is covered. "Spared" rises over the hero. |
-| Long Wick | Torchlight dims only every other round. | Longer fights cost less light. The flame's tooltip says so. |
+| Whetstone | Basics deal 1 more damage. | Lean on Basics while Skills cool. |
+| Bulwark Charm | Battle Start: Every hero gains 2 Block. | Spend the first round on damage. |
+| Ember Phial | On Kill: Gain 1 Torch. | Finish one enemy before spreading damage. |
+| Mourning Veil | On Kill: Every hero restores 1 Sanity. | Kill to steady nerves instead of waiting for the Brazier. |
+| Thornwreath | Battle Start: Every hero gains 2 Thorns. | The first hit on each hero is answered; the Bodyguard's Interpose stacks on it. |
+| Bloodletter's Hook | Physical damage has a 20% chance to Bleed. | A hero's Physical hit that reaches Health may add Bleed equal to that damage, feeding Sever. The hit itself is unchanged, so the preview stays exact. |
+| Saint's Knucklebone | Revive the first hero to fall each battle with 1 Health. | One risky turn per battle is covered. "Revived" rises over the hero. |
+| Long Wick | Torch dims every other round. | Longer fights cost less light. The flame's tooltip says so. |
+
+Relic text is short. A trigger opens the line, followed by a colon: `On Kill:` or `Battle Start:`. `formatLines` sets the trigger in pale gold. Effects that always apply need no trigger. Every living hero is implied, so write "Every hero", not "Every living hero".
 
 A kill relic also answers in the preview: a lethal blow shows the Sanity it restores on the heroes' bars before the cast.
 
@@ -65,7 +67,7 @@ Use the same interaction for spoils, Shrine offerings and any future three-way e
 The Victory and Defeat screens tell the run with the same marks instead of totals: every stop passed is gold, and the stop where the party fell is marked in red. Defeat shows the darkened landscape of the battle that was lost. Victory and Defeat sit bottom left, where the title does, clear of the art. Enter or Space presses Begin on the title and Descend Again on a result.
 
 ## 2. HUD Information Architecture
-Give each player question one home on screen. Limit persistent controls to the turn ribbon with its Torchlight flame, the player-turn action bar and the top-right Battle Menu glyph. Sound lives in the Battle Menu and on `M`, never as its own button.
+Give each player question one home on screen. Limit persistent controls to the turn ribbon with its Torch flame, the player-turn action bar and the top-right Battle Menu glyph. Sound lives in the Battle Menu and on `M`, never as its own button.
 
 | Question | Home | Shown |
 | --- | --- | --- |
@@ -79,7 +81,7 @@ Give each player question one home on screen. Limit persistent controls to the t
 
 - **Space is earned:** The battle owns the full screen. No boxes-in-boxes, no SaaS headers/footers, no redundant text labels or keycap pills on persistent controls.
 - **Artwork keeps its native aspect ratio everywhere.** Ability cards are framed cleanly at 3:4 with nothing overlaid on the art; sprites, portraits, backdrops, and cut-ins are never stretched.
-- **Environmental & diegetic cues over meters:** Low Torchlight is communicated by the darkening battle environment, dimmer lantern glow, and dimmer action-bar lighting (with details on hover). Low Sanity is communicated via character tinting, aura/wisps, and active status icons rather than a Sanity bar.
+- **Environmental & diegetic cues over meters:** Low Torch is communicated by the darkening battle environment, dimmer lantern glow, and dimmer action-bar lighting (with details on hover). Low Sanity is communicated via character tinting, aura/wisps, and active status icons rather than a Sanity bar.
 - **Unified Cooldown System (Heroes & Enemies, Zero SP):**
   - **Basic abilities** have no cooldown and are always usable.
   - **Skill abilities** have a short turn cooldown (typically 2 turns, starting ready on Turn 1). While cooling down, colour rises up the circular artwork from the bottom; hovering reveals remaining turns with an hourglass icon.
@@ -91,7 +93,7 @@ Give each player question one home on screen. Limit persistent controls to the t
   - **Generous, flicker-free character hover:** Hit-testing fills interior transparent gaps and pads outward around each combatant's silhouette; character hover highlights hold for a minimum of `240 ms` with smooth lighting interpolation so sweeping the pointer never flickers.
   - **HP costs** (such as Tithe) never drop the caster below 1 HP, so a skill cannot kill its own caster.
 - **Predicted outcomes are visual bar chunks, not numbers or prose:** Targets show expected damage, healing and self-cost directly as pulsing segments on their health bars (plus a skull icon *only* when an attack is lethal). Avoid floating HP numbers or damage preview numbers on the battlefield.
-- **Keywords:** Opalescent uses Alchemy's keywords except Mana, plus Sanity and Torchlight, with Alchemy's colors and effects. See [Keywords](Keywords.md) for each effect and which are live. Marked, Guard, Crit and Execute were removed as mechanics; there are no critical hits. Show each active status as a single icon above the Health bar. Hover, focus or tap to reveal its name, current amount when applicable and the same effect description used in Profile. Keep counts and text off the battlefield at rest.
+- **Keywords:** Opalescent uses Alchemy's keywords except Mana, plus Sanity and Torch, with Alchemy's colors and effects. See [Keywords](Keywords.md) for each effect and which are live. Marked, Guard, Crit and Execute were removed as mechanics; there are no critical hits. Show each active status as a single icon above the Health bar. Hover, focus or tap to reveal its name, current amount when applicable and the same effect description used in Profile. Keep counts and text off the battlefield at rest.
 - **No glowing outlines around combatants:** Selection, hover, and foreground prominence are communicated through **2.5D directional lighting, spotlight lift, and atmospheric depth**, never cartoon/neon rim borders.
 - **No incoming status effect previews on combatants:** Status lists reflect *active* effects only—do not preview incoming statuses (such as debuffs on enemies or buff indicators on foreground heroes) before an ability is cast.
 - **No target indicator on foreground party combatants:** The active hero in the foreground is already framed by staging, spotlighting, and the turn ribbon and does not need a target/arrow indicator.
@@ -101,15 +103,15 @@ Display the hero’s current damage before defenses in Profile and ability toolt
 
 ### Small numbers
 
-Every number starts low so a player can do the arithmetic at a glance. Ability amounts stay between 1 and 4. Normal combatants have about 10 to 16 Health, and the boss 40. Sanity and Torchlight run from 0 or 1 to 10. Hero damage is flat, with no variance and no Attack stat: an ability deals its number, plus Forge for Physical and Stun, plus 1 while Stalwart or Wrathful. Express new bonuses as flat additions or keyword stacks rather than percentages, which round away at this scale. Shrine Health restoration and the boss's phase threshold remain ratios because they apply to whole Health pools.
+Every number starts low so a player can do the arithmetic at a glance. Ability amounts stay between 1 and 4. Normal combatants have about 10 to 16 Health, and the boss 40. Sanity and Torch run from 0 or 1 to 10. Hero damage is flat, with no variance and no Attack stat: an ability deals its number, plus Forge for Physical and Stun, plus 1 while Stalwart or Wrathful. Express new bonuses as flat additions or keyword stacks rather than percentages, which round away at this scale. A relic may roll a stated chance, such as 20%, only for something the preview does not promise, like an added status. The damage the preview shows never depends on a roll. Shrine Health restoration and the boss's phase threshold remain ratios because they apply to whole Health pools.
 
 ## 3. Style System & Readability Standards
 Follow the existing Reliquary interface design. All HUD elements share tokens (colors in `web/src/palette.ts`, mirrored as CSS variables in `web/src/styles.css`; see [Palette](Palette.md); icon sizes in `web/src/ui/dom.ts`) to keep legibility and craft consistent:
 - **Minimum font size:** `18px` (`--fs-xs`) is the strict floor across the entire app (at `1280×720` design scale, scaling cleanly with `--ui`) so players never squint at fine print.
-- **Minimum button & icon sizes (resolution-scaled with `--ui`):** `24px` (`ICON_SM` in `web/src/ui/dom.ts`) is the strict minimum icon size across the entire UI (status icons, Torchlight flame, cooldown hourglass, lethal markers); `28px` (`ICON_MD`) for the top-right Battle Menu glyph (a bare engraved icon on a `56×56px` target, no plate) and Shrine flame; `84px` for placeholder seals inside the Pick 3 cards; `54px` height for text buttons.
+- **Minimum button & icon sizes (resolution-scaled with `--ui`):** `24px` (`ICON_SM` in `web/src/ui/dom.ts`) is the strict minimum icon size across the entire UI (status icons, Torch flame, cooldown hourglass, lethal markers); `28px` (`ICON_MD`) for the top-right Battle Menu glyph (a bare engraved icon on a `56×56px` target, no plate) and Shrine flame; `84px` for placeholder seals inside the Pick 3 cards; `54px` height for text buttons.
 - **Standardized rounded corners (zero sharp corners):** Every UI surface uses the shared radius scale — `--r-sm: 10px`, `--r-md: 14px`, `--r-lg: 18px`, and `--r-pill: 9999px` (health bars, circular ability medallions, cooldown pills). Selected medallions use a single bright border + soft ambient glow (no double border).
 - **Minimum artwork & thumbnail sizes:** Portrait thumbnails must be large enough to read faces at a glance — `46px` upcoming / `62px` active on the turn ribbon, `48px` on the Shrine party strip, `72×90px`+ in modals/drawers, and `96px` / `108px` for circular ability medallions.
-- **Instant, anchored tooltips:** Ability tooltips appear immediately on hover (zero delay, zero intro slide/fade animation), centered directly above the hovered medallion with a pointer caret, left-aligned short sentences on separate lines, `25px` titles, `18px` body copy, and keyword colors defined once in `web/src/keywords.ts` (Alchemy's palette, plus Sanity violet and Torchlight amber).
+- **Instant, anchored tooltips:** Ability tooltips appear immediately on hover (zero delay, zero intro slide/fade animation), centered directly above the hovered medallion with a pointer caret, left-aligned short sentences on separate lines, `25px` titles, `18px` body copy, and keyword colors defined once in `web/src/keywords.ts` (Alchemy's palette, plus Sanity violet and Torch amber).
 
 ## 4. Staging & Cinematography
 - **Battle landscapes:** Each encounter independently draws one of the eight [approved landscapes](BattleBackgrounds.md#in-game-landscapes). Keep the scene fixed through selection, turns and resizing. A replay seed reproduces the scenery without consuming combat rolls.
@@ -121,9 +123,9 @@ Keep silhouettes separate and foreground actors clear of the action bar through 
 
 ### Enemy exchanges and Riposte
 
-Cinematic bars enter when an enemy begins acting, and the Torchlight flame and Battle Menu step out of the frame until the exchange ends, leaving only the turn ribbon. Keep the bars through immediate counters and consecutive enemy actions. Clear them as soon as the exchange ends. A normal hero cast hides the action bar briefly and keeps the framing open, including between friendly turns.
+Cinematic bars enter when an enemy begins acting, and the Torch flame and Battle Menu step out of the frame until the exchange ends, leaving only the turn ribbon. Keep the bars through immediate counters and consecutive enemy actions. Clear them as soon as the exchange ends. A normal hero cast hides the action bar briefly and keeps the framing open, including between friendly turns.
 
-Damage numbers rise from just over the struck unit's head, clear of the hit effect on its body, hold for a beat and stack when several land at once. The Torchlight flame flinches when light is lost and flares when it returns, then settles at its new size. An ability tooltip shows its cooldown as a bare hourglass and count, as the Profile does.
+Damage numbers rise from just over the struck unit's head, clear of the hit effect on its body, hold for a beat and stack when several land at once. The Torch flame flinches when light is lost and flares when it returns, then settles at its new size. An ability tooltip shows its cooldown as a bare hourglass and count, as the Profile does.
 
 The boss phase banner darkens the scene around its words for as long as it shows, so it reads on any part of the landscape.
 
@@ -137,7 +139,7 @@ Use a small feathered contact for each planted boot or paw. Cloth can have weake
 
 When adding or retrimming art, update `FOOTING` in `web/src/grounding.ts` against the shipped sprite. Measure each contact in texture pixels from the left and up from the bottom, then give it a horizontal radius. List contacts from left to right with room between them. The projected silhouette starts along this edge and follows the same actor transform as the art. Only the shadow mesh changes shape.
 
-Use broad lighting across the body. Keep painted ink edges free of shader highlights, including during hover and targeting. Each `LANDSCAPE_LIGHTS` entry pairs a background with its light and shadow colors, cast direction, length, softness and opacity. Torchlight still controls intensity. Check a wide stance on pale salt and jointed brick at both depths, then inspect all paws and the boss as targets change.
+Use broad lighting across the body. Keep painted ink edges free of shader highlights, including during hover and targeting. Each `LANDSCAPE_LIGHTS` entry pairs a background with its light and shadow colors, cast direction, length, softness and opacity. Torch still controls intensity. Check a wide stance on pale salt and jointed brick at both depths, then inspect all paws and the boss as targets change.
 
 ### Animated battle idles
 

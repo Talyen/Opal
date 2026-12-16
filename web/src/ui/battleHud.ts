@@ -1,4 +1,4 @@
-// Battle HUD: turn ribbon with the Torchlight flame, the top-right Battle Menu button,
+// Battle HUD: turn ribbon with the Torch flame, the top-right Battle Menu button,
 // the action bar, on-stage bars, and the stage's tap / hold / right-click hooks.
 import { sound } from '../audio';
 import { TORCH_FAILING, TORCH_GUTTERING, TORCH_MAX } from '../engine';
@@ -16,7 +16,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   const { engine, stage, root, gate } = ctx;
   const modals = () => getModals();
 
-  // ---------- Top-center: turn ribbon + Torchlight bar ----------
+  // ---------- Top-center: turn ribbon + Torch bar ----------
   const rail = el('div', 'rail obj z');
   rail.setAttribute('aria-label', 'Turn Order');
 
@@ -30,7 +30,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   torchWrap.addEventListener('pointerleave', (e) => {
     if (e.pointerType === 'mouse') torchWrap.blur();
   });
-  torchWrap.setAttribute('aria-label', 'Torchlight');
+  torchWrap.setAttribute('aria-label', 'Torch');
   const torchTip = torchWrap.querySelector<HTMLElement>('.torch-tip')!;
 
   // ---------- Top-right: Battle Menu (56x56px, 28px icon). Sound lives in the menu and on M. ----------
@@ -157,7 +157,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     torchWrap.style.setProperty('--t', (t / TORCH_MAX).toFixed(2));
     torchWrap.classList.toggle('low', t >= TORCH_FAILING && t < TORCH_GUTTERING);
     torchWrap.classList.toggle('fail', t < TORCH_FAILING);
-    torchTip.innerHTML = `<h4>Torchlight ${t}: ${tc.name}</h4><div class="torch-copy">${formatLines(tc.desc)}</div>`;
+    torchTip.innerHTML = `<h4>Torch ${t}: ${tc.name}</h4><div class="torch-copy">${formatLines(tc.desc)}</div>`;
   }
 
   function render() {

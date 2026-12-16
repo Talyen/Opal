@@ -30,7 +30,7 @@ Give the player more precision as their interest becomes more specific. These ar
 | Committing | What am I agreeing to? | A clear action and any material cost or consequence before commitment. Use a short verb such as **Shatter** or **Take Lamp Oil**. |
 | Resolving | What changed? | Show the result on the affected character, object or resource. Let temporary feedback recede once the new state is clear. |
 
-**Minimalism must preserve informed choice.** A player considering the Reliquary needs to see the Sanity cost alongside its benefits before choosing. A player with 8 Torchlight should see that Lamp Oil takes them to 10. A short sentence or exact value is the elegant solution when it prevents a costly misunderstanding.
+**Minimalism must preserve informed choice.** A player considering the Reliquary needs to see the Sanity cost alongside its benefits before choosing. A player with 8 Torch should see that Lamp Oil takes them to 10. A short sentence or exact value is the elegant solution when it prevents a costly misunderstanding.
 
 Keep essential details reachable by touch and keyboard as well as pointer. Make inspection safe. Preserve the current selection when the player looks closer. Give important cues a second way to read when color, sound or a brief animation alone could be missed.
 

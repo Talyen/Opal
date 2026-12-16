@@ -805,10 +805,10 @@ export class BattleStage {
       this.torchGlow.alpha = (0.1 + torchRatio * 0.68) * flicker;
       this.torchGlow.scale.set((0.68 + torchRatio * 0.4) * flicker);
     }
-    // Strong environmental darkness cue as Torchlight drops (replaces Torchlight bar!)
+    // Strong environmental darkness cue as Torch drops (replaces Torch bar!)
     this.darkWash.alpha = Math.max(0.02, (1 - torchRatio) ** 1.15 * 0.62);
     if (this.vignette) {
-      // Keep the frame light; the dark wash carries the low-Torchlight cue.
+      // Keep the frame light; the dark wash carries the low-Torch cue.
       this.vignette.alpha = 0.5 + (1 - torchRatio) * 0.3;
     }
     if (this.phaseFlash.alpha > 0) {

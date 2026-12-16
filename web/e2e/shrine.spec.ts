@@ -4,7 +4,7 @@ test('choosing an offering at the Shrine and ascending starts the next battle', 
   await open(page, '?shrine=1');
   await expect(page.locator('.shrine .offer')).toHaveCount(3);
   await expect(page.locator('.shrine .offer.sel')).toHaveAttribute('data-id', 'brazier');
-  await expect(page.locator('.shrine-cap .detail')).toContainText('Gain 4 Torchlight.');
+  await expect(page.locator('.shrine-cap .detail')).toContainText('Gain 4 Torch.');
 
   const reliquary = page.locator('.shrine .offer[data-id="reliquary"]');
   await reliquary.click();
@@ -80,7 +80,7 @@ test('hover selects one card and moves its tooltip without committing', async ({
   const oil = page.locator('.offer[data-id="oil"]');
   await oil.hover();
   await expect(oil).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('tooltip')).toContainText('Torchlight 8 → 10');
+  await expect(page.getByRole('tooltip')).toContainText('Torch 8 → 10');
   await expect(page.locator('#s-confirm')).toHaveText('Take Lamp Oil');
   await page.mouse.move(5, 5);
   await expect(oil).toHaveAttribute('aria-pressed', 'true');
@@ -89,7 +89,7 @@ test('hover selects one card and moves its tooltip without committing', async ({
   expect((await state(page)).torchlight).toBe(10);
   await expect(page.locator('.offer-face')).toHaveCount(1);
   await expect(page.locator('.offer-result')).toHaveAttribute('data-id', 'oil');
-  await expect(page.locator('.detail')).toContainText('Torchlight 8 → 10');
+  await expect(page.locator('.detail')).toContainText('Torch 8 → 10');
 });
 
 test.describe('touch choices', () => {
