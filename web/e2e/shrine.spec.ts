@@ -73,7 +73,8 @@ test('Rations preview matches revival and the chosen card persists', async ({ pa
 });
 
 test('hover selects one card and moves its tooltip without committing', async ({ page }) => {
-  await open(page, '?spoils=1&seed=1');
+  // Seed 4 offers Lamp Oil.
+  await open(page, '?spoils=1&seed=4');
   const scene = page.locator('.shrine .key');
   const initial = await scene.getAttribute('style');
   const oil = page.locator('.offer[data-id="oil"]');
@@ -151,7 +152,8 @@ test('Field Dressing discloses a full party and reports only actual gains', asyn
 });
 
 test('a fully recovered party can pass an entirely ineffective offer', async ({ page }) => {
-  await open(page, '?battle=1&seed=1');
+  // Seed 10 offers Smelling Salts, Lamp Oil and Field Dressing, none of which can help a full party.
+  await open(page, '?battle=1&seed=10');
   await page.evaluate(() => {
     const e = window.__OPALESCENT_ENGINE__;
     e.torchlight = 10;

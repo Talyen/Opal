@@ -301,14 +301,14 @@ function stalker(id: string, slotIndex: number): Combatant {
     currentHP: 12,
     speed: 112,
     status: emptyStatus(),
-    skillCooldown: 1,
-    ultimateCooldown: 2,
+    skillCooldown: 2,
+    ultimateCooldown: 3,
     targeting: 'weakest',
     abilities: enemyKit(
       id.replace('enemy_', ''),
       { name: 'Rend', damage: 2, vfx: 'shadowClaw', accentHex: 0xd93b52 },
-      { name: 'Pounce', damage: 2, damageType: 'bleed', vfx: 'shadowClaw', accentHex: 0xd93b52, cooldownTurns: 2, initialCooldown: 1 },
-      { name: 'Howl', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 4, initialCooldown: 2 }
+      { name: 'Pounce', damage: 2, damageType: 'bleed', vfx: 'shadowClaw', accentHex: 0xd93b52, cooldownTurns: 3, initialCooldown: 2 },
+      { name: 'Howl', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 5, initialCooldown: 3 }
     )
   };
 }
@@ -328,16 +328,16 @@ function acolyte(id: string, slotIndex: number): Combatant {
     speed: 98,
     status: emptyStatus(),
     skillCooldown: 0,
-    ultimateCooldown: 2,
+    ultimateCooldown: 3,
     targeting: 'frayed',
     abilities: enemyKit(
       id.replace('enemy_', ''),
       { name: 'Dirge', damage: 2, drain: 1, vfx: 'dreadMist', accentHex: 0xb5838d },
       {
-        name: 'Chant', damage: 1, drain: 1, area: true, vfx: 'dreadMist', accentHex: 0x9b5de5, cooldownTurns: 2, initialCooldown: 0,
+        name: 'Chant', damage: 1, drain: 1, area: true, vfx: 'dreadMist', accentHex: 0x9b5de5, cooldownTurns: 3, initialCooldown: 0,
         extra: [{ effect: { type: 'shield', amount: 2, target: 'side' }, text: 'Every enemy gains 2 Block.' }]
       },
-      { name: 'Requiem', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 4, initialCooldown: 2 }
+      { name: 'Requiem', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 5, initialCooldown: 3 }
     )
   };
 }
@@ -357,14 +357,14 @@ function wraith(id: string, slotIndex: number, name = 'Censer Wraith', title = '
     speed: 102,
     status: emptyStatus(),
     skillCooldown: 0,
-    ultimateCooldown: 2,
+    ultimateCooldown: 3,
     targeting: 'guarded',
     abilities: enemyKit(
       id.replace('enemy_', ''),
       { name: 'Swing', damage: 2, vfx: 'shadowClaw', accentHex: 0x9d4edd },
-      { name: 'Fumes', damage: 1, damageType: 'burn', area: true, vfx: 'dreadMist', accentHex: 0xfb923c, cooldownTurns: 2, initialCooldown: 0 },
+      { name: 'Fumes', damage: 1, damageType: 'burn', area: true, vfx: 'dreadMist', accentHex: 0xfb923c, cooldownTurns: 3, initialCooldown: 0 },
       {
-        name: 'Toll', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 4, initialCooldown: 2,
+        name: 'Toll', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0x7b2cbf, cooldownTurns: 5, initialCooldown: 3,
         extra: [{ effect: { type: 'torchlight', delta: -1 }, text: 'Dim 1 Torchlight.' }]
       }
     )
@@ -403,14 +403,14 @@ export function makeBossEncounter(): Combatant[] {
       speed: 110,
       status: emptyStatus(),
       skillCooldown: 0,
-      ultimateCooldown: 2,
+      ultimateCooldown: 3,
       isBoss: true,
       targeting: 'guarded',
       abilities: enemyKit(
         'seraph',
         { name: 'Smite', damage: 3, drain: 1, vfx: 'dreadMist', accentHex: 0xe6c373 },
-        { name: 'Lament', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0xc77dff, cooldownTurns: 2, initialCooldown: 0, area: true },
-        { name: 'Judgment', damage: 2, drain: 2, vfx: 'seraphJudgement', accentHex: 0xffd166, cooldownTurns: 3, initialCooldown: 2 }
+        { name: 'Lament', damage: 1, drain: 2, vfx: 'dreadMist', accentHex: 0xc77dff, cooldownTurns: 3, initialCooldown: 0, area: true },
+        { name: 'Judgment', damage: 2, drain: 2, vfx: 'seraphJudgement', accentHex: 0xffd166, cooldownTurns: 4, initialCooldown: 3 }
       )
     },
     wraith('enemy_wraith_boss', 1, 'Choir Wraith', 'Attendant', 255)

@@ -425,7 +425,6 @@ export class CombatEngine {
       const ult = e.abilities.find((a) => a.kind === 'ultimate');
       e.skillCooldown = skill?.initialCooldown ?? 0;
       e.ultimateCooldown = Math.max(1, ult?.initialCooldown ?? 2);
-      this.queueEnemyAbility(e);
     }
   }
 
@@ -1047,7 +1046,6 @@ export class CombatEngine {
         target.ultimateCooldown = 0;
         // Unbound: the Seraph hardens and passes Judgment more often (see executeEnemyTurn).
         target.status.armor += BOSS_PHASE_ARMOR;
-        this.enemyActions.set(target, 'ultimate');
         ctx.torchlight = Math.max(TORCH_MIN, ctx.torchlight - 2);
         ctx.bossPhaseShift = true;
       }
@@ -1146,8 +1144,9 @@ export class CombatEngine {
 
     if (!(await this.wait(320, gen))) return;
 
-    const chosenKind = this.enemyActions.get(enemy) ?? 'basic';
-    const ability = enemy.abilities.find((a) => a.kind === chosenKind) ?? enemy.abilities[0];
+    // Chosen now, after this turn's cooldowns ticked, as a hero chooses. Never stored or published.
+    const ability = this.chooseEnemyAbility(enemy);
+    const chosenKind = ability.kind;
     const dmgEff = ability.effects.find((e) => e.type === 'damage');
     const area = ability.targetScope === 'allEnemies';
     const vfx: VFXStyle = ability.vfx;
@@ -1189,15 +1188,12 @@ export class CombatEngine {
     }
     const targetIds = targets.map((h) => h.id);
 
-    // Only spend the ability that fired. Another cooldown may have expired since selection.
     if (chosenKind === 'ultimate') {
       // Unbound, the Seraph passes Judgment a turn sooner.
       enemy.ultimateCooldown = (ability.cooldownTurns ?? 4) - (enemy.isBoss && enemy.bossPhaseTwo ? 1 : 0);
     } else if (chosenKind === 'skill') {
       enemy.skillCooldown = ability.cooldownTurns ?? 2;
     }
-
-    this.queueEnemyAbility(enemy);
 
     this.activeActionActorId = enemy.id;
     this.activeActionTargetIds = [...targetIds];
@@ -1276,21 +1272,13 @@ export class CombatEngine {
     }
   }
 
-  // Only the engine knows the selection. Preview copies never share a live unit's entry.
-  private readonly enemyActions = new WeakMap<Combatant, AbilityKind>();
-
-  private queueEnemyAbility(enemy: Combatant) {
-    // Enemies play by the same Basic / Skill / Ultimate cooldown rules as heroes.
+  /** Enemies play by the same Basic / Skill / Ultimate cooldown rules as heroes: a ready Ultimate always fires. */
+  private chooseEnemyAbility(enemy: Combatant): Ability {
     const ult = enemy.abilities.find((a) => a.kind === 'ultimate');
     const skill = enemy.abilities.find((a) => a.kind === 'skill');
     const basic = enemy.abilities.find((a) => a.kind === 'basic');
-    const chosen =
-      ult && enemy.ultimateCooldown === 0
-        ? ult
-        : skill && enemy.skillCooldown === 0 && (!basic || this.rng() < ENEMY_SKILL_CHANCE)
-          ? skill
-          : basic ?? skill ?? ult;
-
-    this.enemyActions.set(enemy, chosen?.kind ?? 'basic');
+    if (ult && enemy.ultimateCooldown === 0) return ult;
+    if (skill && enemy.skillCooldown === 0 && (!basic || this.rng() < ENEMY_SKILL_CHANCE)) return skill;
+    return basic ?? skill ?? ult ?? enemy.abilities[0];
   }
 }
