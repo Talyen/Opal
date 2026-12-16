@@ -85,7 +85,7 @@ export function createActionBar({ engine, gate }: UiContext) {
     const centerX = slot.offsetLeft + slot.offsetWidth / 2;
     const wasOn = cardTip.classList.contains('on');
     if (!wasOn) cardTip.classList.add('snap');
-    cardTip.style.left = `${centerX}px`;
+    cardTip.style.setProperty('--anchor', `${centerX}px`);
     cardTip.innerHTML = `<div class="tip-hd"><h4>${a.name}</h4>${cdHtml}</div><div class="tip-body">${formatLines(abilityText(hero, a))}</div>`;
     if (!wasOn) {
       void cardTip.offsetWidth;

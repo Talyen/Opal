@@ -335,6 +335,10 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       // A tap always inspects, even on the initial card. Only the named action commits.
       card.addEventListener('pointerenter', (e) => {
         if (e.pointerType === 'mouse' && selected !== i) {
+          // A keyboard ring on another card would suggest two different choices.
+          if (document.activeElement instanceof HTMLElement && document.activeElement.matches('.offer')) {
+            document.activeElement.blur();
+          }
           sound.playTargetTick();
           select(i);
         }

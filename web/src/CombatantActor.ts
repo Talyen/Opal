@@ -427,7 +427,9 @@ export class CombatantActor {
     this.offsetX += (this.lungeX + this.recoilX - this.offsetX) * lerp;
     const halfWidth = this.staticArt.width * this.baseSpriteScale * this.currentScale / 2;
     const x = this.targetX + this.offsetX;
-    this.root.x = this.isHero ? Math.min(x, MIDLINE - halfWidth - CENTRE_GAP) : Math.max(x, MIDLINE + halfWidth + CENTRE_GAP);
+    // A wide flank can already occupy the gap. Limit its lunge without moving its resting slot.
+    const clearance = Math.min(halfWidth + CENTRE_GAP, Math.abs(this.targetX - MIDLINE));
+    this.root.x = this.isHero ? Math.min(x, MIDLINE - clearance) : Math.max(x, MIDLINE + clearance);
     this.currentDepth += (this.targetDepth - this.currentDepth) * lerp;
 
     if (this.isHovered) {

@@ -209,6 +209,10 @@ button:focus-visible {
   font-weight: 700;
   color: var(--kw);
 }
+/* Lift dark damage words against ink without changing the status glyphs. */
+.kw-bleed, .kw-poison {
+  color: color-mix(in srgb, var(--kw) 68%, var(--text-bright));
+}
 .kw-pill {
   padding: 0 4px;
   border-radius: 4px;
@@ -836,7 +840,7 @@ button:focus-visible {
 /* Zero hover delay with a crisp ink-settle and quiet fade-out. */
 .card-tip {
   position: absolute;
-  left: 50%;
+  left: var(--anchor, 50%);
   bottom: calc(100% + 22px);
   width: max-content;
   min-width: 220px;
@@ -1801,7 +1805,7 @@ button:focus-visible {
 .shrine-party {
   z-index: 1;
   left: 50%;
-  top: 18px;
+  top: max(18px, 50% - 342px);
   translate: -50% 0;
   display: flex;
   align-items: center;
@@ -2373,6 +2377,93 @@ button:focus-visible {
 .card.skill { --face: var(--block-lo); }
 .card.ultimate { --face: var(--foe-lo); }
 .profile-ab .ab-orb[src^="data:image/svg"] { padding: 10px; }
+
+/* Keep the last ability visible alongside statuses on short landscape displays. */
+@media (max-height: 420px) and (orientation: landscape) {
+  .profile, .profile:has(.profile-ab:first-child) { width: min(900px, calc(100vw / var(--ui) - 40px)); }
+  .profile-left { padding-block: 14px; }
+  .profile-left .portrait-box { width: 120px; height: 150px; }
+  .profile-right { padding: 12px 20px; }
+  .profile-ab { padding: 7px 0; }
+  .profile-ab .ab-lines { gap: 0; }
+}
+
+/* A tall viewport has room to read the HUD at a larger scale than the battlefield. */
+@media (max-width: 659px) and (orientation: portrait) {
+  .title .key { background-position: 69% center; }
+  .title .veil {
+    background: linear-gradient(0deg, var(--ink-page), transparent 52%);
+  }
+  .title-lockup {
+    zoom: var(--hand-scale);
+    left: 50%;
+    translate: -50% 0;
+    bottom: 78px;
+  }
+  .title-lockup h1 { font-size: 53px; }
+
+  .rail, .torch-wrap, .util, .action-bar, .menu-modal, .profile {
+    zoom: var(--hand-scale);
+  }
+  .rail, .util { margin-top: env(safe-area-inset-top); }
+  .rail { left: calc(50% - 28px); }
+  .torch-wrap { margin-top: env(safe-area-inset-top); }
+  .action-bar { bottom: calc(32px + env(safe-area-inset-bottom)); }
+
+  /* Keep the text centered and move only the caret between the three slots. */
+  .card-tip { left: 50%; width: 354px; }
+  .card-tip::after { left: calc(50% + var(--anchor) - 180px); }
+
+  .menu-modal { max-height: 650px; overflow-y: auto; }
+  .profile, .profile:has(.profile-ab:first-child) {
+    width: 408px;
+    max-height: calc(100dvh / var(--hand-scale) - 56px);
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .profile-left {
+    padding: 18px;
+    border-right: 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .profile-left .portrait-box { width: 96px; height: 120px; }
+  .profile-browse button { width: 88px; height: 108px; }
+  .profile-left h3, .profile-left .habit { margin-top: 8px; }
+  .profile-hp { width: 212px; margin-top: 10px; }
+  .profile-right { padding: 16px 20px; }
+  .profile-ab .ab-head { flex-wrap: wrap; gap: 6px; }
+
+  /* The route, party and decision share one centered column. Inspection uses
+     the heading's space so the selected card and action never move. */
+  .shrine-party {
+    top: calc(50% - 438px);
+    padding-top: 64px;
+    gap: 32px;
+  }
+  .shrine-party .path-marks {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    translate: -50% 0;
+    gap: 28px;
+  }
+  .shrine-party .path-marks svg { width: 32px; height: 32px; }
+  .shrine-hero img { width: 72px; height: 72px; }
+  .shrine-hero .bar { width: 90px; height: 12px; }
+  .shrine-flame { width: 72px; height: 72px; }
+  .shrine-flame svg { width: 42px; height: 42px; }
+  .shrine-party .condition { font-size: 24px; line-height: 1.1; }
+  .shrine-flame .condition { left: auto; right: 0; text-align: right; }
+  .shrine-party .shrine-flame:is(:focus, :hover) .condition { transform: none; }
+  .shrine-party:has(button:is(:hover, :focus)) + .shrine-cap h2 { visibility: hidden; }
+  .shrine-cap { height: 940px; padding-top: 224px; }
+  .shrine-cap h2 { margin-bottom: 58px; }
+  .shrine-cap .detail { top: 582px; }
+  .shrine-cap .tip-line { font-size: 23px; line-height: 1.24; text-wrap: balance; }
+  .offer-name { font-size: 32px; }
+  .shrine-cap .btn { bottom: 36px; height: 78px; font-size: 26px; padding: 0 22px; }
+  .shrine-cap p { margin-top: 44px; width: 500px; font-size: 30px; text-wrap: balance; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .title .key,

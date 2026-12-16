@@ -161,7 +161,10 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     return iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: ICON_SM }) + (sound.muted ? 'Unmute' : 'Mute');
   }
 
+  let disarm: (() => void) | undefined;
+
   function toggleSound() {
+    disarm?.();
     sound.unlock();
     const muted = sound.toggleMute();
     if (!muted) sound.playTargetTick();
@@ -203,7 +206,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     mSound.addEventListener('click', toggleSound);
     // Ending the run asks once, in place: the first tap turns the row into the question.
     const armed = new Map<HTMLButtonElement, string>();
-    const disarm = () => {
+    disarm = () => {
       for (const [b, label] of armed) { b.textContent = label; b.classList.remove('armed'); }
       armed.clear();
     };
@@ -212,7 +215,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
       b.addEventListener('click', () => {
         if (!armed.has(b)) {
           sound.playDeny();
-          disarm();
+          disarm?.();
           armed.set(b, b.textContent ?? '');
           b.textContent = 'Abandon this run?';
           b.classList.add('armed');
@@ -223,7 +226,6 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
         act();
       });
     };
-    mSound.addEventListener('click', disarm);
     ending('#m-restart', () => engine.startNewRun());
     ending('#m-title', () => engine.returnToTitle());
     hooks.onLayoutChange();
@@ -233,6 +235,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     if (!menuWrap) return;
     const closing = menuWrap;
     menuWrap = null;
+    disarm = undefined;
     dismissBackdrop(closing);
     hooks.onLayoutChange();
   }

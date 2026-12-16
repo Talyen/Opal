@@ -59,8 +59,15 @@ async function bootstrap() {
     const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
     const ui = Math.max(0.62, Math.min(1.5, s));
     root.style.setProperty('--ui', ui.toFixed(3));
+    // In portrait the HUD and dialogs can use the space above and below the formation.
+    const narrow = window.innerWidth < 660;
+    const portrait = narrow && window.innerHeight >= window.innerWidth;
+    const hand = Math.min(1, window.innerWidth / 450, window.innerHeight / 720);
+    root.style.setProperty('--hand-scale', hand.toFixed(3));
     // The choice row can compress horizontally, but its action must fit short landscapes.
-    root.style.setProperty('--pick-scale', Math.min(ui, window.innerHeight / 720, window.innerWidth / 610).toFixed(3));
+    const pick = Math.min(narrow ? 1 : 1.5, window.innerHeight / (portrait ? 940 : 720),
+      window.innerWidth / (narrow ? 610 : 1060));
+    root.style.setProperty('--pick-scale', pick.toFixed(3));
   };
   fit();
   window.addEventListener('resize', fit);

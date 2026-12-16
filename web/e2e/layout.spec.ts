@@ -8,7 +8,8 @@ for (const viewport of [
 ]) {
   test(`HUD stays on screen and taps still target at ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await open(page, '?battle=1');
+    // Include the wide wolf whose resting silhouette already reaches the central gap.
+    await open(page, '?battle=1&seed=7');
 
     for (const sel of ['.rail', '.torch-wrap', '.card-row', '.util']) {
       const b = (await page.locator(sel).boundingBox())!;
@@ -72,4 +73,42 @@ test('the formation stays put across targeting and turns with wide enemies', asy
   await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.activeHero?.id === 'hero_bodyguard' &&
     window.__OPALESCENT_ENGINE__.isPlayerTurn);
   expect(await formation()).toEqual(initial);
+});
+
+test('portrait HUD, edge ability tips and profiles stay reachable through rotation', async ({ page }) => {
+  await open(page, '?battle=1&seed=42');
+  for (const [width, height] of [[390, 844], [320, 568], [640, 320]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.evaluate(() =>
+      document.querySelector('.rail')!.getBoundingClientRect().right <
+      document.querySelector('.util')!.getBoundingClientRect().left
+    )).toBe(true);
+    await page.keyboard.press('3');
+    await expect(page.locator('.card-tip.on')).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('p');
+    for (let i = 0; i < 6; i++) {
+      await expect(page.locator('.profile')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('.profile-browse button').last()).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press('ArrowRight');
+    }
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+});
+
+test('a mouse choice clears the previous keyboard highlight', async ({ page }) => {
+  await open(page, '?shrine=1');
+  await page.keyboard.press('ArrowLeft');
+  await page.locator('.offer').first().hover();
+  await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'brazier');
+  await expect(page.locator('.offer:not(.sel):focus-visible')).toHaveCount(0);
+});
+
+test('changing sound with M cancels a pending restart like the sound button', async ({ page }) => {
+  await open(page, '?battle=1');
+  await page.keyboard.press('Escape');
+  await page.locator('#m-restart').click();
+  await expect(page.locator('#m-restart')).toHaveText('Abandon this run?');
+  await page.keyboard.press('m');
+  await expect(page.locator('#m-restart')).toHaveText('Restart Run');
 });
