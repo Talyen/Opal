@@ -6,15 +6,15 @@ An enemy should look dangerous before the player learns its name. Aim for eerie,
 
 The [folklore studies](Studies/EnemyPacks-2026-12-15-D.md) explore this direction. The [predator studies](Studies/EnemyPacks-2026-12-15-C.md) pushed the anatomy too far toward alien horror.
 
-## Default batch: three thematic packs of three
+## Default batch: three families of three candidates
 
-Design most enemies as members of an encounter. A normal review batch is **three distinct packs, each with one larger leader and two different minion designs**. A returning leader counts toward the nine. Keep its chosen render and generate only the missing members. See [The Bridal Court, Order of the Last Sun and The Drowned Chapel](Studies/EnemyPacks-2026-12-13.md).
+Design **three distinct candidates per family**. The user picks one elite and one minion from each group. A typical encounter fields **one elite and two copies of that minion**. The third design remains available for later. Favorites guide taste and do not assign roles. See the [candidate sheet](Studies/EnemyPacks-2026-12-15-E.md).
 
-1. Give each pack a one-sentence premise and a shared palette. Pick a material, shape or custom to repeat. Let the leader own the largest silhouette and strongest expression of that idea.
-2. Make both minions smaller and thinner than the elite. Give each a different job, posture and outline. Favor lean bodies and open space around the limbs. Keep bulky layers and large props for the elite. Change the purpose of the motif each time. A moth wears the silk, a caterpillar steals it and a spider weaves it. Check that the two minions remain distinguishable without color.
+1. Give each family a one-sentence premise and shared palette. Repeat a distinctive material, shape or custom in three different ways.
+2. Vary the build, posture and outline. Include a strong focal silhouette and leaner options that stay clear when repeated at a smaller size. Keep space around limbs and consider how far gear extends into the next figure.
 3. Generate each member separately in [Opalescent on Flow](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1). Use Image, 4:3 landscape, [the latest Nano Banana](ArtStylePromptGuide.md#generation-model-and-limits), 1k, Medium, x1. Leave attachments empty. Use the [pack prompt recipe](Studies/EnemyPacks-2026-12-13.md#prompt-recipe) with the full hero style paragraph. Carry family traits forward in prose. Keep individual corrections local.
-4. Assemble one row per pack on a common ground line, leader first and visibly larger. Check the silhouettes at thumbnail size. Cover the leader and see whether the minions still belong together. Try swapping a minion into another row. If it fits equally well, strengthen the shared idea.
-5. Record the briefs, links, exceptions and one review question per pack. Keep feedback on the whole group separate from changes to individual members. These are concept studies. Production scale, combat rules and roster selection remain open.
+4. Show the three candidates side by side on a common ground line with comparable space. Check them at thumbnail size. Preview potential pairings separately with a larger elite and the same smaller minion twice. Keep trial pairings distinct from the user's selections.
+5. Record the briefs, links, exceptions and one review question per family. Keep group feedback separate from individual changes. Production scale, combat rules and roster selection remain open.
 
 ## Optional study: compare treatments of one encounter
 
