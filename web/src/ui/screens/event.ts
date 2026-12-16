@@ -144,7 +144,7 @@ export function pathMarks(engine: CombatEngine, end?: 'fell' | 'won'): string {
       const n = i + 1;
       const state = n < at ? 'done' : n === at ? (end === 'fell' ? 'fell' : 'here') : '';
       // Each mark names its stop on hover, in the game's own tooltip rather than the browser's.
-      return `<i class="${state} ${stop.kind}">${iconSvg(icons[stop.kind], { size: stop.kind === 'boss' ? ICON_MD : ICON_SM })}<b class="mark-tip" aria-hidden="true">${names[stop.kind]}</b></i>`;
+      return `<i class="${state} ${stop.kind}" style="--i:${i}">${iconSvg(icons[stop.kind], { size: stop.kind === 'boss' ? ICON_MD : ICON_SM })}<b class="mark-tip" aria-hidden="true">${names[stop.kind]}</b></i>`;
     }
   ).join('')}</div>`;
 }
@@ -227,7 +227,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     const chosen = offers.find((o) => o.id === engine.takenOffer);
     const cards = chosen
       ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${offers.indexOf(chosen) - 1}">${cardFace(chosen)}</div>`
-      : offers.map((o) => `<button type="button" class="offer" data-id="${o.id}" aria-label="${o.title}" data-unavailable="${!!o.unavailable}">${cardFace(o)}</button>`).join('');
+      : offers.map((o, i) => `<button type="button" class="offer" style="--i:${i}" data-id="${o.id}" aria-label="${o.title}" data-unavailable="${!!o.unavailable}">${cardFace(o)}</button>`).join('');
     host.innerHTML = `<div class="screen shrine">
       <div class="key" style="background-image:url(${scene})"></div>
       <div class="dark"></div>
@@ -246,7 +246,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     </div>`;
 
     host.querySelector('.btn')!.addEventListener('click', () => {
-      sound.playCardSelect();
+      sound.playConfirm();
       if (result || skip) event.finish(engine);
       else event.choose(engine, offers[selected].id);
     });
@@ -258,12 +258,25 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     host.querySelectorAll<HTMLButtonElement>('.offer').forEach((card, i) => {
       // A tap always inspects, even on the initial card. Only the named action commits.
       card.addEventListener('pointerenter', (e) => {
-        if (e.pointerType === 'mouse' && selected !== i) select(i);
+        if (e.pointerType === 'mouse' && selected !== i) {
+          sound.playTargetTick();
+          select(i);
+        }
       });
       card.addEventListener('focus', () => { if (selected !== i) select(i); });
       card.addEventListener('click', () => {
-        sound.playCardSelect();
-        if (selected !== i) select(i);
+        if (offers[i].unavailable) {
+          sound.playDeny();
+          card.classList.remove('deny');
+          void card.offsetWidth;
+          card.classList.add('deny');
+          if (selected !== i) select(i);
+          return;
+        }
+        if (selected !== i) {
+          sound.playCardSelect();
+          select(i);
+        }
       });
     });
   }

@@ -25,15 +25,16 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
         e.target.blur();
         return;
       }
-      if (modals.profileOpen) { modals.closeProfile(); return; }
-      if (modals.menuOpen) { modals.closeMenu(); return; }
+      if (modals.profileOpen) { sound.playModal(); modals.closeProfile(); return; }
+      if (modals.menuOpen) { sound.playModal(); modals.closeMenu(); return; }
       hud.hideTip();
-      if (engine.screen === 'battle') modals.openMenu();
+      if (engine.screen === 'battle') { sound.playModal(); modals.openMenu(); }
       return;
     }
     if (engine.screen !== 'battle') return;
     if (modals.profileOpen && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       e.preventDefault();
+      sound.playTargetTick();
       modals.cycleProfile(e.key === 'ArrowRight' ? 1 : -1);
       return;
     }
@@ -43,6 +44,7 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
     if (e.key.toLowerCase() === 'p' && engine.activeHero) {
       if (!e.repeat) {
         hud.hideTip();
+        sound.playModal();
         modals.openProfile(engine.activeHero.id);
       }
       return;
@@ -65,14 +67,19 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
       e.preventDefault();
       // Choosing whom moves the eye to the stage: the ability's tooltip steps aside.
       hud.hideTip();
+      const prev = engine.selectedTargetId;
       engine.cycleTarget(1);
+      if (engine.selectedTargetId !== prev) sound.playTargetTick();
     } else if (e.key === 'a' || e.key === 'A' || (e.key === 'Tab' && e.shiftKey) || e.key === 'ArrowLeft') {
       e.preventDefault();
       hud.hideTip();
+      const prev = engine.selectedTargetId;
       engine.cycleTarget(-1);
+      if (engine.selectedTargetId !== prev) sound.playTargetTick();
     } else if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
       sound.unlock();
+      if (engine.selectedAbility) sound.playConfirm();
       void engine.confirmSelectedAbility();
     }
   });

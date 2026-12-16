@@ -10,26 +10,32 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement) {
 
   function render() {
     host.innerHTML = `<div class="screen title">
-      <div class="key"></div>
+      <div class="key a on"></div>
+      <div class="key b"></div>
       <div class="veil"></div>
       <div class="title-lockup z">
         <h1>Opalescent</h1>
         <div class="actions"><button type="button" class="btn" id="t-go">Begin</button></div>
       </div>
     </div>`;
-    const k = host.querySelector<HTMLElement>('.key')!;
-    const draw = () => {
-      k.style.backgroundImage = `url(${TITLE_KEYS[keyIdx]})`;
-    };
-    draw();
+    const layers = [
+      host.querySelector<HTMLElement>('.key.a')!,
+      host.querySelector<HTMLElement>('.key.b')!
+    ];
+    let activeLayer = 0;
+    layers[0].style.backgroundImage = `url(${TITLE_KEYS[keyIdx]})`;
     clearInterval(keyTimer);
     keyTimer = window.setInterval(() => {
       keyIdx = (keyIdx + 1) % TITLE_KEYS.length;
-      draw();
+      const nextLayer = 1 - activeLayer;
+      layers[nextLayer].style.backgroundImage = `url(${TITLE_KEYS[keyIdx]})`;
+      layers[nextLayer].classList.add('on');
+      layers[activeLayer].classList.remove('on');
+      activeLayer = nextLayer;
     }, 5200);
     host.querySelector('#t-go')!.addEventListener('click', () => {
       sound.unlock();
-      sound.playCardSelect();
+      sound.playConfirm();
       engine.startNewRun();
     });
   }

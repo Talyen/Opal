@@ -15,7 +15,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
     </div>
   </div>`;
   host.querySelector('#r-go')!.addEventListener('click', () => {
-    sound.playCardSelect();
+    sound.playConfirm();
     engine.startNewRun();
   });
 }

@@ -33,9 +33,16 @@ export function createActionBar({ engine, gate }: UiContext) {
   const cdMax = new Map<string, number>();
 
   const deny = (cardEl: HTMLElement) => {
+    sound.playDeny();
     cardEl.classList.remove('deny');
     void cardEl.offsetWidth;
     cardEl.classList.add('deny');
+  };
+
+  const castPulse = (cardEl: HTMLElement) => {
+    cardEl.classList.remove('casting');
+    void cardEl.offsetWidth;
+    cardEl.classList.add('casting');
   };
 
   function showCardTip(kind: AbilityKind | null) {
@@ -56,11 +63,17 @@ export function createActionBar({ engine, gate }: UiContext) {
       cd > 0
         ? `<span class="cd-pill">${iconSvg('hourglass', { size: ICON_SM, color: PALETTE.goldLight })}${cd}</span>`
         : '';
-    // Center tooltip directly above the hovered medallion, instantly (zero delay / zero glide)
+    // Snap horizontal placement when opening fresh; glide gently when scrubbing between medallions.
     const slot = cardRef.el.parentElement!;
     const centerX = slot.offsetLeft + slot.offsetWidth / 2;
+    const wasOn = cardTip.classList.contains('on');
+    if (!wasOn) cardTip.classList.add('snap');
     cardTip.style.left = `${centerX}px`;
     cardTip.innerHTML = `<div class="tip-hd"><h4>${a.name}</h4>${cdHtml}</div><div class="tip-body">${formatLines(abilityText(hero, a))}</div>`;
+    if (!wasOn) {
+      void cardTip.offsetWidth;
+      cardTip.classList.remove('snap');
+    }
     cardTip.classList.add('on');
   }
 
@@ -73,9 +86,14 @@ export function createActionBar({ engine, gate }: UiContext) {
       deny(cardEl);
       return;
     }
-    sound.playCardSelect();
-    if (engine.selectedAbilityKind === kind) void engine.confirmSelectedAbility();
-    else engine.selectAbility(kind, false);
+    if (engine.selectedAbilityKind === kind) {
+      sound.playConfirm();
+      castPulse(cardEl);
+      void engine.confirmSelectedAbility();
+    } else {
+      sound.playCardSelect();
+      engine.selectAbility(kind, false);
+    }
   };
 
   const cards: CardRef[] = KINDS.map((kind) => {
@@ -172,7 +190,12 @@ export function createActionBar({ engine, gate }: UiContext) {
       showCardTip(kind);
       return;
     }
-    sound.playCardSelect();
+    if (engine.selectedAbilityKind === kind) {
+      sound.playConfirm();
+      castPulse(c.el);
+    } else {
+      sound.playCardSelect();
+    }
     engine.selectAbility(kind, true);
     // Keyboard players have no hover, so the tooltip follows the key-selected medallion.
     // A confirming press ends the turn, which hides it again.

@@ -20,12 +20,24 @@ function statusIcons(u: Combatant) {
   }).join('');
 }
 
+interface BarRef {
+  anchor: HTMLElement;
+  bar: HTMLElement;
+  top: HTMLElement;
+  track: HTMLElement;
+  trail: HTMLElement;
+  fill: HTMLElement;
+  prev: HTMLElement | null;
+  lastTopHtml: string;
+  leaveTimer: number;
+}
+
 export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLElement, modalOpen: () => boolean) {
   layer.addEventListener('click', (e) => {
     if (e.target instanceof Element) e.target.closest<HTMLButtonElement>('.status-icon')?.focus({ preventScroll: true });
   });
 
-  const views = new WeakMap<HTMLElement, string>();
+  const bars = new Map<string, BarRef>();
   const flash = new Map<string, number>();
   let lastEventId = -1;
   /** A hovered combatant (on stage or on the turn ribbon) shows its bar while hovered. */
@@ -63,48 +75,99 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       keep.add(id);
       const w = pct(u);
       let fill = w;
-      let prev = '';
+      let prevLeft = 0;
+      let prevWidth = 0;
+      let prevHeal = false;
       const chips: string[] = [];
 
       if (p?.predictedDamage) {
         const after = Math.max(0, u.currentHP - (p.predictedDamage - p.blockSpent));
         fill = (after / u.maxHP) * 100;
-        if (fill < w) prev = `<i class="p" style="left:${fill}%;width:${w - fill}%"></i>`;
+        if (fill < w) { prevLeft = fill; prevWidth = w - fill; }
         if (after === 0) chips.push(`<span class="dmg">${iconSvg('skull', { size: ICON_SM, color: PALETTE.foeSoft })}</span>`);
       }
       if (p?.selfCost) {
         const after = Math.max(1, u.currentHP - p.selfCost);
         fill = (after / u.maxHP) * 100;
-        if (fill < w) prev = `<i class="p" style="left:${fill}%;width:${w - fill}%"></i>`;
+        if (fill < w) { prevLeft = fill; prevWidth = w - fill; }
       }
       if (p?.predictedHeal) {
         const aw = Math.min(100, ((u.currentHP + p.predictedHeal) / u.maxHP) * 100);
-        prev = `<i class="p heal-p" style="left:${w}%;width:${aw - w}%"></i>`;
-      }
-
-      let a = layer.querySelector<HTMLElement>(`.anchor[data-tube="${id}"]`);
-      if (!a) {
-        a = el('div', 'anchor');
-        a.dataset.tube = id;
-        layer.prepend(a);
+        if (aw > w) { prevLeft = w; prevWidth = aw - w; prevHeal = true; }
       }
 
       const target = targets.has(id);
       const topRow = `${stHtml}${chips.join('')}`;
 
-      const html = `<div class="wbar ${u.isHero ? 'ally' : ''} ${target ? 'tgt' : ''}">
-        ${topRow ? `<div class="wbar-top">${topRow}</div>` : ''}
-        ${showBar ? `<div class="track"><i class="f" style="width:${fill}%"></i>${prev}</div>` : ''}
-      </div>`;
-      // Keep focus and hover intact across unrelated HUD refreshes.
-      if (views.get(a) !== html) {
-        views.set(a, html);
-        a.innerHTML = html;
+      let ref = bars.get(id);
+      if (!ref) {
+        const anchor = el('div', 'anchor');
+        anchor.dataset.tube = id;
+        const bar = el('div', `wbar ${u.isHero ? 'ally' : ''} ${target ? 'tgt' : ''}`);
+        const top = el('div', 'wbar-top');
+        const track = el('div', 'track');
+        const trail = el('i', 'trail');
+        const fillEl = el('i', 'f');
+        trail.style.width = `${w}%`;
+        fillEl.style.width = `${fill}%`;
+        track.append(trail, fillEl);
+        bar.append(top, track);
+        anchor.append(bar);
+        layer.prepend(anchor);
+        ref = { anchor, bar, top, track, trail, fill: fillEl, prev: null, lastTopHtml: '', leaveTimer: 0 };
+        bars.set(id, ref);
+      } else if (ref.leaveTimer) {
+        clearTimeout(ref.leaveTimer);
+        ref.leaveTimer = 0;
+        ref.bar.classList.remove('leaving');
+      }
+
+      ref.bar.classList.toggle('ally', u.isHero);
+      ref.bar.classList.toggle('tgt', target);
+
+      // Update status/chip row only when its markup changes so hover/focus stays intact.
+      if (ref.lastTopHtml !== topRow) {
+        ref.lastTopHtml = topRow;
+        ref.top.innerHTML = topRow;
+      }
+      ref.top.hidden = !topRow;
+      ref.track.hidden = !showBar;
+
+      // Keep the fill and delayed damage-trail nodes persistent so HP drains animate smoothly.
+      ref.trail.style.width = `${w}%`;
+      ref.fill.style.width = `${fill}%`;
+
+      if (showBar && prevWidth > 0) {
+        if (!ref.prev) {
+          ref.prev = el('i', 'p');
+          ref.track.append(ref.prev);
+        }
+        ref.prev.classList.toggle('heal-p', prevHeal);
+        ref.prev.style.left = `${prevLeft}%`;
+        ref.prev.style.width = `${prevWidth}%`;
+      } else if (ref.prev) {
+        ref.prev.remove();
+        ref.prev = null;
       }
     }
 
-    for (const a of layer.querySelectorAll<HTMLElement>('.anchor[data-tube]')) {
-      if (!keep.has(a.dataset.tube!)) a.remove();
+    for (const [id, ref] of bars) {
+      if (keep.has(id) || ref.leaveTimer) continue;
+      if (engine.screen !== 'battle' || modalOpen()) {
+        ref.anchor.remove();
+        bars.delete(id);
+        continue;
+      }
+      ref.bar.classList.remove('tgt');
+      if (ref.prev) {
+        ref.prev.remove();
+        ref.prev = null;
+      }
+      ref.bar.classList.add('leaving');
+      ref.leaveTimer = window.setTimeout(() => {
+        ref.anchor.remove();
+        bars.delete(id);
+      }, 150);
     }
     place();
   }
@@ -157,5 +220,18 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
     render();
   }
 
-  return { render, trackAnimationEvent, peek, clearFlash: () => { flash.clear(); peeked = null; } };
+  return {
+    render,
+    trackAnimationEvent,
+    peek,
+    clearFlash: () => {
+      flash.clear();
+      peeked = null;
+      for (const ref of bars.values()) {
+        if (ref.leaveTimer) clearTimeout(ref.leaveTimer);
+        ref.anchor.remove();
+      }
+      bars.clear();
+    }
+  };
 }

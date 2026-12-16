@@ -1,7 +1,8 @@
 import type { VFXStyle } from './types';
 
 const lengths = {
-  select: 0.15, support: 0.72, mantle: 0.78, dread: 0.5, hit: 0.4,
+  select: 0.15, deny: 0.14, confirm: 0.24, modal: 0.16, tick: 0.06,
+  support: 0.72, mantle: 0.78, dread: 0.5, hit: 0.4,
   heavy: 0.4, ultimate: 1.3, virtue: 1.7, affliction: 1.7
 };
 type Cue = keyof typeof lengths;
@@ -125,6 +126,10 @@ class SoundEngine {
   }
 
   playCardSelect() { this.play('select'); }
+  playDeny() { this.play('deny'); }
+  playConfirm() { this.play('confirm'); }
+  playModal() { this.play('modal'); }
+  playTargetTick() { this.play('tick'); }
   playUltimateCutIn() { this.play('ultimate'); }
   playResolveBell(isVirtuous: boolean) { this.play(isVirtuous ? 'virtue' : 'affliction'); }
 
@@ -142,6 +147,10 @@ class Synth {
   play(cue: Cue) {
     switch (cue) {
       case 'select': return this.playCardSelect();
+      case 'deny': return this.playDeny();
+      case 'confirm': return this.playConfirm();
+      case 'modal': return this.playModal();
+      case 'tick': return this.playTargetTick();
       case 'ultimate': return this.playUltimateCutIn();
       case 'virtue':
       case 'affliction': return this.playResolveBell(cue === 'virtue');
@@ -165,6 +174,75 @@ class Synth {
     g.connect(this.masterGain);
     osc.start(now);
     osc.stop(now + 0.12);
+  }
+
+  playDeny() {
+    const now = this.ctx.currentTime;
+    // Muted low wood/stone thud for unavailable or cooling actions
+    this.playNoiseBurst(0.055, 520, 0.09);
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(150, now);
+    osc.frequency.exponentialRampToValueAtTime(76, now + 0.11);
+    g.gain.setValueAtTime(0.11, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.13);
+  }
+
+  playConfirm() {
+    const now = this.ctx.currentTime;
+    // Warm resonant seal/commit chime (fifth interval + soft parchment snap)
+    this.playNoiseBurst(0.05, 1600, 0.1);
+    for (const [f, delay, gain] of [[440, 0, 0.075], [659.25, 0.028, 0.06]] as const) {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, now + delay);
+      g.gain.setValueAtTime(0.001, now + delay);
+      g.gain.linearRampToValueAtTime(gain, now + delay + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.19);
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(now + delay);
+      osc.stop(now + delay + 0.21);
+    }
+  }
+
+  playModal() {
+    const now = this.ctx.currentTime;
+    // Quiet parchment/stone settle for Profile & Battle Menu
+    this.playNoiseBurst(0.07, 900, 0.075);
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(330, now);
+    osc.frequency.exponentialRampToValueAtTime(260, now + 0.12);
+    g.gain.setValueAtTime(0.045, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  }
+
+  playTargetTick() {
+    const now = this.ctx.currentTime;
+    // Subtle low tick when shifting focus between targets
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(410, now + 0.04);
+    g.gain.setValueAtTime(0.038, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.055);
   }
 
   attack(cue: AttackCue) {

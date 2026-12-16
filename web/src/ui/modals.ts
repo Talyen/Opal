@@ -35,28 +35,30 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
   let profileWrap: HTMLElement | null = null;
   let menuWrap: HTMLElement | null = null;
 
+  const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dismissBackdrop = (node: HTMLElement | null) => {
+    if (!node) return;
+    if (reducedMotion()) { node.remove(); return; }
+    node.classList.add('closing');
+    node.addEventListener('animationend', () => node.remove(), { once: true });
+    window.setTimeout(() => node.remove(), 180);
+  };
+
   let profileId = '';
   function cycleProfile(step: number) {
     const living = engine.allUnits.filter((u) => u.currentHP > 0);
     if (!living.length) return;
     const index = living.findIndex((u) => u.id === profileId);
-    openProfile(living[(index + step + living.length) % living.length].id);
+    openProfile(living[(index + step + living.length) % living.length].id, step);
   }
 
-  function openProfile(id: string) {
+  function openProfile(id: string, step = 0) {
     closeMenu();
     const u = engine.unitById(id);
     if (!u) return;
-    closeProfile();
     profileId = id;
     const st = statuses(u);
     const habit = u.targeting && HABIT[u.targeting];
-
-    // Like the Battle Menu, it closes by tapping outside or Esc, so it carries no close button.
-    profileWrap = el('div', 'backdrop');
-    profileWrap.setAttribute('role', 'dialog');
-    profileWrap.setAttribute('aria-modal', 'true');
-    profileWrap.setAttribute('aria-label', u.name);
 
     const abilitiesHtml = u.abilities.length
       ? `${st.length ? '<div class="sec-title">Abilities</div>' : ''}${u.abilities
@@ -80,7 +82,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
           .join('')}`
       : '';
 
-    profileWrap.innerHTML = `<section class="profile panel z">
+    const sectionHtml = `<section class="profile panel z ${step > 0 ? 'step-next' : step < 0 ? 'step-prev' : ''}">
       <div class="profile-left">
         <div class="profile-browse">
           <button type="button" aria-label="Previous combatant">‹</button>
@@ -108,19 +110,38 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
       </div>
     </section>`;
 
-    layer.appendChild(profileWrap);
+    const reused = profileWrap !== null;
+    if (!profileWrap) {
+      // Like the Battle Menu, it closes by tapping outside or Esc, so it carries no close button.
+      profileWrap = el('div', 'backdrop');
+      profileWrap.setAttribute('role', 'dialog');
+      profileWrap.setAttribute('aria-modal', 'true');
+      profileWrap.addEventListener('pointerdown', (ev) => {
+        if (ev.target === profileWrap) {
+          sound.playModal();
+          closeProfile();
+        }
+      });
+      layer.appendChild(profileWrap);
+    }
+    profileWrap.setAttribute('aria-label', u.name);
+    profileWrap.innerHTML = sectionHtml;
+
     if (!u.isHero) bindEnemyKeywords(profileWrap);
     profileWrap.querySelectorAll('.profile-browse button').forEach((button, i) => {
-      button.addEventListener('click', () => cycleProfile(i ? 1 : -1));
+      button.addEventListener('click', () => {
+        sound.playTargetTick();
+        cycleProfile(i ? 1 : -1);
+      });
     });
-    profileWrap.addEventListener('pointerdown', (ev) => { if (ev.target === profileWrap) closeProfile(); });
-    hooks.onLayoutChange();
+    if (!reused) hooks.onLayoutChange();
   }
 
   function closeProfile() {
     if (!profileWrap) return;
-    profileWrap.remove();
+    const closing = profileWrap;
     profileWrap = null;
+    dismissBackdrop(closing);
     hooks.onLayoutChange();
   }
 
@@ -159,7 +180,12 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     </section>`;
 
     layer.appendChild(menuWrap);
-    menuWrap.addEventListener('pointerdown', (ev) => { if (ev.target === menuWrap) closeMenu(); });
+    menuWrap.addEventListener('pointerdown', (ev) => {
+      if (ev.target === menuWrap) {
+        sound.playModal();
+        closeMenu();
+      }
+    });
     const mSound = menuWrap.querySelector<HTMLButtonElement>('#m-sound')!;
     mSound.addEventListener('click', toggleSound);
     // Ending the run asks once, in place: the first tap turns the row into the question.
@@ -171,14 +197,15 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     const ending = (id: string, act: () => void) => {
       const b = menuWrap!.querySelector<HTMLButtonElement>(id)!;
       b.addEventListener('click', () => {
-        sound.playCardSelect();
         if (!armed.has(b)) {
+          sound.playDeny();
           disarm();
           armed.set(b, b.textContent ?? '');
           b.textContent = 'Abandon this run?';
           b.classList.add('armed');
           return;
         }
+        sound.playConfirm();
         closeMenu();
         act();
       });
@@ -191,8 +218,9 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
 
   function closeMenu() {
     if (!menuWrap) return;
-    menuWrap.remove();
+    const closing = menuWrap;
     menuWrap = null;
+    dismissBackdrop(closing);
     hooks.onLayoutChange();
   }
 
@@ -219,7 +247,7 @@ function bindEnemyKeywords(dialog: HTMLElement) {
   tip.id = 'enemy-keyword-tip';
   tip.setAttribute('role', 'tooltip');
   dialog.appendChild(tip);
-  const hide = () => { tip.style.display = 'none'; };
+  const hide = () => { tip.classList.remove('on'); };
   dialog.querySelector('.profile-right')?.addEventListener('scroll', hide);
   for (const word of dialog.querySelectorAll<HTMLElement>('.profile-ab .kw')) {
     const [id] = extractKeywordIds(word.textContent ?? '');
@@ -228,13 +256,13 @@ function bindEnemyKeywords(dialog: HTMLElement) {
     word.setAttribute('aria-describedby', tip.id);
     const show = () => {
       tip.textContent = KEYWORDS[id].description;
-      tip.style.display = 'block';
       const box = word.getBoundingClientRect();
       const { width, height } = tip.getBoundingClientRect();
       const scale = Number(getComputedStyle(dialog).getPropertyValue('--ui')) || 1;
       const x = Math.min(innerWidth - width - 8, Math.max(8, box.left + (box.width - width) / 2));
       tip.style.left = `${x / scale}px`;
       tip.style.top = `${(box.top > height + 12 ? box.top - height - 8 : box.bottom + 8) / scale}px`;
+      tip.classList.add('on');
     };
     word.addEventListener('pointerenter', show);
     word.addEventListener('pointerleave', hide);

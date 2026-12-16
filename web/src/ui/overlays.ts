@@ -27,7 +27,15 @@ export function createOverlays(engine: CombatEngine, stage: BattleStage, layer: 
     const res = engine.activeResolveEvent;
     if (res !== slipFor) {
       slipFor = res;
-      for (const n of layer.querySelectorAll('.resolve-at')) n.remove();
+      for (const n of layer.querySelectorAll<HTMLElement>('.resolve-at')) {
+        const box = n.querySelector('.resolve');
+        if (!res && box && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          box.classList.add('leaving');
+          window.setTimeout(() => n.remove(), 240);
+        } else {
+          n.remove();
+        }
+      }
       // The verdict rises over the hero it struck, following them as the stage re-stages:
       // the hero on stage is the portrait.
       const hero = res && engine.heroes.find((h) => h.name === res.heroName);

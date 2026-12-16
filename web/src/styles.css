@@ -256,32 +256,34 @@ button:focus-visible {
   border: 1px solid var(--gold-mid);
   border-radius: var(--r-sm);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gold-light) 14%, transparent), 0 6px 18px rgba(0, 0, 0, 0.72);
-  transition: border-color .2s var(--ease), background .2s var(--ease), transform .12s var(--ease), color .2s;
+  transition: border-color .2s var(--ease), background .2s var(--ease), transform .12s var(--ease), box-shadow .16s var(--ease), color .2s, filter .14s;
 }
 
-.btn:hover {
+.btn:hover:not(:disabled) {
   border-color: var(--gold-bright);
   background: linear-gradient(180deg, var(--bronze-hover) 0%, var(--bronze-hover-deep) 100%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gold-light) 22%, transparent), 0 8px 22px rgba(0, 0, 0, 0.8);
   color: var(--text-bright);
 }
 
-.btn:active {
-  transform: translateY(1px);
+.btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+  filter: brightness(0.92);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gold-light) 10%, transparent), 0 2px 10px rgba(0, 0, 0, 0.8);
 }
 
-/* Only animate the entrance. Keep counters inside the enemy sequence. */
-:root.watching { --lb: 48px; }
-.watching .lb { transition: height .32s var(--ease); }
-:root:not(.watching) .rail,
-:root:not(.watching) .torch-wrap { transition: none; }
-/* While an enemy acts, only the turn ribbon stays: the flame and menu step out of the frame. */
-.util { transition: opacity .24s var(--ease); }
-:root.watching .util,
-:root.watching .torch-wrap {
+.hud-behind {
   opacity: 0;
   visibility: hidden;
-  transition: opacity .24s var(--ease), visibility 0s linear .24s;
+  transition: opacity .16s var(--ease), visibility 0s linear .16s;
 }
+
+.layer:not(.hud-behind) {
+  transition: opacity .18s var(--ease), visibility 0s linear 0s;
+}
+
+/* Smooth entrance into enemy exchanges and a crisp exit back to player control. */
+:root.watching { --lb: 48px; }
 .lb {
   position: absolute;
   left: 0;
@@ -289,6 +291,16 @@ button:focus-visible {
   height: calc(var(--lb) * var(--ui));
   background: var(--ink-deep);
   pointer-events: none;
+  transition: height .18s var(--ease);
+}
+.watching .lb { transition: height .32s var(--ease); }
+/* While an enemy acts, only the turn ribbon stays: the flame and menu step out of the frame. */
+.util { transition: opacity .22s var(--ease), visibility 0s linear 0s; }
+:root.watching .util,
+:root.watching .torch-wrap {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .24s var(--ease), visibility 0s linear .24s;
 }
 .lb.t { top: 0; }
 .lb.b { bottom: 0; }
@@ -316,7 +328,7 @@ button:focus-visible {
   background: var(--ink-well);
   border: 1.5px solid color-mix(in srgb, var(--gold-pale) 48%, transparent);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.82);
-  transition: transform .18s var(--ease), border-color .18s;
+  transition: transform .16s var(--ease), border-color .18s, box-shadow .18s;
 }
 
 .coin.foe {
@@ -326,10 +338,16 @@ button:focus-visible {
 .coin:hover {
   transform: translateY(-2px);
   border-color: var(--gold-bright);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--gold-base) 32%, transparent), 0 6px 16px rgba(0, 0, 0, 0.88);
 }
 
 .coin.foe:hover {
   border-color: var(--foe-soft);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--foe) 38%, transparent), 0 6px 16px rgba(0, 0, 0, 0.88);
+}
+
+.coin:active {
+  transform: translateY(0) scale(0.94);
 }
 
 .coin img.p {
@@ -381,7 +399,7 @@ button:focus-visible {
   width: 56px;
   height: 48px;
   color: var(--kw-torch);
-  transition: top .32s var(--ease);
+  transition: top .22s var(--ease), opacity .22s var(--ease), visibility 0s linear 0s;
   cursor: default;
 }
 
@@ -447,19 +465,24 @@ button:focus-visible {
   top: calc(100% + 4px);
   width: 380px;
   text-wrap: pretty;
-  transform: translateX(-50%);
+  transform: translate(-50%, -4px);
   padding: 16px 20px;
   border-radius: var(--r-md);
   border: 1.5px solid var(--gold-mid);
   background: linear-gradient(180deg, var(--ink-3) 0%, var(--ink) 100%);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gold-light) 14%, transparent), 0 18px 42px rgba(0, 0, 0, 0.9);
   pointer-events: none;
-  display: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .11s var(--ease), transform .11s var(--ease), visibility 0s linear .11s;
   text-align: left;
 }
 
 .torch-wrap:is(:hover, :focus) .torch-tip {
-  display: block;
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition: opacity .12s var(--ease), transform .12s var(--ease), visibility 0s linear 0s;
 }
 
 .torch-tip h4 {
@@ -495,12 +518,16 @@ button:focus-visible {
   place-items: center;
   color: var(--text-muted);
   filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.9)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
-  transition: color .18s, scale .18s var(--ease);
+  transition: color .18s, transform .22s var(--ease);
 }
 
 .ubtn:hover {
   color: var(--gold-bright);
-  scale: 1.06;
+  transform: rotate(22deg) scale(1.06);
+}
+
+.ubtn:active {
+  transform: rotate(22deg) scale(0.94);
 }
 
 /* ---------- Bottom-Center: Circular Gacha-Style Action Bar ---------- */
@@ -548,7 +575,16 @@ button:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: transform .36s var(--ease), opacity .28s var(--ease);
 }
+
+.action-bar.away .card-slot {
+  transform: translateY(18px);
+  opacity: 0;
+}
+
+.action-bar:not(.away) .card-slot:nth-child(2) { transition-delay: 35ms; }
+.action-bar:not(.away) .card-slot:nth-child(3) { transition-delay: 70ms; }
 
 .card {
   position: relative;
@@ -583,6 +619,11 @@ button:focus-visible {
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.9);
 }
 
+.card:active:not(.dark):not(.sel) {
+  transform: translateY(-1px) scale(0.96);
+  transition-duration: .08s;
+}
+
 /* Single clean bright border + warm ambient glow (no double-border ring!) */
 .card.sel {
   transform: translateY(-10px) scale(1.08);
@@ -593,12 +634,43 @@ button:focus-visible {
     0 14px 30px rgba(0, 0, 0, 0.92);
 }
 
+.card.sel:active:not(.dark) {
+  transform: translateY(-7px) scale(1.03);
+  transition-duration: .08s;
+}
+
 .action-bar.arming .card.sel {
   /* Pointing at the current target arms the selection: a tap there casts it. */
   transform: translateY(-14px) scale(1.12);
-  box-shadow:
-    0 0 40px color-mix(in srgb, var(--flame) 70%, transparent),
-    0 16px 32px rgba(0, 0, 0, 0.92);
+  animation: arm-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes arm-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 36px color-mix(in srgb, var(--flame) 64%, transparent),
+      0 16px 32px rgba(0, 0, 0, 0.92);
+  }
+  50% {
+    box-shadow:
+      0 0 46px color-mix(in srgb, var(--flame-pale) 80%, transparent),
+      0 16px 32px rgba(0, 0, 0, 0.92);
+  }
+}
+
+.card.casting::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--flame-pale);
+  pointer-events: none;
+  animation: cast-pulse .28s var(--ease) forwards;
+}
+
+@keyframes cast-pulse {
+  from { transform: scale(1); opacity: 0.95; }
+  to { transform: scale(1.26); opacity: 0; }
 }
 
 .card.sel .clip::after {
@@ -677,11 +749,34 @@ button:focus-visible {
 .card.ultimate:not(.dark) {
   border-color: color-mix(in srgb, var(--flame) 78%, transparent);
   box-shadow: 0 0 20px color-mix(in srgb, var(--flame) 34%, transparent), 0 8px 22px rgba(0, 0, 0, 0.85);
+  animation: ult-breathe 2.8s ease-in-out infinite;
+}
+
+@keyframes ult-breathe {
+  0%, 100% {
+    border-color: color-mix(in srgb, var(--flame) 72%, transparent);
+    box-shadow: 0 0 16px color-mix(in srgb, var(--flame) 28%, transparent), 0 8px 22px rgba(0, 0, 0, 0.85);
+  }
+  50% {
+    border-color: var(--flame-pale);
+    box-shadow: 0 0 28px color-mix(in srgb, var(--flame) 54%, transparent), 0 8px 22px rgba(0, 0, 0, 0.85);
+  }
 }
 
 .card.ultimate.sel:not(.dark) {
   border-color: var(--flame-pale);
+  animation: none;
   box-shadow: 0 0 28px color-mix(in srgb, var(--flame) 50%, transparent), 0 14px 30px rgba(0, 0, 0, 0.92);
+}
+
+.card.charged {
+  animation: charged-pop .44s var(--spring);
+}
+
+@keyframes charged-pop {
+  0% { scale: 1; }
+  40% { scale: 1.08; }
+  100% { scale: 1; }
 }
 
 .card.charged .clip::before {
@@ -696,7 +791,7 @@ button:focus-visible {
 
 @keyframes charged { to { opacity: 0; } }
 
-/* Instant, Crisp Ability Tooltip — zero delay, zero intro animation, separate sentence lines */
+/* Zero hover delay with a crisp ink-settle and quiet fade-out. */
 .card-tip {
   position: absolute;
   left: 50%;
@@ -704,7 +799,7 @@ button:focus-visible {
   width: max-content;
   min-width: 220px;
   max-width: 390px;
-  transform: translateX(-50%);
+  transform: translate(-50%, 4px);
   padding: 18px 22px;
   border-radius: var(--r-md);
   border: 1.5px solid var(--gold-mid);
@@ -714,11 +809,20 @@ button:focus-visible {
     0 18px 42px rgba(0, 0, 0, 0.9);
   text-align: left;
   pointer-events: none;
-  display: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .11s var(--ease), transform .11s var(--ease), visibility 0s linear .11s, left .12s var(--ease);
+}
+
+.card-tip.snap {
+  transition: none;
 }
 
 .card-tip.on {
-  display: block;
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition: opacity .095s var(--ease), transform .095s var(--ease), visibility 0s linear 0s, left .12s var(--ease);
 }
 
 /* Pointer caret anchored to the hovered medallion below */
@@ -802,7 +906,18 @@ button:focus-visible {
   top: 0;
   width: 108px;
   zoom: var(--ui);
-  transition: width .24s var(--ease), left .24s var(--ease);
+  animation: bar-in .15s var(--ease) both;
+  transition: width .24s var(--ease), left .24s var(--ease), opacity .14s var(--ease);
+}
+
+.wbar.leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes bar-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
 }
 
 .wbar.tgt {
@@ -849,12 +964,27 @@ button:focus-visible {
   transition: width .42s var(--ease), left .42s var(--ease);
 }
 
+.wbar .track .trail {
+  background: color-mix(in srgb, var(--text-bright) 72%, var(--foe-soft));
+  transition: width .55s var(--ease) .18s;
+}
+
 .wbar .track .f {
   background: linear-gradient(180deg, var(--foe-hi) 0%, var(--foe-mid) 55%, var(--foe-lo) 100%);
 }
 
 .wbar.ally .track .f {
   background: linear-gradient(180deg, var(--ally-hi) 0%, var(--ally-mid) 55%, var(--ally-lo) 100%);
+}
+
+.wbar .dmg {
+  display: inline-flex;
+  animation: lethal-pulse 1.3s ease-in-out infinite;
+}
+
+@keyframes lethal-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.92; }
+  50% { transform: scale(1.1); opacity: 1; }
 }
 
 .status-icon {
@@ -864,14 +994,25 @@ button:focus-visible {
   border-radius: var(--r-sm);
   padding: 4px;
   margin: -4px;
+  transition: transform .15s var(--ease), filter .15s;
+}
+
+.status-icon:hover {
+  transform: scale(1.14);
+  filter: brightness(1.18);
+}
+
+.status-icon:active {
+  transform: scale(0.94);
 }
 
 .status-tip {
-  display: none;
+  opacity: 0;
+  visibility: hidden;
   position: absolute;
   bottom: calc(100% + 8px);
   left: calc(50% + var(--tip-offset));
-  translate: -50% 0;
+  translate: -50% 4px;
   width: max-content;
   max-width: 320px;
   white-space: pre-line;
@@ -884,6 +1025,7 @@ button:focus-visible {
   border-radius: var(--r-sm);
   box-shadow: 0 4px 14px #0009;
   pointer-events: none;
+  transition: opacity .1s var(--ease), translate .1s var(--ease), visibility 0s linear .1s;
 }
 
 .status-tip > span {
@@ -897,10 +1039,16 @@ button:focus-visible {
 .tip-below .status-tip {
   top: calc(100% + 24px);
   bottom: auto;
+  translate: -50% -4px;
 }
 
 .status-icon:hover .status-tip,
-.layer:not(:has(.status-icon:hover)) .status-icon:focus .status-tip { display: block; }
+.layer:not(:has(.status-icon:hover)) .status-icon:focus .status-tip {
+  opacity: 1;
+  visibility: visible;
+  translate: -50% 0;
+  transition: opacity .11s var(--ease), translate .11s var(--ease), visibility 0s linear 0s;
+}
 .anchor:has(.status-icon:is(:hover, :focus)) { z-index: 1; }
 
 .wbar .track .p {
@@ -952,7 +1100,16 @@ button:focus-visible {
   place-items: center;
   background: color-mix(in srgb, var(--ink-deep) 62%, transparent);
   pointer-events: auto;
+  animation: backdrop-in .16s var(--ease) both;
 }
+
+.backdrop.closing {
+  pointer-events: none;
+  animation: backdrop-out .14s var(--ease) forwards;
+}
+
+@keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes backdrop-out { from { opacity: 1; } to { opacity: 0; } }
 
 .profile {
   position: relative;
@@ -964,6 +1121,47 @@ button:focus-visible {
   display: grid;
   grid-template-columns: 236px 1fr;
   overflow: hidden;
+  animation: modal-in .2s var(--ease) both;
+}
+
+.backdrop.closing .profile,
+.backdrop.closing .menu-modal {
+  animation: modal-out .14s var(--ease) forwards;
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes modal-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: scale(0.97) translateY(6px); }
+}
+
+.profile.step-next,
+.profile.step-prev {
+  animation: none;
+}
+
+.profile.step-next .profile-left,
+.profile.step-next .profile-right {
+  animation: step-next .18s var(--ease) both;
+}
+
+.profile.step-prev .profile-left,
+.profile.step-prev .profile-right {
+  animation: step-prev .18s var(--ease) both;
+}
+
+@keyframes step-next {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes step-prev {
+  from { opacity: 0; transform: translateX(-12px); }
+  to { opacity: 1; transform: none; }
 }
 
 .profile-left {
@@ -1113,12 +1311,30 @@ button:focus-visible {
   color: var(--text);
 }
 
-.profile-ab .kw[tabindex] { cursor: help; }
+.profile-ab .kw[tabindex] {
+  cursor: help;
+  text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+  transition: filter .15s, text-decoration-color .15s;
+}
+
+.profile-ab .kw[tabindex]:is(:hover, :focus) {
+  filter: brightness(1.18);
+  text-decoration-color: currentColor;
+}
+
 .enemy-keyword-tip {
   bottom: auto;
-  translate: none;
+  translate: 0 4px;
   color: var(--text);
   z-index: 1;
+}
+
+.enemy-keyword-tip.on {
+  opacity: 1;
+  visibility: visible;
+  translate: 0 0;
+  transition: opacity .11s var(--ease), translate .11s var(--ease), visibility 0s linear 0s;
 }
 
 /* ---------- Lightweight Battle Menu Modal ---------- */
@@ -1131,6 +1347,7 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  animation: modal-in .2s var(--ease) both;
 }
 
 .menu-modal .menu-relic {
@@ -1181,10 +1398,29 @@ button:focus-visible {
 
 .menu-modal .btn:hover {
   background: color-mix(in srgb, var(--gold-base) 9%, var(--ink-3));
+  box-shadow: none;
+}
+
+.menu-modal .btn:active {
+  transform: none;
+  filter: none;
+  background: color-mix(in srgb, var(--gold-base) 15%, var(--ink-2));
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 .menu-modal .btn.armed {
   color: var(--foe-soft);
+  background: color-mix(in srgb, var(--foe-lo) 42%, var(--ink-2));
+  animation: arm-nudge .28s var(--ease);
+}
+
+.menu-modal .btn.armed:hover {
+  background: color-mix(in srgb, var(--foe-lo) 58%, var(--ink-2));
+}
+
+@keyframes arm-nudge {
+  25% { translate: -4px 0; }
+  60% { translate: 3px 0; }
 }
 
 .menu-modal .btn:last-child {
@@ -1300,6 +1536,32 @@ button:focus-visible {
 
 @keyframes resolveRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
+.resolve.leaving {
+  animation: resolveFade .22s var(--ease) forwards;
+}
+
+@keyframes resolveFade {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-6px); }
+}
+
+.screen-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--ink-page);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.screen-veil.flash {
+  animation: screen-veil .32s var(--ease) forwards;
+}
+
+@keyframes screen-veil {
+  0% { opacity: 0.68; }
+  100% { opacity: 0; }
+}
+
 .resolve h3 {
   margin: 0;
   font-size: 34px;
@@ -1368,8 +1630,13 @@ button:focus-visible {
 }
 
 .title .key {
+  opacity: 0;
   animation: kb 14s ease-in-out infinite alternate;
-  transition: background-image 1s;
+  transition: opacity 1.1s ease-in-out;
+}
+
+.title .key.on {
+  opacity: 1;
 }
 
 @keyframes kb {
@@ -1390,6 +1657,12 @@ button:focus-visible {
   left: min(82px, calc(6vw / var(--ui)));
   bottom: 138px;
   text-align: center;
+  animation: title-rise .6s var(--ease) both;
+}
+
+@keyframes title-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
 }
 
 .title-lockup h1 {
@@ -1459,6 +1732,17 @@ button:focus-visible {
   object-position: 50% 18%;
   border: 1.5px solid var(--gold-dim);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.82);
+  transition: transform .16s var(--ease), border-color .16s, box-shadow .16s;
+}
+
+.shrine-hero:is(:hover, :focus) img {
+  transform: translateY(-2px);
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--gold-base) 30%, transparent), 0 6px 14px rgba(0, 0, 0, 0.88);
+}
+
+.shrine-hero:active img {
+  transform: translateY(0) scale(0.95);
 }
 
 .shrine-hero.frayed img {
@@ -1499,8 +1783,9 @@ button:focus-visible {
   position: absolute;
   top: calc(100% + 12px);
   left: 50%;
-  transform: translateX(-50%);
-  display: none;
+  transform: translate(-50%, -4px);
+  opacity: 0;
+  visibility: hidden;
   padding: 12px 20px;
   background: var(--ink-2);
   border: 1px solid var(--gold-mid);
@@ -1509,6 +1794,7 @@ button:focus-visible {
   white-space: pre;
   pointer-events: none;
   box-shadow: 0 12px 24px rgba(0, 0, 0, .7);
+  transition: opacity .11s var(--ease), transform .11s var(--ease), visibility 0s linear .11s;
 }
 
 .shrine-hero .condition > strong:first-child {
@@ -1521,13 +1807,15 @@ button:focus-visible {
   position: absolute;
   top: calc(100% + 10px);
   left: 50%;
-  transform: translateX(-50%);
-  display: none;
+  transform: translate(-50%, -4px);
+  opacity: 0;
+  visibility: hidden;
   font-size: var(--fs-md);
   white-space: pre;
   pointer-events: none;
   color: var(--text-bright);
   text-shadow: 0 1px 4px var(--ink-deep), 0 2px 12px var(--ink-deep);
+  transition: opacity .11s var(--ease), transform .11s var(--ease), visibility 0s linear .11s;
 }
 
 .shrine-flame .condition > strong:first-child {
@@ -1537,8 +1825,16 @@ button:focus-visible {
   line-height: 1.1;
 }
 
-.shrine-party button:is(:hover, :focus) .condition { display: block; }
-.shrine-party:has(button:hover) button:not(:hover) .condition { display: none; }
+.shrine-party button:is(:hover, :focus) .condition {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition: opacity .12s var(--ease), transform .12s var(--ease), visibility 0s linear 0s;
+}
+.shrine-party:has(button:hover) button:not(:hover) .condition {
+  opacity: 0;
+  visibility: hidden;
+}
 .shrine-party:has(.shrine-flame:is(:hover, :focus)) + .shrine-cap h2 { visibility: hidden; }
 
 .shrine-flame {
@@ -1599,8 +1895,9 @@ button:focus-visible {
   position: absolute;
   top: calc(100% + 8px);
   left: 50%;
-  translate: -50% 0;
-  display: none;
+  translate: -50% -4px;
+  opacity: 0;
+  visibility: hidden;
   padding: 4px 12px;
   border-radius: var(--r-sm);
   border: 1px solid var(--gold-mid);
@@ -1614,9 +1911,15 @@ button:focus-visible {
   color: var(--gold-pale);
   pointer-events: none;
   z-index: 2;
+  transition: opacity .1s var(--ease), translate .1s var(--ease), visibility 0s linear .1s;
 }
 
-.path-marks i:hover .mark-tip { display: block; }
+.path-marks i:hover .mark-tip {
+  opacity: 1;
+  visibility: visible;
+  translate: -50% 0;
+  transition: opacity .12s var(--ease), translate .12s var(--ease), visibility 0s linear 0s;
+}
 .path-marks i.here, .path-marks i.fell { color: var(--flame-pale); }
 .path-marks i:is(.here, .fell) > svg, .path-marks i:is(.here, .fell)::after {
   filter: drop-shadow(0 0 6px var(--flame));
@@ -1701,6 +2004,15 @@ button:focus-visible {
   box-shadow: 0 0 0 2px var(--flame-pale), 0 0 26px color-mix(in srgb, var(--flame) 54%, transparent), 0 12px 24px rgba(0, 0, 0, .8);
 }
 
+.offer:active:not([data-unavailable="true"]) .offer-face {
+  transform: translateY(-7px) scale(0.975);
+  transition-duration: .08s;
+}
+
+.offer.deny .offer-face {
+  animation: deny .36s ease;
+}
+
 .offer-name {
   display: block;
   margin-bottom: 4px;
@@ -1772,6 +2084,7 @@ button:focus-visible {
   font-size: 20px;
   line-height: 1.22;
   box-shadow: 0 10px 24px rgba(0, 0, 0, .75);
+  transition: left .18s var(--ease);
 }
 
 .shrine-cap .btn {
@@ -1793,13 +2106,33 @@ button:focus-visible {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .offer { animation: offer-in .32s var(--ease) calc(var(--i, 0) * 55ms) both; }
   .offer-result { animation: claim .38s var(--ease); }
+  .offer-result .offer-face { animation: claim-seal .55s var(--ease); }
   .shrine-cap p { animation: prepare-fade .3s .16s backwards; }
+  .result-center b { animation: title-rise .48s var(--ease) both; }
+  .result-path .path-marks i { animation: mark-pop .3s var(--ease) calc(140ms + var(--i, 0) * 55ms) both; }
+  .result-center .btn { animation: prepare-fade .35s .42s backwards; }
+}
+
+@keyframes offer-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes claim {
   from { transform: translateX(calc(var(--slot) * var(--spacing))); }
   to { transform: translateX(0); }
+}
+
+@keyframes claim-seal {
+  0% { box-shadow: 0 0 0 2px var(--flame-pale), 0 0 46px color-mix(in srgb, var(--flame-pale) 85%, transparent), 0 12px 24px rgba(0, 0, 0, .8); }
+  100% { box-shadow: 0 0 0 2px var(--flame-pale), 0 0 26px color-mix(in srgb, var(--flame) 54%, transparent), 0 12px 24px rgba(0, 0, 0, .8); }
+}
+
+@keyframes mark-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.84); }
+  to { opacity: 1; transform: none; }
 }
 
 @media (max-width: 659px) {
@@ -1867,9 +2200,14 @@ button:focus-visible {
   height: 80px;
   color: var(--gold-base);
   font-size: 44px;
+  transition: color .16s var(--ease), transform .14s var(--ease);
 }
 
 .profile-browse button:hover { color: var(--gold-pale); }
+.profile-browse button:first-child:hover { transform: translateX(-2px); }
+.profile-browse button:last-child:hover { transform: translateX(2px); }
+.profile-browse button:first-child:active { transform: translateX(-4px) scale(0.92); }
+.profile-browse button:last-child:active { transform: translateX(4px) scale(0.92); }
 
 /* Interim glyph faces use the same charge mask as future illustrations. */
 .card .clip img[src^="data:image/svg"], .profile-ab .ab-orb[src^="data:image/svg"] {
@@ -1881,3 +2219,40 @@ button:focus-visible {
 .card.skill { --face: var(--block-lo); }
 .card.ultimate { --face: var(--foe-lo); }
 .profile-ab .ab-orb[src^="data:image/svg"] { padding: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .title .key,
+  .title-lockup,
+  .card.ultimate:not(.dark),
+  .action-bar.arming .card.sel,
+  .card.charged,
+  .card.casting::after,
+  .card.deny,
+  .offer.deny .offer-face,
+  .wbar,
+  .wbar .dmg,
+  .wbar .track .p,
+  .backdrop,
+  .profile,
+  .profile .profile-left,
+  .profile .profile-right,
+  .menu-modal,
+  .menu-modal .btn.armed,
+  .resolve,
+  .screen-veil {
+    animation: none !important;
+  }
+  .card-tip,
+  .torch-tip,
+  .status-tip,
+  .mark-tip,
+  .shrine-hero .condition,
+  .shrine-flame .condition,
+  .shrine-cap .detail,
+  .wbar,
+  .wbar .track .trail,
+  .card-slot {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+}

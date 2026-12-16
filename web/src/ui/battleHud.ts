@@ -45,14 +45,14 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
 
   menuBtn.addEventListener('click', () => {
     sound.unlock();
-    sound.playCardSelect();
+    sound.playModal();
     modals().openMenu();
   });
 
   // ---------- Stage hooks: tap heroes to inspect; hold or right-click enemies to inspect ----------
   const inspect = (id: string) => {
     sound.unlock();
-    sound.playCardSelect();
+    sound.playModal();
     modals().openProfile(id);
   };
   stage.onRightClickUnit = inspect;
@@ -81,14 +81,14 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     if (!u || u.currentHP <= 0) return;
     const a = engine.selectedAbility;
     if (!engine.isPlayerTurn || !a) {
-      if (u.isHero) { sound.playCardSelect(); modals().openProfile(id); }
+      if (u.isHero) { sound.playModal(); modals().openProfile(id); }
       return;
     }
     const scope = a.targetScope;
     const enemyScope = scope === 'singleEnemy' || scope === 'allEnemies';
     // Tapping a hero when not targeting allies immediately opens their Profile modal.
     if (u.isHero && (enemyScope || (scope === 'self' && id !== engine.activeUnitId))) {
-      sound.playCardSelect();
+      sound.playModal();
       modals().openProfile(id);
       return;
     }
@@ -96,6 +96,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     const all = scope === 'allEnemies' || scope === 'allAllies';
     if (hl.has(id) && (all || engine.selectedTargetId === id)) {
       sound.unlock();
+      sound.playConfirm();
       void engine.confirmSelectedAbility();
       return;
     }
@@ -106,6 +107,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
       return;
     }
     if (u.isHero !== !enemyScope || all) return;
+    if (engine.selectedTargetId !== id) sound.playTargetTick();
     engine.tapUnit(id);
   };
 
@@ -119,6 +121,15 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     if (rail.dataset.key === key) return;
     rail.dataset.key = key;
 
+    const prevLefts = new Map<string, number>();
+    const prevSeen = new Map<string, number>();
+    for (const c of rail.querySelectorAll<HTMLElement>('.coin')) {
+      const id = c.dataset.id!;
+      const n = prevSeen.get(id) ?? 0;
+      prevSeen.set(id, n + 1);
+      prevLefts.set(`${id}#${n}`, c.getBoundingClientRect().left);
+    }
+
     rail.innerHTML = order
       .map((id, i) => {
         const u = engine.unitById(id)!;
@@ -127,15 +138,36 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
       })
       .join('');
 
+    const animateRail = prevLefts.size > 0 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const nextSeen = new Map<string, number>();
     for (const c of rail.querySelectorAll<HTMLElement>('.coin')) {
       const id = c.dataset.id!;
+      const n = nextSeen.get(id) ?? 0;
+      nextSeen.set(id, n + 1);
+      if (animateRail) {
+        const oldLeft = prevLefts.get(`${id}#${n}`);
+        if (oldLeft !== undefined) {
+          const dx = oldLeft - c.getBoundingClientRect().left;
+          if (Math.abs(dx) > 1) {
+            c.animate(
+              [{ transform: `translateX(${dx}px)` }, { transform: 'none' }],
+              { duration: 240, easing: 'cubic-bezier(.2, .85, .25, 1)' }
+            );
+          }
+        } else {
+          c.animate(
+            [{ opacity: 0, transform: 'translateX(14px)' }, { opacity: 1, transform: 'none' }],
+            { duration: 220, easing: 'cubic-bezier(.2, .85, .25, 1)' }
+          );
+        }
+      }
       c.addEventListener('pointerenter', () => { stage.setHoveredUnit(id); worldBars.peek(id); });
       c.addEventListener('pointerleave', () => { stage.setHoveredUnit(null); worldBars.peek(null); });
       holdable(
         c,
         {
-          tap: () => { sound.playCardSelect(); modals().openProfile(id); },
-          sheet: () => modals().openProfile(id)
+          tap: () => { sound.playModal(); modals().openProfile(id); },
+          sheet: () => { sound.playModal(); modals().openProfile(id); }
         },
         gate
       );
@@ -163,7 +195,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   function render() {
     const player = engine.isPlayerTurn;
     layers.hud.inert = modals().anyOpen;
-    layers.hud.style.visibility = modals().anyOpen ? 'hidden' : '';
+    layers.hud.classList.toggle('hud-behind', modals().anyOpen);
     root.style.setProperty('--lamp', (0.76 + (engine.torchlight / TORCH_MAX) * 0.32).toFixed(2));
     renderRail();
     syncTorchBar();

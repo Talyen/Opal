@@ -73,7 +73,14 @@ async function bootstrap() {
   const modalL = el('div', 'layer');
   const screens = el('div', 'layer');
   const overlay = el('div', 'layer pass');
-  ui.append(worldL, lbT, lbB, hud, modalL, screens, overlay);
+  const veil = el('div', 'screen-veil pass');
+  ui.append(worldL, lbT, lbB, hud, modalL, screens, overlay, veil);
+
+  const flashVeil = () => {
+    veil.classList.remove('flash');
+    void veil.offsetWidth;
+    veil.classList.add('flash');
+  };
 
   const ctx: UiContext = { engine, stage, root, gate: { suppressUntil: 0 } };
   let modals: Modals | null = null;
@@ -99,6 +106,7 @@ async function bootstrap() {
 
   // ---------- Frame sync ----------
   let current: string | null = null;
+  let lastScreen: string | null = null;
   function renderUI() {
     stage.sync();
     renderOverlays();
@@ -106,6 +114,8 @@ async function bootstrap() {
     hud.style.display = battle ? '' : 'none';
     worldL.style.display = battle ? '' : 'none';
     root.classList.toggle('watching', engine.inEnemySequence);
+    if (lastScreen !== null && lastScreen !== engine.screen) flashVeil();
+    lastScreen = engine.screen;
     if (battle) {
       if (current !== 'battle') {
         titleScreen.stop();
