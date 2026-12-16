@@ -1,7 +1,7 @@
 import type { VFXStyle } from './types';
 
 const lengths = {
-  select: 0.15, deny: 0.14, confirm: 0.24, modal: 0.16, tick: 0.06,
+  select: 0.15, deny: 0.14, confirm: 0.24, modal: 0.16, modalClose: 0.14, tick: 0.06,
   support: 0.72, mantle: 0.78, dread: 0.5, hit: 0.4,
   heavy: 0.4, ultimate: 1.3, virtue: 1.7, affliction: 1.7
 };
@@ -129,6 +129,7 @@ class SoundEngine {
   playDeny() { this.play('deny'); }
   playConfirm() { this.play('confirm'); }
   playModal() { this.play('modal'); }
+  playModalClose() { this.play('modalClose'); }
   playTargetTick() { this.play('tick'); }
   playUltimateCutIn() { this.play('ultimate'); }
   playResolveBell(isVirtuous: boolean) { this.play(isVirtuous ? 'virtue' : 'affliction'); }
@@ -150,6 +151,7 @@ class Synth {
       case 'deny': return this.playDeny();
       case 'confirm': return this.playConfirm();
       case 'modal': return this.playModal();
+      case 'modalClose': return this.playModalClose();
       case 'tick': return this.playTargetTick();
       case 'ultimate': return this.playUltimateCutIn();
       case 'virtue':
@@ -214,19 +216,36 @@ class Synth {
 
   playModal() {
     const now = this.ctx.currentTime;
-    // Quiet parchment/stone settle for Profile & Battle Menu
-    this.playNoiseBurst(0.07, 900, 0.075);
+    // Quiet rising parchment/stone settle when opening Profile or Battle Menu
+    this.playNoiseBurst(0.065, 1050, 0.07);
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(330, now);
-    osc.frequency.exponentialRampToValueAtTime(260, now + 0.12);
+    osc.frequency.setValueAtTime(270, now);
+    osc.frequency.exponentialRampToValueAtTime(340, now + 0.11);
     g.gain.setValueAtTime(0.045, now);
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
     osc.connect(g);
     g.connect(this.masterGain);
     osc.start(now);
     osc.stop(now + 0.15);
+  }
+
+  playModalClose() {
+    const now = this.ctx.currentTime;
+    // Softer descending settle when dismissing Profile or Battle Menu
+    this.playNoiseBurst(0.055, 780, 0.055);
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(290, now);
+    osc.frequency.exponentialRampToValueAtTime(215, now + 0.1);
+    g.gain.setValueAtTime(0.038, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.13);
   }
 
   playTargetTick() {

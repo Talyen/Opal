@@ -183,7 +183,43 @@ function cardFace(offer: EventOffer) {
 
 function offerDetail(offer: EventOffer, outcome = false) {
   const text = outcome ? offer.outcome ?? offer.detail : offer.detail;
-  return `<strong class="offer-name">${offer.title}</strong>${formatLines(text)}`;
+  return `<div class="detail-inner"><strong class="offer-name">${offer.title}</strong>${formatLines(text)}</div>`;
+}
+
+function syncPartyStrip(host: HTMLElement, engine: CombatEngine) {
+  const heroes = host.querySelectorAll<HTMLElement>('.shrine-hero');
+  engine.heroes.forEach((h, i) => {
+    const el = heroes[i];
+    if (!el) return;
+    const dead = h.currentHP <= 0;
+    const tier = getEffectiveSanityTier(h);
+    el.className = `shrine-hero ${dead ? 'fallen' : tier}`;
+    const fill = el.querySelector<HTMLElement>('.bar i:first-child');
+    const rec = el.querySelector<HTMLElement>('.recovery');
+    if (fill) fill.style.width = `${pct(h)}%`;
+    if (rec) rec.style.width = '0%';
+    const cond = el.querySelector<HTMLElement>('.condition');
+    if (cond) {
+      const text = dead ? 'Fallen' : `Health ${h.currentHP}/${h.maxHP}\nSanity ${h.sanity}/${SANITY_MAX}`;
+      cond.innerHTML = `<strong>${h.name}</strong>${highlightKeywords(text)}`;
+    }
+  });
+  const flame = host.querySelector<HTMLElement>('.shrine-flame');
+  if (flame) {
+    const prevT = parseFloat(flame.style.getPropertyValue('--t') || '0');
+    const t = engine.torchlight;
+    const nextT = t / TORCH_MAX;
+    flame.style.setProperty('--t', nextT.toFixed(2));
+    flame.classList.remove('gain', 'flinch', 'flare');
+    flame.classList.toggle('low', t >= TORCH_FAILING && t < TORCH_GUTTERING);
+    flame.classList.toggle('fail', t < TORCH_FAILING);
+    if (Math.abs(nextT - prevT) > 0.001) {
+      void flame.offsetWidth;
+      flame.classList.add(nextT > prevT ? 'flare' : 'flinch');
+    }
+    const cond = flame.querySelector<HTMLElement>('.condition');
+    if (cond) cond.innerHTML = `<strong>Torch ${t} / ${TORCH_MAX}</strong>${torchCopy(t).name}`;
+  }
 }
 
 export function createEventScreen(engine: CombatEngine, host: HTMLElement, battleBackdrop: () => string) {
@@ -193,7 +229,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
   let skip = false;
   let scene = '';
 
-  function select(index: number) {
+  function select(index: number, animateDetail = true) {
     selected = index;
     const offer = offers[index];
     host.querySelectorAll<HTMLButtonElement>('.offer').forEach((card, i) => {
@@ -205,6 +241,10 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     const detail = host.querySelector<HTMLElement>('#offer-detail')!;
     detail.style.setProperty('--slot', String(index - 1));
     detail.innerHTML = offerDetail(offer);
+    if (animateDetail) {
+      const inner = detail.firstElementChild;
+      inner?.classList.add('swap');
+    }
     const confirm = host.querySelector<HTMLButtonElement>('#s-confirm')!;
     confirm.textContent = skip ? event.continueLabel : offer.cta;
     confirm.disabled = !skip && !!offer.unavailable;
@@ -225,6 +265,42 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
   function render() {
     const result = event.resultText(engine);
     const chosen = offers.find((o) => o.id === engine.takenOffer);
+    const existingCap = result ? host.querySelector<HTMLElement>('.screen.shrine .shrine-cap') : null;
+    if (result && existingCap) {
+      // Keep the party strip alive so Health bars fill into their recovery preview and the flame flares.
+      syncPartyStrip(host, engine);
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const ghosts = reduced || !chosen
+        ? ''
+        : offers
+            .map((o, i) =>
+              o.id === chosen.id
+                ? ''
+                : `<div class="offer-out" style="--slot:${i - 1}" data-id="${o.id}" aria-hidden="true">${cardFace(o).replace('offer-face', 'offer-face-out')}</div>`
+            )
+            .join('');
+      const chosenCard = chosen
+        ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${offers.indexOf(chosen) - 1}">${cardFace(chosen)}</div>`
+        : '';
+      existingCap.innerHTML = `
+        <h2 class="heading-swap">${event.resultHeading}</h2>
+        <div class="offer-row">${ghosts}${chosenCard}</div>
+        ${event === SPOILS && chosen
+          ? `<div class="detail detail-result" style="--slot:0">${offerDetail(chosen, true)}</div>`
+          : `<p>${result}</p>`}
+        <button type="button" class="btn" id="s-go">${event.continueLabel}</button>`;
+      if (ghosts) {
+        window.setTimeout(() => {
+          for (const g of existingCap.querySelectorAll('.offer-out')) g.remove();
+        }, 200);
+      }
+      existingCap.querySelector('.btn')!.addEventListener('click', () => {
+        sound.playConfirm();
+        event.finish(engine);
+      });
+      return;
+    }
+
     const cards = chosen
       ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${offers.indexOf(chosen) - 1}">${cardFace(chosen)}</div>`
       : offers.map((o, i) => `<button type="button" class="offer" style="--i:${i}" data-id="${o.id}" aria-label="${o.title}" data-unavailable="${!!o.unavailable}">${cardFace(o)}</button>`).join('');
@@ -237,10 +313,10 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         <div class="offer-row">${cards}</div>
         ${result
           ? `${event === SPOILS && chosen
-              ? `<div class="detail" style="--slot:0">${offerDetail(chosen, true)}</div>`
+              ? `<div class="detail detail-result" style="--slot:0">${offerDetail(chosen, true)}</div>`
               : `<p>${result}</p>`}
              <button type="button" class="btn" id="s-go">${event.continueLabel}</button>`
-          : `<div class="detail" id="offer-detail" role="tooltip" aria-live="polite"></div>
+          : `<div class="detail detail-in" id="offer-detail" role="tooltip" aria-live="polite"></div>
              <button type="button" class="btn" id="s-confirm"></button>`}
       </div>
     </div>`;
@@ -254,7 +330,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
 
     const first = offers.findIndex((offer) => !offer.unavailable);
     skip = first < 0;
-    select(skip ? 0 : first);
+    select(skip ? 0 : first, false);
     host.querySelectorAll<HTMLButtonElement>('.offer').forEach((card, i) => {
       // A tap always inspects, even on the initial card. Only the named action commits.
       card.addEventListener('pointerenter', (e) => {
@@ -276,6 +352,15 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         if (selected !== i) {
           sound.playCardSelect();
           select(i);
+        } else {
+          // Clicking the already-selected card quietly draws the eye to the named commit button.
+          const confirm = host.querySelector<HTMLButtonElement>('#s-confirm');
+          if (confirm && !confirm.disabled) {
+            sound.playTargetTick();
+            confirm.classList.remove('nudge');
+            void confirm.offsetWidth;
+            confirm.classList.add('nudge');
+          }
         }
       });
     });

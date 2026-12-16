@@ -75,14 +75,14 @@ test('Riposte holds a wide stance, then returns through Lunge with bounded decod
   const skill = page.locator('.card.skill');
   await skill.click();
   await expect(skill).toHaveAttribute('aria-pressed', 'true');
-  await expect(bar).toHaveCSS('height', '0px');
+  await expect.poll(() => bar.evaluate((el) => el.getBoundingClientRect().height)).toBe(0);
   await skill.click();
   await waitForPlayerTurn(page, 'hero_crimson');
   await page.waitForFunction(() => {
     const info = window.__OPALESCENT_STAGE__.actor('hero_duelist')!.inspectMotion();
     return info.motion === 'riposte' && info.frame === 47;
   });
-  await expect(bar).toHaveCSS('height', '0px');
+  await expect.poll(() => bar.evaluate((el) => el.getBoundingClientRect().height)).toBe(0);
   const result = await page.evaluate(async () => {
     const e = window.__OPALESCENT_ENGINE__;
     const a = window.__OPALESCENT_STAGE__.actor('hero_duelist')!;
@@ -116,7 +116,7 @@ test('Riposte holds a wide stance, then returns through Lunge with bounded decod
   expect(peak).toBeGreaterThanOrEqual(1);
   expect(peak).toBeLessThanOrEqual(2);
   expect(rest).toEqual({ attack: true, enemyBars: true, heroBars: false, counterBars: true, released: true });
-  await expect(bar).toHaveCSS('height', '0px');
+  await expect.poll(() => bar.evaluate((el) => el.getBoundingClientRect().height)).toBe(0);
 });
 
 test('consecutive enemies keep the cinematic bars until the next hero', async ({ page }) => {

@@ -8,11 +8,23 @@ export function createOverlays(engine: CombatEngine, stage: BattleStage, layer: 
   let slipFor: unknown = null;
   let phaseFor: unknown = null;
 
+  const dismissOverlay = (selector: string) => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (const n of layer.querySelectorAll<HTMLElement>(selector)) {
+      if (reduced || n.classList.contains('leaving')) {
+        n.remove();
+      } else {
+        n.classList.add('leaving');
+        window.setTimeout(() => n.remove(), 190);
+      }
+    }
+  };
+
   return function render() {
     const ult = engine.activeUltimateBanner;
     if (ult && !ultShown) {
       ultShown = true;
-      layer.querySelector('.ult')?.remove();
+      for (const n of layer.querySelectorAll('.ult')) n.remove();
       layer.appendChild(
         el(
           'div',
@@ -22,7 +34,7 @@ export function createOverlays(engine: CombatEngine, stage: BattleStage, layer: 
       );
     } else if (!ult && ultShown) {
       ultShown = false;
-      layer.querySelector('.ult')?.remove();
+      dismissOverlay('.ult');
     }
     const res = engine.activeResolveEvent;
     if (res !== slipFor) {
@@ -63,8 +75,10 @@ export function createOverlays(engine: CombatEngine, stage: BattleStage, layer: 
     const ph = engine.activePhaseBanner;
     if (ph !== phaseFor) {
       phaseFor = ph;
-      for (const n of layer.querySelectorAll('.phase-veil')) n.remove();
-      if (ph) {
+      if (!ph) {
+        dismissOverlay('.phase-veil');
+      } else {
+        for (const n of layer.querySelectorAll('.phase-veil')) n.remove();
         // The world darkens around the words, so they read on any part of the scene.
         layer.appendChild(
           el('div', 'phase-veil', `<div class="phase z"><div class="k">${ph.bossName}</div><h2>${cap(ph.title.toLowerCase())}</h2><p>${ph.subtitle}</p></div>`)

@@ -65,11 +65,17 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     // Mirrors onTapUnit's confirm rule.
     return a.targetScope === 'allEnemies' || a.targetScope === 'allAllies' || engine.selectedTargetId === hoveredUnit;
   };
+  const syncRailHover = () => {
+    for (const c of rail.querySelectorAll<HTMLElement>('.coin')) {
+      c.classList.toggle('peeking', hoveredUnit !== null && c.dataset.id === hoveredUnit);
+    }
+  };
   stage.onHoverUnit = (id, hovered) => {
     if (hovered) hoveredUnit = id;
     else if (hoveredUnit === id) hoveredUnit = null;
     worldBars.peek(hoveredUnit);
     actionBar.arm(armed());
+    syncRailHover();
   };
   stage.onHoldUnit = inspect;
   stage.onHoldEndUnit = () => {
@@ -97,6 +103,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     if (hl.has(id) && (all || engine.selectedTargetId === id)) {
       sound.unlock();
       sound.playConfirm();
+      actionBar.pulseSelected();
       void engine.confirmSelectedAbility();
       return;
     }
@@ -121,13 +128,13 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     if (rail.dataset.key === key) return;
     rail.dataset.key = key;
 
-    const prevLefts = new Map<string, number>();
+    const prevLefts = new Map<string, { left: number; wasNow: boolean }>();
     const prevSeen = new Map<string, number>();
     for (const c of rail.querySelectorAll<HTMLElement>('.coin')) {
       const id = c.dataset.id!;
       const n = prevSeen.get(id) ?? 0;
       prevSeen.set(id, n + 1);
-      prevLefts.set(`${id}#${n}`, c.getBoundingClientRect().left);
+      prevLefts.set(`${id}#${n}`, { left: c.getBoundingClientRect().left, wasNow: c.classList.contains('now') });
     }
 
     rail.innerHTML = order
@@ -145,24 +152,32 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
       const n = nextSeen.get(id) ?? 0;
       nextSeen.set(id, n + 1);
       if (animateRail) {
-        const oldLeft = prevLefts.get(`${id}#${n}`);
-        if (oldLeft !== undefined) {
-          const dx = oldLeft - c.getBoundingClientRect().left;
-          if (Math.abs(dx) > 1) {
+        const prev = prevLefts.get(`${id}#${n}`);
+        const promoted = c.classList.contains('now') && prev && !prev.wasNow;
+        if (prev !== undefined) {
+          const dx = prev.left - c.getBoundingClientRect().left;
+          if (Math.abs(dx) > 1 || promoted) {
             c.animate(
-              [{ transform: `translateX(${dx}px)` }, { transform: 'none' }],
-              { duration: 240, easing: 'cubic-bezier(.2, .85, .25, 1)' }
+              [
+                { transform: `translateX(${dx}px)${promoted ? ' scale(0.76)' : ''}` },
+                { transform: 'none' }
+              ],
+              { duration: promoted ? 280 : 240, easing: promoted ? 'cubic-bezier(.34, 1.24, .52, 1)' : 'cubic-bezier(.2, .85, .25, 1)' }
             );
           }
         } else {
           c.animate(
-            [{ opacity: 0, transform: 'translateX(14px)' }, { opacity: 1, transform: 'none' }],
+            [{ opacity: 0, transform: 'translateX(14px) scale(0.92)' }, { opacity: 1, transform: 'none' }],
             { duration: 220, easing: 'cubic-bezier(.2, .85, .25, 1)' }
           );
         }
       }
-      c.addEventListener('pointerenter', () => { stage.setHoveredUnit(id); worldBars.peek(id); });
-      c.addEventListener('pointerleave', () => { stage.setHoveredUnit(null); worldBars.peek(null); });
+      const peekOn = () => { stage.setHoveredUnit(id); worldBars.peek(id); };
+      const peekOff = () => { stage.setHoveredUnit(null); worldBars.peek(null); };
+      c.addEventListener('pointerenter', peekOn);
+      c.addEventListener('pointerleave', peekOff);
+      c.addEventListener('focus', peekOn);
+      c.addEventListener('blur', peekOff);
       holdable(
         c,
         {
@@ -172,6 +187,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
         gate
       );
     }
+    syncRailHover();
   }
 
   /** The flame flinches when light is lost and flares when it is won back. */
@@ -208,6 +224,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   return {
     render,
     pressKey: actionBar.pressKey,
+    pulseSelected: actionBar.pulseSelected,
     inspectLight: () => {
       if (document.activeElement === torchWrap) torchWrap.blur();
       else {

@@ -82,8 +82,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
           .join('')}`
       : '';
 
-    const sectionHtml = `<section class="profile panel z ${step > 0 ? 'step-next' : step < 0 ? 'step-prev' : ''}">
-      <div class="profile-left">
+    const innerHtml = `<div class="profile-left">
         <div class="profile-browse">
           <button type="button" aria-label="Previous combatant">‹</button>
           <div class="portrait-box"><img src="${u.portraitPath}" alt="${u.name}"/></div>
@@ -107,10 +106,13 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
             : ''
         }
         ${abilitiesHtml}
-      </div>
-    </section>`;
+      </div>`;
 
     const reused = profileWrap !== null;
+    // Preserve keyboard focus on the browse arrows when cycling combatants.
+    const focusedBrowseIdx = reused && document.activeElement instanceof HTMLButtonElement
+      ? [...profileWrap!.querySelectorAll<HTMLButtonElement>('.profile-browse button')].indexOf(document.activeElement)
+      : -1;
     if (!profileWrap) {
       // Like the Battle Menu, it closes by tapping outside or Esc, so it carries no close button.
       profileWrap = el('div', 'backdrop');
@@ -118,22 +120,32 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
       profileWrap.setAttribute('aria-modal', 'true');
       profileWrap.addEventListener('pointerdown', (ev) => {
         if (ev.target === profileWrap) {
-          sound.playModal();
+          sound.playModalClose();
           closeProfile();
         }
       });
+      profileWrap.appendChild(el('section', 'profile panel z'));
       layer.appendChild(profileWrap);
     }
     profileWrap.setAttribute('aria-label', u.name);
-    profileWrap.innerHTML = sectionHtml;
+    profileWrap.querySelector('#enemy-keyword-tip')?.remove();
+    const section = profileWrap.querySelector<HTMLElement>('.profile')!;
+    section.classList.remove('step-next', 'step-prev');
+    section.innerHTML = innerHtml;
+    if (step !== 0) {
+      void section.offsetWidth;
+      section.classList.add(step > 0 ? 'step-next' : 'step-prev');
+    }
 
     if (!u.isHero) bindEnemyKeywords(profileWrap);
-    profileWrap.querySelectorAll('.profile-browse button').forEach((button, i) => {
+    const browseButtons = profileWrap.querySelectorAll<HTMLButtonElement>('.profile-browse button');
+    browseButtons.forEach((button, i) => {
       button.addEventListener('click', () => {
         sound.playTargetTick();
         cycleProfile(i ? 1 : -1);
       });
     });
+    if (focusedBrowseIdx >= 0) browseButtons[focusedBrowseIdx]?.focus({ preventScroll: true });
     if (!reused) hooks.onLayoutChange();
   }
 
@@ -151,7 +163,8 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
 
   function toggleSound() {
     sound.unlock();
-    sound.toggleMute();
+    const muted = sound.toggleMute();
+    if (!muted) sound.playTargetTick();
     const button = menuWrap?.querySelector('#m-sound');
     if (button) button.innerHTML = soundLabel();
   }
@@ -182,7 +195,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     layer.appendChild(menuWrap);
     menuWrap.addEventListener('pointerdown', (ev) => {
       if (ev.target === menuWrap) {
-        sound.playModal();
+        sound.playModalClose();
         closeMenu();
       }
     });
@@ -260,8 +273,10 @@ function bindEnemyKeywords(dialog: HTMLElement) {
       const { width, height } = tip.getBoundingClientRect();
       const scale = Number(getComputedStyle(dialog).getPropertyValue('--ui')) || 1;
       const x = Math.min(innerWidth - width - 8, Math.max(8, box.left + (box.width - width) / 2));
+      const below = box.top <= height + 12;
+      tip.classList.toggle('below', below);
       tip.style.left = `${x / scale}px`;
-      tip.style.top = `${(box.top > height + 12 ? box.top - height - 8 : box.bottom + 8) / scale}px`;
+      tip.style.top = `${(below ? box.bottom + 8 : box.top - height - 8) / scale}px`;
       tip.classList.add('on');
     };
     word.addEventListener('pointerenter', show);

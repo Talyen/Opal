@@ -383,6 +383,7 @@ export class BattleStage {
         isActive && unit.isHero && this.engine.isPlayerTurn ? (selectedAbility?.kind ?? null) : null;
       const readyAccent = selectedAbility?.accentHex ?? 0xffe485;
 
+      actor.setInteractiveCursor(!this.engine.inEnemySequence && (this.engine.isPlayerTurn || unit.isHero));
       actor.syncData(
         unit,
         isActive,

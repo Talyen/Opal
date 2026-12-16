@@ -11,6 +11,7 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html, body, #app {
@@ -256,7 +257,17 @@ button:focus-visible {
   border: 1px solid var(--gold-mid);
   border-radius: var(--r-sm);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gold-light) 14%, transparent), 0 6px 18px rgba(0, 0, 0, 0.72);
-  transition: border-color .2s var(--ease), background .2s var(--ease), transform .12s var(--ease), box-shadow .16s var(--ease), color .2s, filter .14s;
+  transition: border-color .2s var(--ease), background .2s var(--ease), transform .12s var(--ease), box-shadow .16s var(--ease), color .2s, filter .18s var(--ease), opacity .2s var(--ease);
+}
+
+.btn.nudge {
+  animation: btn-nudge .36s var(--ease);
+}
+
+@keyframes btn-nudge {
+  0% { border-color: var(--gold-mid); }
+  35% { border-color: var(--flame-pale); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--flame-pale) 30%, transparent), 0 0 22px color-mix(in srgb, var(--flame) 45%, transparent), 0 8px 22px rgba(0, 0, 0, 0.8); }
+  100% { border-color: var(--gold-mid); }
 }
 
 .btn:hover:not(:disabled) {
@@ -288,12 +299,16 @@ button:focus-visible {
   position: absolute;
   left: 0;
   right: 0;
-  height: calc(var(--lb) * var(--ui));
+  height: calc(48px * var(--ui));
   background: var(--ink-deep);
   pointer-events: none;
-  transition: height .18s var(--ease);
+  transform: scaleY(0);
+  transition: transform .18s var(--ease);
 }
-.watching .lb { transition: height .32s var(--ease); }
+.watching .lb {
+  transform: scaleY(1);
+  transition: transform .32s var(--ease);
+}
 /* While an enemy acts, only the turn ribbon stays: the flame and menu step out of the frame. */
 .util { transition: opacity .22s var(--ease), visibility 0s linear 0s; }
 :root.watching .util,
@@ -302,18 +317,18 @@ button:focus-visible {
   visibility: hidden;
   transition: opacity .24s var(--ease), visibility 0s linear .24s;
 }
-.lb.t { top: 0; }
-.lb.b { bottom: 0; }
+.lb.t { top: 0; transform-origin: top center; }
+.lb.b { bottom: 0; transform-origin: bottom center; }
 
 /* ---------- Top-Center: Floating Turn Ribbon (Readable Portraits >= 46px) ---------- */
 .rail {
   left: 50%;
-  top: calc(var(--lb) + 12px);
-  translate: -50% 0;
+  top: 12px;
+  translate: -50% var(--lb);
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  transition: top .32s var(--ease);
+  transition: translate .32s var(--ease);
 }
 
 .coin {
@@ -335,18 +350,21 @@ button:focus-visible {
   border-color: color-mix(in srgb, var(--foe) 65%, transparent);
 }
 
-.coin:hover {
+.coin:hover,
+.coin.peeking {
   transform: translateY(-2px);
   border-color: var(--gold-bright);
   box-shadow: 0 0 12px color-mix(in srgb, var(--gold-base) 32%, transparent), 0 6px 16px rgba(0, 0, 0, 0.88);
 }
 
-.coin.foe:hover {
+.coin.foe:hover,
+.coin.foe.peeking {
   border-color: var(--foe-soft);
   box-shadow: 0 0 12px color-mix(in srgb, var(--foe) 38%, transparent), 0 6px 16px rgba(0, 0, 0, 0.88);
 }
 
-.coin:active {
+.coin:active,
+.coin.holding {
   transform: translateY(0) scale(0.94);
 }
 
@@ -392,14 +410,14 @@ button:focus-visible {
 .torch-wrap {
   --t: 1;
   left: 50%;
-  top: calc(var(--lb) + 80px);
-  translate: -50% 0;
+  top: 80px;
+  translate: -50% var(--lb);
   display: grid;
   place-items: center;
   width: 56px;
   height: 48px;
   color: var(--kw-torch);
-  transition: top .22s var(--ease), opacity .22s var(--ease), visibility 0s linear 0s;
+  transition: translate .22s var(--ease), opacity .22s var(--ease), visibility 0s linear 0s;
   cursor: default;
 }
 
@@ -440,8 +458,8 @@ button:focus-visible {
   75% { transform: scale(1, 1.02); }
 }
 
-.torch-wrap.flinch { animation: torch-flinch .8s var(--ease); }
-.torch-wrap.flare { animation: torch-flare .9s var(--ease); }
+.torch-wrap.flinch, .shrine-flame.flinch { animation: torch-flinch .8s var(--ease); }
+.torch-wrap.flare, .shrine-flame.flare { animation: torch-flare .9s var(--ease); }
 
 @keyframes torch-flinch {
   0% { transform: none; filter: none; }
@@ -465,7 +483,8 @@ button:focus-visible {
   top: calc(100% + 4px);
   width: 380px;
   text-wrap: pretty;
-  transform: translate(-50%, -4px);
+  transform-origin: 50% 0%;
+  transform: translate(-50%, -4px) scale(0.97);
   padding: 16px 20px;
   border-radius: var(--r-md);
   border: 1.5px solid var(--gold-mid);
@@ -474,15 +493,22 @@ button:focus-visible {
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
-  transition: opacity .11s var(--ease), transform .11s var(--ease), visibility 0s linear .11s;
+  transition: opacity .1s var(--ease), transform .1s var(--ease), visibility 0s linear .1s;
   text-align: left;
 }
 
-.torch-wrap:is(:hover, :focus) .torch-tip {
+.torch-wrap:hover .torch-tip {
   opacity: 1;
   visibility: visible;
-  transform: translate(-50%, 0);
-  transition: opacity .12s var(--ease), transform .12s var(--ease), visibility 0s linear 0s;
+  transform: translate(-50%, 0) scale(1);
+  transition: opacity .14s var(--ease) 75ms, transform .14s var(--ease) 75ms, visibility 0s linear 75ms;
+}
+
+.torch-wrap:focus .torch-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0) scale(1);
+  transition: opacity .13s var(--ease), transform .13s var(--ease), visibility 0s linear 0s;
 }
 
 .torch-tip h4 {
@@ -550,6 +576,10 @@ button:focus-visible {
   pointer-events: none;
 }
 
+.action-bar.away:has(.card.casting) {
+  transition-delay: 75ms;
+}
+
 .action-bar::before {
   content: '';
   position: absolute;
@@ -597,7 +627,7 @@ button:focus-visible {
   cursor: pointer;
   touch-action: none;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.85);
-  transition: transform .26s var(--spring), border-color .2s, box-shadow .24s;
+  transition: transform .22s var(--ease), border-color .2s, box-shadow .24s;
 }
 
 .card.ultimate {
@@ -619,9 +649,15 @@ button:focus-visible {
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.9);
 }
 
-.card:active:not(.dark):not(.sel) {
-  transform: translateY(-1px) scale(0.96);
-  transition-duration: .08s;
+.card:active:not(.dark):not(.sel),
+.card.holding:not(.dark):not(.sel) {
+  transform: translateY(-1px) scale(0.955);
+  transition-duration: .09s;
+}
+
+.card.holding.dark {
+  transform: scale(0.96);
+  transition-duration: .09s;
 }
 
 /* Single clean bright border + warm ambient glow (no double-border ring!) */
@@ -632,9 +668,11 @@ button:focus-visible {
   box-shadow:
     0 0 26px color-mix(in srgb, var(--flame) 42%, transparent),
     0 14px 30px rgba(0, 0, 0, 0.92);
+  transition: transform .26s var(--spring), border-color .2s, box-shadow .24s;
 }
 
-.card.sel:active:not(.dark) {
+.card.sel:active:not(.dark),
+.card.sel.holding:not(.dark) {
   transform: translateY(-7px) scale(1.03);
   transition-duration: .08s;
 }
@@ -713,6 +751,10 @@ button:focus-visible {
   overflow: hidden;
   transition: height .85s var(--ease), opacity .55s .85s;
   pointer-events: none;
+}
+
+.card .charge.snap {
+  transition: none;
 }
 
 .card .charge img {
@@ -799,7 +841,8 @@ button:focus-visible {
   width: max-content;
   min-width: 220px;
   max-width: 390px;
-  transform: translate(-50%, 4px);
+  transform-origin: 50% 100%;
+  transform: translate(-50%, 6px) scale(0.97);
   padding: 18px 22px;
   border-radius: var(--r-md);
   border: 1.5px solid var(--gold-mid);
@@ -811,7 +854,7 @@ button:focus-visible {
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
-  transition: opacity .11s var(--ease), transform .11s var(--ease), visibility 0s linear .11s, left .12s var(--ease);
+  transition: opacity .1s var(--ease), transform .1s var(--ease), visibility 0s linear .1s, left .14s var(--ease);
 }
 
 .card-tip.snap {
@@ -821,8 +864,8 @@ button:focus-visible {
 .card-tip.on {
   opacity: 1;
   visibility: visible;
-  transform: translate(-50%, 0);
-  transition: opacity .095s var(--ease), transform .095s var(--ease), visibility 0s linear 0s, left .12s var(--ease);
+  transform: translate(-50%, 0) scale(1);
+  transition: opacity .11s var(--ease), transform .13s var(--ease), visibility 0s linear 0s, left .14s var(--ease);
 }
 
 /* Pointer caret anchored to the hovered medallion below */
@@ -907,11 +950,12 @@ button:focus-visible {
   width: 108px;
   zoom: var(--ui);
   animation: bar-in .15s var(--ease) both;
-  transition: width .24s var(--ease), left .24s var(--ease), opacity .14s var(--ease);
+  transition: width .24s var(--ease), left .24s var(--ease), opacity .14s var(--ease), transform .14s var(--ease);
 }
 
 .wbar.leaving {
   opacity: 0;
+  transform: translateY(3px);
   pointer-events: none;
 }
 
@@ -949,6 +993,12 @@ button:focus-visible {
   border: 1px solid color-mix(in srgb, var(--gold-base) 52%, transparent);
   box-shadow: 0 0 0 1px #000, 0 3px 8px rgba(0, 0, 0, 0.85);
   overflow: hidden;
+  transition: border-color .2s var(--ease), opacity .16s var(--ease);
+}
+
+.wbar .track.track-hidden {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .wbar.tgt .track {
@@ -977,6 +1027,16 @@ button:focus-visible {
   background: linear-gradient(180deg, var(--ally-hi) 0%, var(--ally-mid) 55%, var(--ally-lo) 100%);
 }
 
+.wbar .track .f.healed {
+  animation: heal-flash .48s var(--ease);
+}
+
+@keyframes heal-flash {
+  0% { filter: brightness(1); }
+  25% { filter: brightness(1.55); }
+  100% { filter: brightness(1); }
+}
+
 .wbar .dmg {
   display: inline-flex;
   animation: lethal-pulse 1.3s ease-in-out infinite;
@@ -997,6 +1057,15 @@ button:focus-visible {
   transition: transform .15s var(--ease), filter .15s;
 }
 
+.status-icon.status-in {
+  animation: status-pop .24s var(--spring) both;
+}
+
+@keyframes status-pop {
+  from { opacity: 0; scale: 0.72; }
+  to { opacity: 1; scale: 1; }
+}
+
 .status-icon:hover {
   transform: scale(1.14);
   filter: brightness(1.18);
@@ -1013,6 +1082,8 @@ button:focus-visible {
   bottom: calc(100% + 8px);
   left: calc(50% + var(--tip-offset));
   translate: -50% 4px;
+  scale: 0.97;
+  transform-origin: 50% 100%;
   width: max-content;
   max-width: 320px;
   white-space: pre-line;
@@ -1025,7 +1096,7 @@ button:focus-visible {
   border-radius: var(--r-sm);
   box-shadow: 0 4px 14px #0009;
   pointer-events: none;
-  transition: opacity .1s var(--ease), translate .1s var(--ease), visibility 0s linear .1s;
+  transition: opacity .1s var(--ease), translate .1s var(--ease), scale .1s var(--ease), visibility 0s linear .1s;
 }
 
 .status-tip > span {
@@ -1040,6 +1111,7 @@ button:focus-visible {
   top: calc(100% + 24px);
   bottom: auto;
   translate: -50% -4px;
+  transform-origin: 50% 0%;
 }
 
 .status-icon:hover .status-tip,
@@ -1047,7 +1119,8 @@ button:focus-visible {
   opacity: 1;
   visibility: visible;
   translate: -50% 0;
-  transition: opacity .11s var(--ease), translate .11s var(--ease), visibility 0s linear 0s;
+  scale: 1;
+  transition: opacity .12s var(--ease), translate .12s var(--ease), scale .12s var(--ease), visibility 0s linear 0s;
 }
 .anchor:has(.status-icon:is(:hover, :focus)) { z-index: 1; }
 
@@ -1122,6 +1195,7 @@ button:focus-visible {
   grid-template-columns: 236px 1fr;
   overflow: hidden;
   animation: modal-in .2s var(--ease) both;
+  transition: width .2s var(--ease);
 }
 
 .backdrop.closing .profile,
@@ -1326,15 +1400,23 @@ button:focus-visible {
 .enemy-keyword-tip {
   bottom: auto;
   translate: 0 4px;
+  scale: 0.97;
+  transform-origin: 50% 100%;
   color: var(--text);
   z-index: 1;
+}
+
+.enemy-keyword-tip.below {
+  translate: 0 -4px;
+  transform-origin: 50% 0%;
 }
 
 .enemy-keyword-tip.on {
   opacity: 1;
   visibility: visible;
   translate: 0 0;
-  transition: opacity .11s var(--ease), translate .11s var(--ease), visibility 0s linear 0s;
+  scale: 1;
+  transition: opacity .12s var(--ease), translate .12s var(--ease), scale .12s var(--ease), visibility 0s linear 0s;
 }
 
 /* ---------- Lightweight Battle Menu Modal ---------- */
@@ -1486,13 +1568,23 @@ button:focus-visible {
   position: absolute;
   left: 0;
   right: 0;
-  height: 0;
+  height: 21%;
   background: var(--ink-deep);
+  transform: scaleY(0);
   animation: lbClose 1.25s var(--ease) forwards;
 }
 
-.ult .bt { top: 0; }
-.ult .bb { bottom: 0; }
+.ult .bt { top: 0; transform-origin: top center; }
+.ult .bb { bottom: 0; transform-origin: bottom center; }
+
+.ult.leaving,
+.phase-veil.leaving {
+  animation: overlay-out .18s var(--ease) forwards !important;
+}
+
+@keyframes overlay-out {
+  to { opacity: 0; }
+}
 
 .ult .nm {
   position: absolute;
@@ -1507,7 +1599,7 @@ button:focus-visible {
   animation: cap 1.25s var(--ease) forwards;
 }
 
-@keyframes lbClose { 18%, 82% { height: 21%; } 100% { height: 0; } }
+@keyframes lbClose { 18%, 82% { transform: scaleY(1); } 100% { transform: scaleY(0); } }
 @keyframes ultArt { 0% { opacity: 0; transform: scale(1.1); } 15%, 85% { opacity: 1; } 100% { opacity: 0; transform: scale(1.02); } }
 @keyframes cap { 0%, 10% { opacity: 0; transform: translateY(14px); } 25%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes veil { 0% { opacity: 0; } 18%, 82% { opacity: 1; } 100% { opacity: 0; } }
@@ -1554,11 +1646,11 @@ button:focus-visible {
 }
 
 .screen-veil.flash {
-  animation: screen-veil .32s var(--ease) forwards;
+  animation: screen-veil .38s var(--ease) forwards;
 }
 
 @keyframes screen-veil {
-  0% { opacity: 0.68; }
+  0%, 14% { opacity: 0.96; }
   100% { opacity: 0; }
 }
 
@@ -1771,19 +1863,21 @@ button:focus-visible {
   display: block;
   height: 100%;
   background: linear-gradient(90deg, var(--ally-mid), var(--ally-hi));
+  transition: width .42s var(--ease);
 }
 
 .shrine-hero .bar .recovery {
   background: var(--ally-soft);
   box-shadow: 0 0 8px var(--ally-hi);
-  transition: width .2s;
+  transition: width .2s var(--ease);
 }
 
 .shrine-hero .condition {
   position: absolute;
   top: calc(100% + 12px);
   left: 50%;
-  transform: translate(-50%, -4px);
+  transform-origin: 50% 0%;
+  transform: translate(-50%, -4px) scale(0.97);
   opacity: 0;
   visibility: hidden;
   padding: 12px 20px;
@@ -1794,7 +1888,7 @@ button:focus-visible {
   white-space: pre;
   pointer-events: none;
   box-shadow: 0 12px 24px rgba(0, 0, 0, .7);
-  transition: opacity .11s var(--ease), transform .11s var(--ease), visibility 0s linear .11s;
+  transition: opacity .1s var(--ease), transform .1s var(--ease), visibility 0s linear .1s;
 }
 
 .shrine-hero .condition > strong:first-child {
@@ -1807,7 +1901,8 @@ button:focus-visible {
   position: absolute;
   top: calc(100% + 10px);
   left: 50%;
-  transform: translate(-50%, -4px);
+  transform-origin: 50% 0%;
+  transform: translate(-50%, -4px) scale(0.97);
   opacity: 0;
   visibility: hidden;
   font-size: var(--fs-md);
@@ -1815,7 +1910,7 @@ button:focus-visible {
   pointer-events: none;
   color: var(--text-bright);
   text-shadow: 0 1px 4px var(--ink-deep), 0 2px 12px var(--ink-deep);
-  transition: opacity .11s var(--ease), transform .11s var(--ease), visibility 0s linear .11s;
+  transition: opacity .1s var(--ease), transform .1s var(--ease), visibility 0s linear .1s;
 }
 
 .shrine-flame .condition > strong:first-child {
@@ -1825,10 +1920,17 @@ button:focus-visible {
   line-height: 1.1;
 }
 
-.shrine-party button:is(:hover, :focus) .condition {
+.shrine-party button:hover .condition {
   opacity: 1;
   visibility: visible;
-  transform: translate(-50%, 0);
+  transform: translate(-50%, 0) scale(1);
+  transition: opacity .13s var(--ease) 75ms, transform .13s var(--ease) 75ms, visibility 0s linear 75ms;
+}
+
+.shrine-party button:focus .condition {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0) scale(1);
   transition: opacity .12s var(--ease), transform .12s var(--ease), visibility 0s linear 0s;
 }
 .shrine-party:has(button:hover) button:not(:hover) .condition {
@@ -1896,6 +1998,8 @@ button:focus-visible {
   top: calc(100% + 8px);
   left: 50%;
   translate: -50% -4px;
+  scale: 0.97;
+  transform-origin: 50% 0%;
   opacity: 0;
   visibility: hidden;
   padding: 4px 12px;
@@ -1911,14 +2015,15 @@ button:focus-visible {
   color: var(--gold-pale);
   pointer-events: none;
   z-index: 2;
-  transition: opacity .1s var(--ease), translate .1s var(--ease), visibility 0s linear .1s;
+  transition: opacity .1s var(--ease), translate .1s var(--ease), scale .1s var(--ease), visibility 0s linear .1s;
 }
 
 .path-marks i:hover .mark-tip {
   opacity: 1;
   visibility: visible;
   translate: -50% 0;
-  transition: opacity .12s var(--ease), translate .12s var(--ease), visibility 0s linear 0s;
+  scale: 1;
+  transition: opacity .13s var(--ease) 75ms, translate .13s var(--ease) 75ms, scale .13s var(--ease) 75ms, visibility 0s linear 75ms;
 }
 .path-marks i.here, .path-marks i.fell { color: var(--flame-pale); }
 .path-marks i:is(.here, .fell) > svg, .path-marks i:is(.here, .fell)::after {
@@ -1963,9 +2068,42 @@ button:focus-visible {
 }
 
 .offer-row {
+  position: relative;
   display: flex;
   justify-content: center;
   gap: 20px;
+}
+
+.offer-out {
+  position: absolute;
+  top: 0;
+  left: calc(50% + var(--slot) * var(--spacing));
+  translate: -50% 0;
+  width: calc(var(--spacing) - 20px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  animation: offer-out .18s var(--ease) forwards;
+}
+
+.offer-face-out {
+  position: relative;
+  width: 204px;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .8), 0 0 0 1px var(--gold-deep);
+}
+
+.offer-face-out img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@keyframes offer-out {
+  to { opacity: 0; transform: translateY(10px) scale(0.95); }
 }
 
 .offer, .offer-result {
@@ -2107,12 +2245,27 @@ button:focus-visible {
 
 @media (prefers-reduced-motion: no-preference) {
   .offer { animation: offer-in .32s var(--ease) calc(var(--i, 0) * 55ms) both; }
+  .shrine-cap .detail.detail-in { animation: detail-rise .24s var(--ease) .14s both; }
+  .shrine-cap .detail.detail-result { animation: detail-rise .26s var(--ease) .1s both; }
+  .detail-inner.swap { animation: detail-swap .14s var(--ease) both; }
+  .shrine-cap h2.heading-swap { animation: detail-swap .22s var(--ease) both; }
   .offer-result { animation: claim .38s var(--ease); }
   .offer-result .offer-face { animation: claim-seal .55s var(--ease); }
   .shrine-cap p { animation: prepare-fade .3s .16s backwards; }
+  .result .key { animation: kb 18s ease-in-out infinite alternate; }
   .result-center b { animation: title-rise .48s var(--ease) both; }
   .result-path .path-marks i { animation: mark-pop .3s var(--ease) calc(140ms + var(--i, 0) * 55ms) both; }
   .result-center .btn { animation: prepare-fade .35s .42s backwards; }
+}
+
+@keyframes detail-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes detail-swap {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes offer-in {
@@ -2137,11 +2290,12 @@ button:focus-visible {
 
 @media (max-width: 659px) {
   .shrine-cap { width: 610px; --spacing: 196px; }
-  .offer-face { width: 162px; }
+  .offer-face, .offer-face-out { width: 162px; }
   .shrine-cap .detail { left: 50%; top: 430px; max-width: 550px; font-size: 23px; }
   .shrine-cap .btn { height: 68px; font-size: var(--fs-lg); white-space: nowrap; }
   .shrine-party { gap: 12px; }
-  .shrine-hero:first-child .condition { left: 0; transform: none; }
+  .shrine-hero:first-child .condition { left: 0; transform-origin: 0% 0%; transform: translate(0, -4px) scale(0.97); }
+  .shrine-hero:first-child:is(:hover, :focus) .condition { transform: translate(0, 0) scale(1); }
 }
 
 /* ---------- Result Screen ---------- */
@@ -2222,16 +2376,21 @@ button:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .title .key,
+  .result .key,
   .title-lockup,
   .card.ultimate:not(.dark),
   .action-bar.arming .card.sel,
   .card.charged,
   .card.casting::after,
   .card.deny,
+  .btn.nudge,
   .offer.deny .offer-face,
+  .offer-out,
   .wbar,
   .wbar .dmg,
   .wbar .track .p,
+  .wbar .track .f.healed,
+  .status-icon.status-in,
   .backdrop,
   .profile,
   .profile .profile-left,
@@ -2239,6 +2398,8 @@ button:focus-visible {
   .menu-modal,
   .menu-modal .btn.armed,
   .resolve,
+  .ult.leaving,
+  .phase-veil.leaving,
   .screen-veil {
     animation: none !important;
   }
@@ -2249,9 +2410,13 @@ button:focus-visible {
   .shrine-hero .condition,
   .shrine-flame .condition,
   .shrine-cap .detail,
+  .shrine-hero .bar i,
   .wbar,
+  .wbar .track,
   .wbar .track .trail,
-  .card-slot {
+  .profile,
+  .card-slot,
+  .action-bar.away:has(.card.casting) {
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
   }

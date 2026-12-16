@@ -66,12 +66,14 @@ export function holdable(target: HTMLElement, h: Hold, gate: InputGate) {
     }
     ev.stopPropagation();
     state = 'down';
+    target.classList.add('holding');
     try { target.setPointerCapture(ev.pointerId); } catch { /* not capturable */ }
     if (h.peek) t1 = window.setTimeout(() => { state = 'peek'; h.peek?.(); }, HOLD_PEEK);
     else if (h.sheet) t1 = window.setTimeout(() => { state = 'sheet'; h.sheet?.(); }, HOLD_PEEK);
   });
   const up = (ok: boolean) => {
     clearTimeout(t1);
+    target.classList.remove('holding');
     if (state === 'down' && ok) h.tap?.();
     if (state === 'peek') h.release?.();
     if (state === 'peek' || state === 'sheet') gate.suppressUntil = performance.now() + 380;

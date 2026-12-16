@@ -10,10 +10,11 @@ import { PALETTE } from '../palette';
 
 export type WorldBars = ReturnType<typeof createWorldBars>;
 
-function statusIcons(u: Combatant) {
+function statusIcons(u: Combatant, prevKeys?: Set<string>) {
   return statuses(u).map((st) => {
     const label = st.count ? `${st.name} ${st.count}` : st.name;
-    return `<button type="button" class="status-icon" aria-label="${label}" aria-description="${st.desc}" style="color:${st.color}">
+    const fresh = prevKeys && !prevKeys.has(st.name) ? ' status-in' : '';
+    return `<button type="button" class="status-icon${fresh}" data-status="${st.name}" aria-label="${label}" aria-description="${st.desc}" style="color:${st.color}">
       ${iconSvg(st.icon, { size: ICON_SM, color: 'currentColor' })}
       <span class="status-tip" role="tooltip"><strong>${label}</strong><span>${highlightKeywords(st.desc)}</span></span>
     </button>`;
@@ -29,6 +30,8 @@ interface BarRef {
   fill: HTMLElement;
   prev: HTMLElement | null;
   lastTopHtml: string;
+  lastHp: number;
+  lastStatusNames: Set<string>;
   leaveTimer: number;
 }
 
@@ -69,7 +72,10 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       const isAnimated = flash.has(id);
       const isInjured = u.currentHP / Math.max(1, u.maxHP) < 0.5;
       const showBar = isPreviewed || isAnimated || isInjured || peeked === id;
-      const stHtml = statusIcons(u);
+      const unitStatuses = statuses(u);
+      const statusNames = new Set(unitStatuses.map((st) => st.name));
+      const existingRef = bars.get(id);
+      const stHtml = statusIcons(u, existingRef?.lastStatusNames);
       if (!showBar && !stHtml) continue;
 
       keep.add(id);
@@ -114,7 +120,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
         bar.append(top, track);
         anchor.append(bar);
         layer.prepend(anchor);
-        ref = { anchor, bar, top, track, trail, fill: fillEl, prev: null, lastTopHtml: '', leaveTimer: 0 };
+        ref = { anchor, bar, top, track, trail, fill: fillEl, prev: null, lastTopHtml: '', lastHp: u.currentHP, lastStatusNames: statusNames, leaveTimer: 0 };
         bars.set(id, ref);
       } else if (ref.leaveTimer) {
         clearTimeout(ref.leaveTimer);
@@ -126,12 +132,21 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       ref.bar.classList.toggle('tgt', target);
 
       // Update status/chip row only when its markup changes so hover/focus stays intact.
-      if (ref.lastTopHtml !== topRow) {
-        ref.lastTopHtml = topRow;
+      const topSig = `${unitStatuses.map((s) => `${s.name}:${s.count ?? ''}`).join('|')}|${chips.join('')}`;
+      if (ref.lastTopHtml !== topSig) {
+        ref.lastTopHtml = topSig;
         ref.top.innerHTML = topRow;
+        ref.lastStatusNames = statusNames;
       }
       ref.top.hidden = !topRow;
-      ref.track.hidden = !showBar;
+      ref.track.classList.toggle('track-hidden', !showBar);
+
+      if (u.currentHP > ref.lastHp) {
+        ref.fill.classList.remove('healed');
+        void ref.fill.offsetWidth;
+        ref.fill.classList.add('healed');
+      }
+      ref.lastHp = u.currentHP;
 
       // Keep the fill and delayed damage-trail nodes persistent so HP drains animate smoothly.
       ref.trail.style.width = `${w}%`;

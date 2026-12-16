@@ -29,6 +29,7 @@ export function createActionBar({ engine, gate }: UiContext) {
   actionBar.append(cardTip, cardRow);
 
   let hoveredCardKind: AbilityKind | null = null;
+  let tipCloseTimer = 0;
   let lastActive: string | null = null;
   const cdMax = new Map<string, number>();
 
@@ -45,10 +46,26 @@ export function createActionBar({ engine, gate }: UiContext) {
     cardEl.classList.add('casting');
   };
 
-  function showCardTip(kind: AbilityKind | null) {
+  const pulseSelected = () => {
+    const kind = engine.selectedAbilityKind;
+    const cardRef = kind ? cards.find((x) => x.kind === kind) : null;
+    if (cardRef) castPulse(cardRef.el);
+  };
+
+  function showCardTip(kind: AbilityKind | null, immediate = false) {
+    clearTimeout(tipCloseTimer);
+    tipCloseTimer = 0;
     hoveredCardKind = kind;
     if (!kind || !engine.isPlayerTurn || !engine.activeHero) {
-      cardTip.classList.remove('on');
+      if (immediate || !cardTip.classList.contains('on')) {
+        cardTip.classList.remove('on');
+      } else {
+        // Brief bridge across the 12px gap between medallions so the tooltip glides instead of snapping.
+        tipCloseTimer = window.setTimeout(() => {
+          tipCloseTimer = 0;
+          if (!hoveredCardKind) cardTip.classList.remove('on');
+        }, 90);
+      }
       return;
     }
     const hero = engine.activeHero;
@@ -122,14 +139,14 @@ export function createActionBar({ engine, gate }: UiContext) {
     c.addEventListener('pointerenter', () => showCardTip(kind));
     c.addEventListener('pointerleave', () => { if (hoveredCardKind === kind) showCardTip(null); });
     c.addEventListener('focus', () => showCardTip(kind));
-    c.addEventListener('blur', () => { if (hoveredCardKind === kind) showCardTip(null); });
+    c.addEventListener('blur', () => { if (hoveredCardKind === kind) showCardTip(null, true); });
 
     holdable(
       c,
       {
         tap: () => tapCard(kind, c),
         peek: () => showCardTip(kind),
-        release: () => showCardTip(null)
+        release: () => showCardTip(null, true)
       },
       gate
     );
@@ -142,7 +159,8 @@ export function createActionBar({ engine, gate }: UiContext) {
       for (const c of cards) {
         const a = hero.abilities.find((x) => x.kind === c.kind);
         if (!a) continue;
-        if (c.heroId !== hero.id) {
+        const swappedHero = c.heroId !== hero.id;
+        if (swappedHero) {
           c.img.src = abilityFace(a);
           if (c.charge) (c.charge.firstElementChild as HTMLImageElement).src = c.img.src;
           c.heroId = hero.id;
@@ -162,8 +180,13 @@ export function createActionBar({ engine, gate }: UiContext) {
           const max = Math.max(cdMax.get(cdKey) ?? 0, cd, a.cooldownTurns ?? (c.kind === 'skill' ? 2 : 4));
           cdMax.set(cdKey, max);
           const sameHero = c.lastCd !== null;
+          if (swappedHero) c.charge.classList.add('snap');
           c.charge.style.height = `${cd > 0 ? (1 - cd / max) * 100 : 100}%`;
           c.el.classList.toggle('cooling', cd > 0);
+          if (swappedHero) {
+            void c.charge.offsetWidth;
+            c.charge.classList.remove('snap');
+          }
           if (sameHero && c.lastCd! > 0 && cd === 0) {
             c.el.classList.remove('charged');
             void c.el.offsetWidth;
@@ -176,7 +199,7 @@ export function createActionBar({ engine, gate }: UiContext) {
 
     if (engine.activeUnitId !== lastActive) {
       lastActive = engine.activeUnitId;
-      showCardTip(null);
+      showCardTip(null, true);
     }
   }
 
@@ -206,9 +229,10 @@ export function createActionBar({ engine, gate }: UiContext) {
     el: actionBar,
     /** The pointer rests on a current target, so tapping it would cast the selection. */
     arm: (on: boolean) => actionBar.classList.toggle('arming', on),
+    pulseSelected,
     render,
     pressKey,
-    hideTip: () => showCardTip(null),
+    hideTip: () => showCardTip(null, true),
     /** Forget the last active hero so the tooltip resets when battle starts again. */
     reset: () => { lastActive = null; }
   };

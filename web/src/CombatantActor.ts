@@ -81,6 +81,9 @@ export class CombatantActor {
   isDead = false;
   isForeground = false;
   isHovered = false;
+  private isPressed = false;
+  private pressBlend = 0;
+  private tapPulse = 0;
   private hoverHoldTimer = 0;
   private hoverBlend = 0;
   readyKind: AbilityKind | null = null;
@@ -170,14 +173,17 @@ export class CombatantActor {
         return;
       }
       didHold = false;
+      this.isPressed = true;
       if (this.holdTimer !== null) window.clearTimeout(this.holdTimer);
       this.holdTimer = window.setTimeout(() => {
         this.holdTimer = null;
         didHold = true;
+        this.isPressed = false;
         onHoldInspect(this.id);
       }, 320);
     });
     const clearHold = () => {
+      this.isPressed = false;
       if (this.holdTimer !== null) {
         window.clearTimeout(this.holdTimer);
         this.holdTimer = null;
@@ -191,13 +197,20 @@ export class CombatantActor {
       if (ev.button === 2) return;
       const held = didHold;
       clearHold();
-      if (!held) onTap(this.id);
+      if (!held) {
+        this.tapPulse = 1;
+        onTap(this.id);
+      }
     });
     this.sprite.on('pointerupoutside', clearHold);
     this.sprite.on('pointercancel', clearHold);
 
     this.body.addChild(this.sprite);
     this.root.addChild(this.body);
+  }
+
+  setInteractiveCursor(interactive: boolean) {
+    this.sprite.cursor = interactive ? 'pointer' : 'default';
   }
 
   setLandscapeLight(light: LandscapeLight) {
@@ -427,7 +440,17 @@ export class CombatantActor {
     const hoverRate = effectiveHover ? 10 : 6;
     this.hoverBlend += (hoverTarget - this.hoverBlend) * Math.min(1, dt * hoverRate);
 
-    const goalSpot = Math.max(this.targetSpotlight, this.targetSpotlight + 0.22 * this.hoverBlend, 0.44 * this.hoverBlend);
+    this.pressBlend += ((this.isPressed ? 1 : 0) - this.pressBlend) * Math.min(1, dt * 16);
+    if (this.tapPulse > 0) this.tapPulse = Math.max(0, this.tapPulse - dt * 7.5);
+    const bodyScale = 1 - this.pressBlend * 0.018 + Math.sin(this.tapPulse * Math.PI) * 0.022;
+    this.body.scale.set(bodyScale);
+
+    const goalSpot = Math.max(
+      this.targetSpotlight,
+      this.targetSpotlight + 0.22 * this.hoverBlend,
+      0.44 * this.hoverBlend,
+      this.targetSpotlight + 0.28 * this.tapPulse
+    );
     this.currentSpotlight += (goalSpot - this.currentSpotlight) * Math.min(1, dt * 10);
 
     if (this.playback?.failed && this.sprite.texture !== this.staticArt) this.resetMotion();

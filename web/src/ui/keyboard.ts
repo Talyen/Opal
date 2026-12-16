@@ -25,8 +25,8 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
         e.target.blur();
         return;
       }
-      if (modals.profileOpen) { sound.playModal(); modals.closeProfile(); return; }
-      if (modals.menuOpen) { sound.playModal(); modals.closeMenu(); return; }
+      if (modals.profileOpen) { sound.playModalClose(); modals.closeProfile(); return; }
+      if (modals.menuOpen) { sound.playModalClose(); modals.closeMenu(); return; }
       hud.hideTip();
       if (engine.screen === 'battle') { sound.playModal(); modals.openMenu(); }
       return;
@@ -79,7 +79,10 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
     } else if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
       sound.unlock();
-      if (engine.selectedAbility) sound.playConfirm();
+      if (engine.selectedAbility) {
+        sound.playConfirm();
+        hud.pulseSelected();
+      }
       void engine.confirmSelectedAbility();
     }
   });
