@@ -27,6 +27,8 @@ describe('fixed battle formation', () => {
         const hero = stageSlot(heroes[2 - unit.slotIndex], 0.6, formation);
         expect(hero.x + slot.x).toBeCloseTo(1280);
         expect(hero.y).toBe(slot.y);
+        expect(slot.y).toBe(slot.front ? 688 : flankAspect > 1.8 ? 532 : 592);
+        expect(slot.x).toBe([800, 960, 1120][unit.slotIndex]);
         const height = slot.scale * unit.baseHeight;
         const floor = slot.front ? 0.75 : aspect > 1.8 ? 0.53 : 0.6;
         expect(height).toBeGreaterThanOrEqual(276 * hero.scale * floor - 0.01);

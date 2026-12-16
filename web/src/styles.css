@@ -505,10 +505,10 @@ button:focus-visible {
 
 /* ---------- Bottom-Center: Circular Gacha-Style Action Bar ---------- */
 .action-bar {
-  left: 50%;
+  inset-inline: 0;
   bottom: 18px;
   width: 360px;
-  margin-left: -200px; /* Clear the nearest foreleg of broad elites. */
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -535,11 +535,12 @@ button:focus-visible {
   z-index: -1;
 }
 
+/* Equal slots keep the Skill centred even with the larger Ultimate. */
 .card-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, 108px);
   align-items: center;
-  justify-content: center;
-  gap: 20px;
+  gap: 12px;
 }
 
 .card-slot {

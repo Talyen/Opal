@@ -1,7 +1,7 @@
 import type { Combatant } from './types';
 
 export const MIDLINE = 640;
-export const CENTRE_GAP = 12;
+export const CENTRE_GAP = 10;
 type StageUnit = Pick<Combatant, 'isHero' | 'slotIndex' | 'baseHeight' | 'isBoss'>;
 
 function stageScale(unit: StageUnit, aspect: number) {
@@ -15,23 +15,19 @@ function stageScale(unit: StageUnit, aspect: number) {
   return Math.max(minimum, Math.min(width / aspect, desired)) / unit.baseHeight;
 }
 
-// Share the widest flank's clearance across both teams, including fallen slots.
+// Reserve fallen slots so the rest of the formation stays planted.
 export function formationFor<T extends StageUnit>(units: T[], aspectOf: (unit: T) => number) {
-  let inset = 120;
-  let rearY = 596;
-  for (const unit of units) {
-    if (unit.slotIndex === 1) continue;
-    const aspect = aspectOf(unit);
-    // Keep both rear ranks visible above the centre when a long animal spans its slot.
-    if (aspect > 1.8) rearY = 536;
-    inset = Math.max(inset, unit.baseHeight * stageScale(unit, aspect) * aspect / 2 + CENTRE_GAP);
-  }
-  return { inset, rearY };
+  const longBodies = units.some(unit => unit.slotIndex !== 1 && aspectOf(unit) > 1.8);
+  return { rearY: longBodies ? 532 : 592 };
 }
 
-export function stageSlot(unit: StageUnit, aspect: number, { inset, rearY }: ReturnType<typeof formationFor>) {
+// Quarter each half of the full viewport, including the extra space on wide screens.
+export function slotX(unit: Pick<StageUnit, 'isHero' | 'slotIndex'>, viewportWidth: number) {
+  const stepsFromMiddle = unit.slotIndex + (unit.isHero ? -3 : 1);
+  return MIDLINE + stepsFromMiddle * viewportWidth / 8;
+}
+
+export function stageSlot(unit: StageUnit, aspect: number, { rearY }: ReturnType<typeof formationFor>, viewportWidth = 2 * MIDLINE) {
   const front = unit.slotIndex === 1;
-  const centre = unit.isHero ? MIDLINE / 2 : MIDLINE * 1.5;
-  const x = centre + (unit.slotIndex - 1) * (MIDLINE / 2 - inset);
-  return { x, y: front ? 716 : rearY, scale: stageScale(unit, aspect), front };
+  return { x: slotX(unit, viewportWidth), y: front ? 688 : rearY, scale: stageScale(unit, aspect), front };
 }

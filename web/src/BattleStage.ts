@@ -1,5 +1,5 @@
 import { Application, Assets, Container, Graphics, Sprite, Text, TextStyle, type Texture } from 'pixi.js';
-import { formationFor, stageSlot } from './staging';
+import { formationFor, slotX, stageSlot } from './staging';
 import { sound } from './audio';
 import { CombatantActor, type VFXSpriteParticle } from './CombatantActor';
 import { ENEMIES, type EnemyKey } from './enemies';
@@ -272,6 +272,14 @@ export class BattleStage {
       spare - Math.max(0, 20 * this.arenaScale - spare)
     );
 
+    for (const unit of this.engine.allUnits) {
+      const actor = this.actors.get(unit.id);
+      if (actor) {
+        actor.targetX = slotX(unit, this.viewW / this.arenaScale);
+        actor.root.x = actor.targetX;
+      }
+    }
+
     // 3. Full-viewport atmospheric overlays
     this.darkWash.clear().rect(0, 0, this.viewW, this.viewH).fill({ color: 0x05030a, alpha: 1 });
     this.phaseFlash.clear().rect(0, 0, this.viewW, this.viewH).fill({ color: 0x991fd6, alpha: 1 });
@@ -355,7 +363,7 @@ export class BattleStage {
         this.actors.set(unit.id, actor);
       }
 
-      const pos = stageSlot(unit, aspectOf(unit), formation);
+      const pos = stageSlot(unit, aspectOf(unit), formation, this.viewW / this.arenaScale);
       if (actor.targetX !== pos.x || actor.targetY !== pos.y || actor.targetScale !== pos.scale) {
         actor.root.zIndex = pos.front ? 2 : 1;
         actor.root.position.set(pos.x, pos.y);
