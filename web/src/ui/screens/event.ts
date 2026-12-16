@@ -24,7 +24,6 @@ interface EventDefinition {
   /** Backdrop art; null keeps the landscape of the battle just won. */
   backdrop: string | null;
   heading: string;
-  resultHeading: string;
   continueLabel: string;
   offers: (engine: CombatEngine) => EventOffer[];
   choose: (engine: CombatEngine, id: string) => void;
@@ -39,7 +38,6 @@ function lightChange(t: number) {
 const SHRINE: EventDefinition = {
   backdrop: 'assets/bg/bg_shrine.webp',
   heading: 'The Shrine',
-  resultHeading: 'Oath Sealed',
   continueLabel: 'Ascend',
   offers: (engine) => {
     const fullHealth = engine.heroes.every((h) => h.currentHP === h.maxHP);
@@ -93,7 +91,6 @@ const REWARD_ICONS: Record<RewardId, IconName> = {
 const SPOILS: EventDefinition = {
   backdrop: null,
   heading: 'Spoils',
-  resultHeading: 'Spoils Taken',
   continueLabel: 'Press On',
   offers: (engine) =>
     engine.rewardOffers.map((id) => {
@@ -120,11 +117,10 @@ const SPOILS: EventDefinition = {
         }
         outcome = gains.join('\n') || detail;
       }
-      // Name what is being taken, so the commitment reads on the button itself.
-      return { id, icon: REWARD_ICONS[id], title: r.title, cta: `Take ${r.title}`, detail, outcome, unavailable };
+      return { id, icon: REWARD_ICONS[id], title: r.title, cta: 'Loot', detail, outcome, unavailable };
     }),
   choose: (engine, id) => engine.chooseReward(id as Parameters<CombatEngine['chooseReward']>[0]),
-  resultText: (engine) => engine.rewardResultText,
+  resultText: (engine) => engine.rewardResultText ? 'Spoils Taken' : null,
   finish: (engine) => engine.continueFromReward()
 };
 
@@ -265,6 +261,9 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
   function render() {
     const result = event.resultText(engine);
     const chosen = offers.find((o) => o.id === engine.takenOffer);
+    const summary = result && event === SPOILS && chosen
+      ? `<div class="detail detail-result" style="--slot:0">${offerDetail(chosen, true)}</div>`
+      : '';
     const existingCap = result ? host.querySelector<HTMLElement>('.screen.shrine .shrine-cap') : null;
     if (result && existingCap) {
       // Keep the party strip alive so Health bars fill into their recovery preview and the flame flares.
@@ -283,11 +282,9 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${offers.indexOf(chosen) - 1}">${cardFace(chosen)}</div>`
         : '';
       existingCap.innerHTML = `
-        <h2 class="heading-swap">${event.resultHeading}</h2>
+        <h2 class="heading-swap">${result}</h2>
         <div class="offer-row">${ghosts}${chosenCard}</div>
-        ${event === SPOILS && chosen
-          ? `<div class="detail detail-result" style="--slot:0">${offerDetail(chosen, true)}</div>`
-          : `<p>${result}</p>`}
+        ${summary}
         <button type="button" class="btn" id="s-go">${event.continueLabel}</button>`;
       if (ghosts) {
         window.setTimeout(() => {
@@ -309,15 +306,13 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       <div class="dark"></div>
       ${partyStrip(engine)}
       <div class="shrine-cap obj z">
-        <h2>${result ? event.resultHeading : event.heading}</h2>
+        <h2>${result ?? event.heading}</h2>
         <div class="offer-row">${cards}</div>
         ${result
-          ? `${event === SPOILS && chosen
-              ? `<div class="detail detail-result" style="--slot:0">${offerDetail(chosen, true)}</div>`
-              : `<p>${result}</p>`}
+          ? `${summary}
              <button type="button" class="btn" id="s-go">${event.continueLabel}</button>`
           : `<div class="detail detail-in" id="offer-detail" role="tooltip" aria-live="polite"></div>
-             <button type="button" class="btn" id="s-confirm"></button>`}
+             <button type="button" class="btn" id="s-confirm" aria-describedby="offer-detail"></button>`}
       </div>
     </div>`;
 

@@ -903,7 +903,7 @@ describe('shrine', () => {
     expect(fallen.sanity).toBe(4);
     expect(hurt.currentHP).toBe(9);
     expect(full.currentHP).toBe(full.maxHP);
-    expect(engine.shrineResultText).toMatch(/fallen/);
+    expect(engine.shrineResultText).toBe('Fallen Heroes Revived');
   });
 
   it('grants the Crown at the reliquary: 1 Forge and sooner boss ultimates, but never below 1', () => {

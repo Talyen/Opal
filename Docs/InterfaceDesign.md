@@ -27,7 +27,7 @@ Give the player more precision as their interest becomes more specific. These ar
 | At a glance | Where am I and what can I do? | The scene, the acting character and available choices. Keep urgent conditions visible while they matter. |
 | Exploring | What would this choice do? | Raise the selected card, reveal its effect nearby and preview changes where they would happen. Keep the choice visible while the player moves to confirm. |
 | Inspecting | How much, and why? | Exact values, rules and exceptions on demand. A flame can convey danger at a glance. Its tooltip can explain the threshold and penalty. |
-| Committing | What am I agreeing to? | A clear action and any material cost or consequence before commitment. Use a short verb such as **Shatter** or **Take Lamp Oil**. |
+| Committing | What am I agreeing to? | A clear action and any material cost or consequence before commitment. Use a short verb such as **Shatter** or **Loot**. |
 | Resolving | What changed? | Show the result on the affected character, object or resource. Let temporary feedback recede once the new state is clear. |
 
 **Minimalism must preserve informed choice.** A player considering the Reliquary needs to see the Sanity cost alongside its benefits before choosing. A player with 8 Torch should see that Lamp Oil takes them to 10. A short sentence or exact value is the elegant solution when it prevents a costly misunderstanding.

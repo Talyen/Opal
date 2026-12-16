@@ -346,8 +346,6 @@ export class BattleStage {
     const selectedAbility = this.engine.selectedAbility;
     const highlighted = this.engine.highlightedTargetIds;
     const primaryEnemyId = this.engine.primaryTargetEnemyId;
-    const actionActorId = this.engine.activeActionActorId;
-    const actionTargetSet = new Set(this.engine.activeActionTargetIds);
     for (const unit of all) {
       let actor = this.actors.get(unit.id);
       if (!actor) {
@@ -381,9 +379,6 @@ export class BattleStage {
       const isActive = unit.id === this.engine.activeUnitId;
       const isTargeted = this.engine.isPlayerTurn && highlighted.has(unit.id);
       const isPrimaryEnemy = unit.id === primaryEnemyId && this.engine.isPlayerTurn;
-      const recessed = (this.engine.isPlayerTurn || actionActorId !== null) &&
-        !isActive && !isTargeted && unit.id !== actionActorId && !actionTargetSet.has(unit.id);
-
       const readyKind: AbilityKind | null =
         isActive && unit.isHero && this.engine.isPlayerTurn ? (selectedAbility?.kind ?? null) : null;
       const readyAccent = selectedAbility?.accentHex ?? 0xffe485;
@@ -395,7 +390,6 @@ export class BattleStage {
         isTargeted,
         isPrimaryEnemy,
         pos.front,
-        recessed,
         readyKind,
         readyAccent,
         this.engine.torchlight

@@ -586,7 +586,7 @@ export class CombatEngine {
           if (h.resolveState === 'afflicted' && h.sanity >= 5) calm(h);
         }
       }
-      this.shrineResultText = 'The brazier flares warm against the dark. Torch, Sanity and Health restored.';
+      this.shrineResultText = 'Brazier Kindled';
       this.shrineChoiceMade = true;
     } else if (choice === 'rations') {
       let revived = false;
@@ -599,8 +599,8 @@ export class CombatEngine {
         h.currentHP = healthAfterOffer(h, choice);
       }
       this.shrineResultText = revived
-        ? 'Warm bread and spiced wine pull the fallen back from the brink.'
-        : 'Warm bread and spiced wine mend battered steel.';
+        ? 'Fallen Heroes Revived'
+        : 'Rations Shared';
       this.shrineChoiceMade = true;
     } else if (choice === 'reliquary') {
       for (const h of this.heroes) {
@@ -613,7 +613,7 @@ export class CombatEngine {
         name: 'Crown of Gilded Thorns',
         description: 'Battle Start: Every hero gains 1 Forge.\nUltimates are ready a turn sooner.'
       });
-      this.shrineResultText = 'Whispers claw at your minds, yet the Crown of Gilded Thorns answers your call.';
+      this.shrineResultText = 'Crown of Gilded Thorns';
       this.shrineChoiceMade = true;
     }
     this.emit();

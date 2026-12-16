@@ -60,9 +60,9 @@ A kill relic also answers in the preview: a lethal blow shows the Sanity it rest
 
 Use the same interaction for spoils, Shrine offerings and any future three-way event or outcome. The party, route and flame stay visible above the choices. Dim the entire landscape evenly. Spoils keep the battlefield just won through confirmation. Events keep their own backdrop.
 
-- Present three 3:4 portrait cards with art alone. Until an illustration is ready, use a colored seal in its place. Show the selected name and effect together in one tooltip beneath the card. Gray out choices with no benefit and keep their tooltips available to explain why. Disable the action for those choices. If all three are ineffective, allow the party to press on without taking one. On short landscape touch screens place the effect and action to the right of the cards. In narrow desktop windows center that tooltip below the row.
+- Present three 3:4 portrait cards with art alone. Until an illustration is ready, use a colored seal in its place. Show the selected name and effect together in one tooltip beneath the card. Gray out choices with no benefit and keep their tooltips available to explain why. Disable the action for those choices. If all three are ineffective, allow the party to press on without taking one. On short landscape touch screens the tooltip may overlap the lower edges of the cards. Keep the symbols and action visible. In narrow desktop windows center that tooltip below the row.
 - Start with the first effective choice. Hover, focus, tap, left/right arrows or A/D select and update the party preview. Keep the selection when the pointer leaves. Tapping a card always inspects it, including a second tap. Commit only with the named action button, Enter or Space.
-- Center the chosen card alone on confirmation. For recovery spoils summarize who actually benefited. Retain the effect for other spoils or show the event's outcome text. A fresh press continues to the next battle.
+- Center the chosen card alone on confirmation. For recovery spoils summarize who actually benefited. Retain the effect for other spoils. At the Shrine, center the short outcome heading, chosen card and action vertically below the party. Omit story text. A fresh press continues to the next battle.
 
 ### Run results
 
@@ -96,9 +96,9 @@ Give each player question one home on screen. Limit persistent controls to the t
   - **HP costs** (such as Tithe) never drop the caster below 1 HP, so a skill cannot kill its own caster.
 - **Predicted outcomes are visual bar chunks, not numbers or prose:** Targets show expected damage, healing and self-cost directly as pulsing segments on their health bars (plus a skull icon *only* when an attack is lethal). Avoid floating HP numbers or damage preview numbers on the battlefield.
 - **Keywords:** Opalescent uses Alchemy's keywords except Mana, plus Sanity and Torch, with Alchemy's colors and effects. See [Keywords](Keywords.md) for each effect and which are live. Marked, Guard, Crit and Execute were removed as mechanics; there are no critical hits. Show each active status as a single icon above the Health bar. Hover, focus or tap to reveal its name, current amount when applicable and the same effect description used in Profile. Keep counts and text off the battlefield at rest.
-- **No glowing outlines around combatants:** Selection, hover, and foreground prominence are communicated through **2.5D directional lighting, spotlight lift, and atmospheric depth**, never cartoon/neon rim borders.
+- **No glowing outlines around combatants:** Selection, hover, and foreground prominence are communicated through **directional lighting and spotlight lift**, never cartoon/neon rim borders.
 - **No incoming status effect previews on combatants:** Status lists reflect *active* effects only—do not preview incoming statuses (such as debuffs on enemies or buff indicators on foreground heroes) before an ability is cast.
-- **Party focus** comes from the active portrait and lighting. Keep the acting hero free of extra target indicators.
+- **Turn focus** comes from the active portrait, warm light on the acting combatant and a soft pool of light beneath their feet. Keep everyone else in the light of the landscape. Never dim a combatant for waiting.
 - **Materials:** Matte obsidian/charcoal ink surfaces with razor-thin antique-gold hairlines and warm candlelit serif typography that harmonize with the inked dark-fantasy illustrations. No glass, blur, heavy 3D bevels, or translucent panels.
 
 Display the hero’s current damage before defenses in Profile and ability tooltips, including Forge and Resolve bonuses. Quote the actual Health cost after the 1 Health floor. Keep the target’s precise loss on its bar. Show a plain blue shield above the bar only while Block is active. Hover, focus or tap it to read the current amount. Never preview Block gains or spending on the shield. Only damage left after Block reaches the Health preview or counts toward a lethal hit.
@@ -159,12 +159,12 @@ Solid characters use 25% stronger cast shadows, 10% stronger contact shadows and
 - On the title, center Begin beneath the gold wordmark in the lower left. In tall, narrow desktop windows center the pair below the character.
 - Hovering another valid target previews the selected single-target ability on its bar without retargeting. Hovering a combatant that a tap would cast on lifts and brightens the selected medallion.
 - Cycling targets with the arrows, Tab, A or D hides the ability tooltip. Pressing the ability key brings it back.
-- The battle and event flames never fall below the 24px icon floor or 72% opacity. Failing light gutters with a red halo. In Pick 3, a pale flame at the restored size slowly brightens and fades behind the current flame while the selected offer adds light. Spoils commit with `Take` and the reward's name.
+- The battle and event flames never fall below the 24px icon floor or 72% opacity. Failing light gutters with a red halo. In Pick 3, a pale flame at the restored size slowly brightens and fades behind the current flame while the selected offer adds light. Use `Loot` for spoils and a short verb for Shrine choices. Keep names in the tooltip.
 - Hovering a path mark names its stop (Battle, Spoils, Shrine or Boss) in the game's own tooltip.
 
 ### Small screens and mixed input
 
 - Mobile play is landscape only. On touch devices with a coarse primary pointer and no hover, Begin requests fullscreen and the game tries to lock landscape in fullscreen. The game remains playable in landscape if either request fails. Portrait shows “Rotate to play” on existing art. Pause the battle clock and stage, block input and retain selections and dialogs until the player turns back. Leave mouse and trackpad windows unrestricted.
 - On short landscape touch screens give the ribbon, gear and dialogs their own scale. Keep the action bar centered, clear of the gesture area and the front line. Fit Profile and the Battle Menu to the available height and let long lists scroll inside.
-- Keep the route, party and offers together. On short touch screens put the cards to the left and the effect and action to the right. Use the heading space for party inspection. Keep the action still as choices change.
+- Keep the route, party and offers together. Center the cards in a row with the tooltip beneath the selected card and the action centered below. Use the heading space for party inspection. Keep the action still as choices change.
 - Hovering a new offer clears the previous card’s keyboard focus. Either sound control cancels an armed restart or return to title.

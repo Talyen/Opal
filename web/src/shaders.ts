@@ -42,7 +42,6 @@ uniform vec3 uAmbientColor;
 uniform vec3 uFocusTint;
 uniform float uLightDir;      // +1.0 = light from right, -1.0 = light from left
 uniform float uTorchStrength; // 0.1..1.0
-uniform float uDepth;         // 0.0 = foreground, 1.0 = recessed background
 uniform float uSpotlight;     // 0.0 = neutral, 0.2..0.55 = targeted / hovered warm lighting lift
 
 void main(void) {
@@ -70,15 +69,10 @@ void main(void) {
   if (uSpotlight > 0.001) {
     // Soft radial key-light lift centered on upper torso/face
     float spotFalloff = 1.0 - smoothstep(0.15, 0.95, distance(vLocalUv, vec2(0.5, 0.42)));
-    col *= (1.0 + uSpotlight * (0.34 + spotFalloff * 0.32));
-    col += uFocusTint * (uSpotlight * 0.064);
-  }
-
-  // 4. Atmospheric depth perspective for back-row units (crisp, zero blur)
-  if (uDepth > 0.001) {
-    vec3 air = uAmbientColor * 0.14;
-    col = mix(col, air, uDepth * 0.34);
-    col *= (1.0 - uDepth * 0.22);
+    // Roll the lift off near white so faces and pale fur keep their painted detail.
+    vec3 lift = col * (0.34 + spotFalloff * 0.32) + uFocusTint * 0.064;
+    vec3 room = max(vec3(1.0) - col, vec3(0.0));
+    col += lift * uSpotlight * smoothstep(vec3(0.0), vec3(0.44), room);
   }
 
   finalColor = vec4(col * own.a, own.a);
@@ -145,7 +139,6 @@ export function createCharacterGIFilter(): Filter {
         uFocusTint: { value: new Float32Array([0.96, 0.88, 0.72]), type: 'vec3<f32>' },
         uLightDir: { value: 1, type: 'f32' },
         uTorchStrength: { value: 0.84, type: 'f32' },
-        uDepth: { value: 0.0, type: 'f32' },
         uSpotlight: { value: 0.0, type: 'f32' }
       }
     }
@@ -156,14 +149,12 @@ export function updateCharacterGIFilter(
   filter: Filter,
   opts: {
     torchStrength: number;
-    depth: number;
     spotlight: number;
     focusTintHex: number;
   }
 ) {
   const u = filter.resources.giUniforms.uniforms;
   u.uTorchStrength = opts.torchStrength;
-  u.uDepth = opts.depth;
   u.uSpotlight = opts.spotlight;
   setColor(u.uFocusTint, opts.focusTintHex);
 }

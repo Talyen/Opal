@@ -37,6 +37,7 @@ export class CombatantActor {
 
   // 2.5D Grounded Lighting & Shadow stack (zero glowing rim borders!)
   private readonly footing: Footing;
+  private readonly turnLight: Sprite;
   private readonly cast: MeshPlane;
   private readonly contacts: Sprite[] = [];
   private castOpacity = 0;
@@ -71,8 +72,6 @@ export class CombatantActor {
   hitFlash = 0;
   supportFlash = 0;
   private baseTint = 0xffffff;
-  private currentDepth = 0;
-  private targetDepth = 0;
   private currentSpotlight = 0;
   private targetSpotlight = 0;
   private focusTintHex = 0xf4e3b8;
@@ -94,7 +93,6 @@ export class CombatantActor {
   isTargeted = false;
   isPrimaryTarget = false;
   isActive = false;
-  recessed = false;
   private wispTimer = 0;
   private readyMoteTimer = 0;
   private holdTimer: number | null = null;
@@ -119,6 +117,16 @@ export class CombatantActor {
     this.isBoss = unit.isBoss;
     this.baseHeight = unit.baseHeight;
     this.baseSpriteScale = unit.baseHeight / Math.max(1, tex.height);
+
+    // Spill light onto the floor beneath the cast and contact shadows.
+    this.turnLight = new Sprite(vfxTex.contactShadow);
+    this.turnLight.anchor.set(0.5);
+    this.turnLight.width = unit.baseHeight * 0.98;
+    this.turnLight.height = unit.baseHeight * 0.26;
+    this.turnLight.blendMode = 'add';
+    this.turnLight.tint = 0xffc46a;
+    this.turnLight.alpha = 0;
+    this.root.addChild(this.turnLight);
 
     this.footing = FOOTING[unit.spritePath] ?? { contacts: [] };
     this.cast = new MeshPlane({ texture: tex, verticesX: this.footing.contacts.length * 2 + 2, verticesY: 2 });
@@ -344,7 +352,6 @@ export class CombatantActor {
     isTargeted: boolean,
     isPrimaryTarget: boolean,
     isForeground: boolean,
-    recessed: boolean,
     readyKind: AbilityKind | null,
     readyAccent: number,
     torchlight: number
@@ -354,13 +361,11 @@ export class CombatantActor {
     this.isTargeted = isTargeted;
     this.isPrimaryTarget = isPrimaryTarget;
     this.isForeground = isForeground;
-    this.recessed = recessed;
     this.readyKind = readyKind;
     this.readyAccent = readyAccent;
     this.sanityValue = unit.sanity;
     this.sanityTier = getEffectiveSanityTier(unit);
     this.currentTorch = Math.max(0.1, Math.min(1, torchlight / TORCH_MAX));
-    this.targetDepth = recessed ? 0.88 : 0.0;
 
     if (unit.currentHP <= 0) {
       this.isDead = true;
@@ -373,13 +378,13 @@ export class CombatantActor {
       return;
     }
 
-    // Pure lighting focus instead of glowing outlines!
-    if (isTargeted) {
+    // Keep turn focus even when the actor is also the selected target.
+    if (isActive) {
+      this.targetSpotlight = 0.46;
+      this.focusTintHex = 0xffca75;
+    } else if (isTargeted) {
       this.targetSpotlight = isPrimaryTarget ? 0.34 : 0.24;
       this.focusTintHex = unit.isHero ? 0x9de6cc : 0xf2a0ac;
-    } else if (isActive && unit.isHero) {
-      this.targetSpotlight = 0.22;
-      this.focusTintHex = 0xf5dfb0;
     } else {
       this.targetSpotlight = 0.0;
       this.focusTintHex = 0xf4e3b8;
@@ -415,6 +420,8 @@ export class CombatantActor {
   }
 
   update(dt: number, vfxTex: StylisedVFXTextures, particles: VFXSpriteParticle[], fxParent: Container) {
+    const spill = this.isActive && !this.isDead ? 0.28 + 0.26 * this.currentTorch : 0;
+    this.turnLight.alpha += (spill - this.turnLight.alpha) * Math.min(1, dt * 9);
     if (this.isDead) {
       if (this.root.alpha <= 0 && this.sprite.texture !== this.staticArt) this.resetMotion();
       if (this.root.alpha > 0) {
@@ -430,7 +437,6 @@ export class CombatantActor {
     // A wide flank can already occupy the gap. Limit its lunge without moving its resting slot.
     const clearance = Math.min(halfWidth + CENTRE_GAP, Math.abs(this.targetX - MIDLINE));
     this.root.x = this.isHero ? Math.min(x, MIDLINE - clearance) : Math.max(x, MIDLINE + clearance);
-    this.currentDepth += (this.targetDepth - this.currentDepth) * lerp;
 
     if (this.isHovered) {
       this.hoverHoldTimer = Math.max(this.hoverHoldTimer, 0.24);
@@ -473,7 +479,6 @@ export class CombatantActor {
     // Pure 2.5D GI Lighting & Hover Spotlight (ZERO glowing outline borders!)
     updateCharacterGIFilter(this.giFilter, {
       torchStrength: this.currentTorch,
-      depth: this.currentDepth * (1 - 0.78 * this.hoverBlend),
       spotlight: this.currentSpotlight,
       focusTintHex: this.hoverBlend > 0.25 ? 0xf7e8c6 : this.focusTintHex
     });

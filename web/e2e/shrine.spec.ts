@@ -12,7 +12,8 @@ test('choosing an offering at the Shrine and ascending starts the next battle', 
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.shrineChoiceMade)).toBe(false);
 
   await page.locator('#s-confirm').click();
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Oath Sealed');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Crown of Gilded Thorns');
+  await expect(page.locator('.shrine-cap p, .shrine-cap .detail')).toHaveCount(0);
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.relics.map((r) => r.id))).toEqual(['crown_gilded_thorns']);
 
   await page.locator('#s-go').click();
@@ -30,7 +31,7 @@ test('taking spoils keeps a relic and presses on to the next battle', async ({ p
   await expect(page.locator('.path-marks i.here')).toHaveCount(1);
 
   await page.getByRole('button', { name: 'Bulwark Charm', exact: true }).click();
-  await page.getByRole('button', { name: 'Take Bulwark Charm', exact: true }).click();
+  await page.getByRole('button', { name: 'Loot', exact: true }).click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Spoils Taken');
   await page.locator('#s-go').click();
   await waitForPlayerTurn(page);
@@ -48,7 +49,7 @@ test('arrows move between offerings, and Enter takes one and presses on without 
   await expect(page.locator('.shrine .offer.sel')).toHaveAttribute('data-id', 'reliquary');
 
   await page.keyboard.press('Enter');
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Oath Sealed');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Crown of Gilded Thorns');
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page);
   const s = await state(page);
@@ -82,7 +83,7 @@ test('hover selects one card and moves its tooltip without committing', async ({
   await oil.hover();
   await expect(oil).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('tooltip')).toContainText('Torch 8 → 10');
-  await expect(page.locator('#s-confirm')).toHaveText('Take Lamp Oil');
+  await expect(page.locator('#s-confirm')).toHaveText('Loot');
   await page.mouse.move(5, 5);
   await expect(oil).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Enter');
@@ -102,8 +103,17 @@ test.describe('touch choices', () => {
     for (const [width, height] of [[844, 390], [568, 320], [1280, 720]]) {
       await page.setViewportSize({ width, height });
       await crown.tap();
+      await expect.poll(async () => {
+        const box = (await page.getByRole('tooltip').boundingBox())!;
+        return box.x + box.width / 2;
+      }).toBeGreaterThan(width / 2);
       const tip = await page.getByRole('tooltip').boundingBox();
       const action = await page.locator('#s-confirm').boundingBox();
+      const card = (await crown.boundingBox())!;
+      const middle = (await page.locator('.offer').nth(1).boundingBox())!;
+      expect(middle.x + middle.width / 2).toBeCloseTo(width / 2, 0);
+      expect(action!.x + action!.width / 2).toBeCloseTo(width / 2, 0);
+      expect(tip!.y).toBeGreaterThan(card.y + card.height / 2);
       expect(tip!.x).toBeGreaterThanOrEqual(0);
       expect(tip!.x + tip!.width).toBeLessThanOrEqual(width);
       expect(tip!.y + tip!.height).toBeLessThan(action!.y);
@@ -116,6 +126,12 @@ test.describe('touch choices', () => {
     await expect(crown).toHaveAttribute('aria-pressed', 'true');
     await page.locator('#s-confirm').tap();
     await expect(page.locator('.offer-result')).toHaveAttribute('data-id', 'reliquary');
+    await expect.poll(() => page.locator('.shrine-cap').evaluate(cap => {
+      const top = cap.querySelector('h2')!.getBoundingClientRect().top;
+      const bottom = cap.querySelector('#s-go')!.getBoundingClientRect().bottom;
+      const bounds = cap.getBoundingClientRect();
+      return (top - bounds.top) - (bounds.bottom - bottom);
+    })).toBeCloseTo(0, 0);
   });
 });
 
