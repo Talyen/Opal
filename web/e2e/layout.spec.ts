@@ -30,7 +30,7 @@ for (const viewport of [
 
     const positions = await page.evaluate(() => window.__OPALESCENT_ENGINE__.allUnits.map(unit =>
       window.__OPALESCENT_STAGE__.unitAnchor(unit.id)!.x));
-    for (const [i, x] of positions.entries()) expect(x).toBeCloseTo([1, 2, 3, 5, 6, 7][i] * viewport.width / 8, 1);
+    for (const [i, x] of positions.entries()) expect(x).toBeCloseTo([17, 40, 63, 97, 120, 143][i] * viewport.width / 160, 1);
 
     const foe = (await state(page)).enemies[1];
     const p = await unitPoint(page, foe);
@@ -43,10 +43,10 @@ test('resizing mid-battle keeps hit areas aligned', async ({ page }) => {
   await open(page, '?battle=1');
   await page.setViewportSize({ width: 1600, height: 720 });
   const outer = (await state(page)).enemies[2];
-  expect((await unitPoint(page, outer)).x).toBeCloseTo(1400, 1);
+  expect((await unitPoint(page, outer)).x).toBeCloseTo(1430, 1);
   await page.setViewportSize({ width: 1024, height: 640 });
   const p = await unitPoint(page, outer);
-  expect(p.x).toBeCloseTo(896, 1);
+  expect(p.x).toBeCloseTo(915.2, 1);
   // The elite can cover the centre of the flank. Tap its exposed outer shoulder.
   await page.mouse.click(p.x + 24, p.y);
   expect((await state(page)).target).toBe(outer);
