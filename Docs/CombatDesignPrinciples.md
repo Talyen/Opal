@@ -37,22 +37,20 @@ Afflictions last until the Brazier restores Sanity to 5 or more, Smelling Salts 
 
 ## 1c. The run
 
-The run follows one fixed path of seven stops (`RUN_PATH` in `engine.ts`): a battle, spoils, a battle, the Shrine, a battle, spoils and the boss. Health, Sanity and Torch carry from stop to stop. Spoils offer three of the eleven rewards in `rewards.ts`, never a relic already held. Three restore Health, Sanity or Torch once. The eight relics last the run, and each changes a decision rather than a number on a card:
+The run follows one fixed path of seven stops (`RUN_PATH` in `engine.ts`): a battle, spoils, a battle, the Shrine, a battle, spoils and the boss. Health, Sanity and Torch carry from stop to stop. Spoils offer three of the eleven rewards in `rewards.ts`, never a relic already held or one it cancels. Three restore Health, Sanity or Torch once. The eight relics last the run. Each changes a rule rather than adding a bonus, so it opens a plan and combines with other pieces:
 
-| Relic | Effect | What it asks of the party |
-| --- | --- | --- |
-| Whetstone | Basics deal 1 more damage. | Lean on Basics while Skills cool. |
-| Bulwark Charm | Battle Start: Every hero gains 2 Block. | Spend the first round on damage. |
-| Ember Phial | On Kill: Gain 1 Torch. | Finish one enemy before spreading damage. |
-| Mourning Veil | On Kill: Every hero restores 1 Sanity. | Kill to steady nerves instead of waiting for the Brazier. |
-| Thornwreath | Battle Start: Every hero gains 2 Thorns. | The first hit on each hero is answered; the Bodyguard's Interpose stacks on it. |
-| Bloodletter's Hook | Physical damage has a 20% chance to Bleed. | A hero's Physical hit that reaches Health may add Bleed equal to that damage, feeding Sever. The hit itself is unchanged, so the preview stays exact. |
-| Saint's Knucklebone | Revive the first hero to fall each battle with 1 Health. | One risky turn per battle is covered. "Revived" rises over the hero. |
-| Long Wick | Torch dims every other round. | Longer fights cost less light. The flame's tooltip says so. |
+| Relic | Text | Rule it changes | Combines with |
+| --- | --- | --- | --- |
+| Bulwark Charm | Block no longer decays. | Hero Block keeps for the whole battle. | Riposte, Interpose and Aegis build a wall; Iron Vigil. |
+| Thornwreath | Block that decays becomes Thorns. | A hero's Block lost at turn start becomes Thorns. | Interpose, Nightshade. Cancels the Bulwark Charm, so neither is offered while the other is held. |
+| Nightshade | Thorns deal Poison damage. | Thorns apply Poison, which keeps dealing damage after the hit. | Thornwreath, Interpose. |
+| Graven Plate | Armor is no longer lost when hit. | Hero Armor stays through hits. | Rebuke and Aegis add up over a fight. |
+| Leech Jar | Bleed has a 20% chance to Leech. | Each Bleed hit, detonation or Bleed damage at an enemy's turn start may heal half its damage. The hero who dealt it heals; at an enemy's turn start, the hero who last added Bleed to it. | Tithe, Communion, Riposte; holding Sever to keep Bleed going. |
+| Martyr's Bell | Taking damage reduces your Ultimate's cooldown by 1 turn. | Each hit a hero takes, even one Block absorbs, and each Burn or Bleed damage they take moves their Ultimate a turn closer. It is never ready on their first turn, and a Despairing hero's stays put. | The Bodyguard drawing attacks; Block and Thorns builds. |
+| Dark Lantern | Low Torch penalties fall on enemies instead. | Below 4 Torch, hero hits deal 1 more instead of enemy hits. The extra Sanity drain below 5 stops. Previews, ability tooltips and the flame's tooltip agree. | Letting the light fall on purpose; Aegis to recover. |
+| Iron Vigil | Block also absorbs Sanity loss. | Block spends itself on Sanity loss from enemies and Wrathful allies after the hit. | Bulwark Charm, the Bodyguard, against the Acolyte and Wraith. |
 
-Relic text is short. A trigger opens the line, followed by a colon: `On Kill:` or `Battle Start:`. `formatLines` sets the trigger in pale gold. Effects that always apply need no trigger. Every living hero is implied, so write "Every hero", not "Every living hero".
-
-A kill relic also answers in the preview: a lethal blow shows the Sanity it restores on the heroes' bars before the cast.
+Relic text is one short line in plain words. A trigger such as `On Kill:` or `Battle Start:` opens a line when an effect needs one, and `formatLines` sets it in pale gold. Avoid relics that can work against the party, such as spending Torch, and one-off bonuses such as Block at battle start. Say "decays" for Block, and avoid "ticks". Every living hero is implied, so write "Every hero", not "Every living hero". The Crown of Gilded Thorns from the Shrine is still a bonus and is due the same review.
 
 ### Pick 3
 

@@ -18,14 +18,29 @@ const STACKS: Array<{ key: 'armor' | 'forge' | 'thorns' | 'bleed' | 'burn' | 'po
   { key: 'poison', icon: 'flask' }
 ];
 
+/** Relic rules that change what a hero's statuses do. */
+export interface HeroRules {
+  /** Bulwark Charm: Block no longer decays. */
+  blockHolds?: boolean;
+  /** Graven Plate: Armor is no longer lost when hit. */
+  armorHolds?: boolean;
+}
+
+/** Relic rules the party holds, for `statuses`. */
+export const heroRules = (held: (id: string) => boolean): HeroRules => ({
+  blockHolds: held('bulwark_charm'),
+  armorHolds: held('graven_plate')
+});
+
 /** Active statuses only. */
-export function statuses(u: Combatant): Status[] {
+export function statuses(u: Combatant, rules: HeroRules = {}): Status[] {
+  const hero = u.isHero ? rules : {};
   const out: Status[] = [];
   if (u.riposte) out.push({ icon: 'swords', color: PALETTE.goldLight, name: 'Riposte', desc: 'Counters the next enemy attack as Bleed. The attack deals no damage.' });
-  if (u.shield > 0) out.push({ icon: 'shield', color: KEYWORDS.block.color, name: 'Block', desc: 'Absorbs damage. Halves each turn.', count: u.shield });
+  if (u.shield > 0) out.push({ icon: 'shield', color: KEYWORDS.block.color, name: 'Block', desc: hero.blockHolds ? 'Absorbs damage. Never decays.' : 'Absorbs damage. Decays each turn.', count: u.shield });
   for (const { key, icon } of STACKS) {
     const n = u.status[key];
-    if (n > 0) out.push({ icon, color: KEYWORDS[key].color, name: KEYWORDS[key].label, desc: key === 'bleed' ? `Lose ${n} Health next turn, then clear.` : KEYWORDS[key].description, count: n });
+    if (n > 0) out.push({ icon, color: KEYWORDS[key].color, name: KEYWORDS[key].label, desc: key === 'bleed' ? `Lose ${n} Health next turn, then clear.` : key === 'armor' && hero.armorHolds ? 'Reduces incoming Physical and Stun damage by 1 per stack. Never lost when hit.' : KEYWORDS[key].description, count: n });
   }
   if (u.status.skipTurns > 0) {
     out.push({ icon: 'spiral', color: KEYWORDS.stun.color, name: 'Stunned', desc: 'Skips the next turn.' });
@@ -46,26 +61,33 @@ export function statuses(u: Combatant): Status[] {
   return out;
 }
 
-/** The flame's state and penalties. `longWick`: the Long Wick halves how often it dims. */
-export const torchCopy = (t: number, longWick = false) =>
-  t < TORCH_FAILING
-    ? { name: 'Failing', desc: 'Enemy hits deal 1 more damage.\nSanity drain increases by 1.' }
-    : t < TORCH_GUTTERING
-      ? { name: 'Guttering', desc: 'Sanity drain increases by 1.\nBelow 4, enemy hits deal 1 more damage.' }
-      : { name: 'Steady', desc: `Lose 1 light ${longWick ? 'every other' : 'each'} round.\nBelow 5, Sanity drain increases by 1.` };
+/** The flame's state and penalties. With the Dark Lantern, low light favors the party instead. */
+export const torchCopy = (t: number, darkLantern = false) =>
+  darkLantern
+    ? t < TORCH_FAILING
+      ? { name: 'Failing', desc: 'Hero hits deal 1 more damage.' }
+      : { name: t < TORCH_GUTTERING ? 'Guttering' : 'Steady', desc: 'Lose 1 light each round.\nBelow 4, hero hits deal 1 more damage.' }
+    : t < TORCH_FAILING
+      ? { name: 'Failing', desc: 'Enemy hits deal 1 more damage.\nSanity drain increases by 1.' }
+      : t < TORCH_GUTTERING
+        ? { name: 'Guttering', desc: 'Sanity drain increases by 1.\nBelow 4, enemy hits deal 1 more damage.' }
+        : { name: 'Steady', desc: 'Lose 1 light each round.\nBelow 5, Sanity drain increases by 1.' };
 
 /** Unified cooldowns (no SP): Basics are always ready. */
 export const cooldownOf = (hero: Combatant, kind: AbilityKind) =>
   kind === 'skill' ? hero.skillCooldown : kind === 'ultimate' ? hero.ultimateCooldown : 0;
 export const canUse = (hero: Combatant, a: Ability) => cooldownOf(hero, a.kind) === 0;
 
-/** Print the hero's current amounts before target defenses, using the same rules as the cast. */
-export function abilityText(unit: Combatant, ability: Ability): string {
+/**
+ * Print the hero's current amounts before target defenses, using the same rules as the cast.
+ * `bonus`: damage the party's relics add right now, such as the Dark Lantern in low light.
+ */
+export function abilityText(unit: Combatant, ability: Ability, bonus = 0): string {
   let text = ability.description;
   if (!unit.isHero) return text;
   for (const effect of ability.effects) {
     if (effect.type === 'damage') {
-      const damage = outgoingDamage(unit, effect.amount, effect.damageType);
+      const damage = outgoingDamage(unit, effect.amount, effect.damageType) + bonus;
       text = text.replace(`Deal ${effect.amount} `, `Deal ${damage} `);
     } else if (effect.type === 'hpCost') {
       const cost = hpCostOf(unit, effect.amount);

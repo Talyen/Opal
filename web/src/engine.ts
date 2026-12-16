@@ -1,7 +1,7 @@
 import { sound } from './audio';
 import { emptyStatus, makeBossEncounter, makeEncounter, makeStartingParty } from './content';
 import { AFFLICTIONS, COWER_CHANCE } from './afflictions';
-import { REWARDS, rewardById } from './rewards';
+import { EXCLUSIVE_RELICS, REWARDS, rewardById } from './rewards';
 import {
   addCrowdControl, ccThreshold, decayBlock, type DamageType, forgeBonus, leechHeal, remainingDotDamage, resolveHit, tickDot
 } from './keywordRules';
@@ -79,12 +79,8 @@ export function healthAfterOffer(h: Combatant, offer: Offering) {
   return h.currentHP;
 }
 
-/** Block the Bulwark Charm grants every hero at the start of each battle. */
-const BULWARK_BLOCK = 2;
-/** Thorns the Thornwreath grants every hero at the start of each battle. */
-const THORNWREATH_THORNS = 2;
-/** Chance the Bloodletter's Hook adds Bleed to a hero's Physical hit. */
-const HOOK_BLEED_CHANCE = 0.2;
+/** Chance each Bleed hit or Bleed damage Leeches with the Leech Jar. */
+const LEECH_JAR_CHANCE = 0.2;
 /** Armor the Seraph gains when the Choir is unbound. */
 const BOSS_PHASE_ARMOR = 3;
 /** Chance an enemy uses a ready Skill instead of its Basic. Ultimates always fire when ready. */
@@ -190,8 +186,6 @@ export class CombatEngine {
   /** The three spoils on offer at a reward stop. */
   rewardOffers: RewardId[] = [];
   rewardResultText: string | null = null;
-  /** Saint's Knucklebone: whether it has spared a hero this battle. */
-  private knuckleboneSpent = false;
 
   heroes: Combatant[] = [];
   enemies: Combatant[] = [];
@@ -413,16 +407,13 @@ export class CombatEngine {
   private resetBattleCooldowns() {
     const crown = this.hasRelic('crown_gilded_thorns');
     const relicReduction = crown ? 1 : 0;
-    const openingBlock = this.hasRelic('bulwark_charm') ? BULWARK_BLOCK : 0;
-    const openingThorns = this.hasRelic('thornwreath') ? THORNWREATH_THORNS : 0;
-    this.knuckleboneSpent = false;
     for (const h of this.heroes) {
       const skill = h.abilities.find((a) => a.kind === 'skill');
       const ult = h.abilities.find((a) => a.kind === 'ultimate');
       h.riposte = false;
       // Statuses never carry between battles. The Crown of Gilded Thorns grants 1 Forge.
-      h.status = { ...emptyStatus(), forge: crown ? 1 : 0, thorns: h.currentHP > 0 ? openingThorns : 0 };
-      h.shield = h.currentHP > 0 ? openingBlock : 0;
+      h.status = { ...emptyStatus(), forge: crown ? 1 : 0 };
+      h.shield = 0;
       h.skillCooldown = skill?.initialCooldown ?? 0;
       const initCd = ult?.initialCooldown ?? 2;
       // Never usable immediately on turn 1 (minimum initial cooldown of 1 even with relic)
@@ -516,9 +507,11 @@ export class CombatEngine {
     }
   }
 
-  /** Three spoils, never a relic already held. Uses the combat stream so seeds replay. */
+  /** Three spoils, never a relic already held or one it cancels. Uses the combat stream so seeds replay. */
   private drawRewardOffers(): RewardId[] {
-    const pool = REWARDS.filter((r) => !r.relic || !this.hasRelic(r.relic.id)).map((r) => r.id);
+    const blocked = (id: string) =>
+      this.hasRelic(id) || EXCLUSIVE_RELICS.some(([a, b]) => (id === a && this.hasRelic(b)) || (id === b && this.hasRelic(a)));
+    const pool = REWARDS.filter((r) => !r.relic || !blocked(r.relic.id)).map((r) => r.id);
     const picks: RewardId[] = [];
     while (picks.length < 3 && pool.length > 0) {
       picks.push(pool.splice(Math.floor(this.rng() * pool.length), 1)[0]);
@@ -532,15 +525,6 @@ export class CombatEngine {
     const def = rewardById(id);
     const living = this.heroes.filter((h) => h.currentHP > 0);
     switch (id) {
-      case 'whetstone':
-        for (const h of this.heroes) {
-          const basic = h.abilities.find((a) => a.kind === 'basic');
-          const dmg = basic?.effects.find((e) => e.type === 'damage');
-          if (!basic || !dmg || dmg.type !== 'damage') continue;
-          dmg.amount += 1;
-          basic.description = basic.description.replace(/Deal \d+/, `Deal ${dmg.amount}`);
-        }
-        break;
       case 'salts':
         for (const h of living) {
           h.sanity = sanityAfterOffer(h, id);
@@ -736,7 +720,6 @@ export class CombatEngine {
 
   private async processResolveQueue(heroesToCheck: Combatant[], gen: number): Promise<boolean> {
     for (const rh of heroesToCheck) {
-      // A Mourning Veil can lift a hero off 0 Sanity before their check.
       if (rh.currentHP <= 0 || rh.resolveState !== 'none' || rh.sanity > 0) continue;
       this.stats.resolveChecks += 1;
       const isVirtuous = this.rng() < 0.3;
@@ -808,8 +791,7 @@ export class CombatEngine {
     if (this.turnQueue.length === 0) {
       this.roundNumber += 1;
       this.stats.totalRounds += 1;
-      // The Long Wick only burns down on even rounds.
-      if (!this.hasRelic('long_wick') || this.roundNumber % 2 === 0) this.torchlight = Math.max(TORCH_MIN, this.torchlight - 1);
+      this.torchlight = Math.max(TORCH_MIN, this.torchlight - 1);
       this.rebuildTurnQueue();
     }
 
@@ -848,7 +830,7 @@ export class CombatEngine {
         for (const ally of this.heroes) {
           if (ally.id !== hero.id && ally.currentHP > 0) {
             const prev = ally.sanity;
-            ally.sanity = Math.max(0, ally.sanity - 1);
+            ally.sanity = Math.max(0, ally.sanity - this.absorbSanityLoss(ally, 1));
             if (prev > 0 && ally.sanity === 0 && ally.resolveState === 'none') {
               pendingResolves.push(ally);
             }
@@ -877,14 +859,21 @@ export class CombatEngine {
    * the caller shows any ticks before the unit acts.
    */
   private turnStartUpkeep(unit: Combatant): { ctx: Resolution; acts: boolean } {
-    unit.shield = decayBlock(unit.shield);
     const ctx = this.liveResolution();
+    // Bulwark Charm: hero Block no longer decays. Thornwreath: the Block that decays becomes Thorns.
+    if (!(unit.isHero && this.hasRelic('bulwark_charm'))) {
+      const decayed = decayBlock(unit.shield);
+      if (unit.isHero && this.hasRelic('thornwreath')) unit.status.thorns += unit.shield - decayed;
+      unit.shield = decayed;
+    }
     for (const dot of DOT_ORDER) {
       const stacks = unit.status[dot];
       if (stacks <= 0 || unit.currentHP <= 0) continue;
       const tick = tickDot(dot, stacks);
       unit.status[dot] = tick.remaining;
-      this.dealDirect(ctx, unit, tick.damage, dot);
+      const dealt = this.dealDirect(ctx, unit, tick.damage, dot);
+      if (unit.isHero && dealt > 0) this.ringMartyrsBell(unit);
+      if (dot === 'bleed' && !unit.isHero) this.rollLeechJar(ctx, unit.bleedSource, dealt);
     }
     let skipped = false;
     if (unit.currentHP > 0 && unit.status.skipTurns > 0) {
@@ -1018,9 +1007,13 @@ export class CombatEngine {
    */
   private hit(ctx: Resolution, target: Combatant, raw: number, type: DamageType): number {
     if (target.currentHP <= 0 || raw <= 0) return 0;
+    // Dark Lantern: in low light, hits on enemies deal 1 more instead of hits on heroes. Previews agree.
+    if (!target.isHero && ctx.torchlight < TORCH_FAILING && this.hasRelic('dark_lantern')) raw += 1;
     const res = resolveHit(raw, type, target.shield, target.status.armor);
     target.shield = res.blockLeft;
-    target.status.armor = res.armorLeft;
+    // Graven Plate: heroes keep their Armor when hit.
+    if (!(target.isHero && this.hasRelic('graven_plate'))) target.status.armor = res.armorLeft;
+    if (target.isHero && ctx.heroes === this.heroes) this.ringMartyrsBell(target);
     const hpBefore = target.currentHP;
     const dealt = this.dealDirect(ctx, target, res.healthDamage, type);
     if (dealt > 0 && target.currentHP > 0) {
@@ -1039,26 +1032,16 @@ export class CombatEngine {
 
   /** Health damage that ignores Block and Armor: damage over time and detonations. */
   private dealDirect(ctx: Resolution, target: Combatant, amount: number, _type: DamageType): number {
-    let dealt = Math.min(target.currentHP, Math.max(0, amount));
+    const dealt = Math.min(target.currentHP, Math.max(0, amount));
     if (dealt <= 0) return 0;
-    // Saint's Knucklebone revives the first hero to fall each battle with 1 Health. Never in a preview.
-    const spared = target.isHero && dealt === target.currentHP && ctx.heroes === this.heroes && this.hasRelic('saints_knucklebone') && !this.knuckleboneSpent;
-    if (spared) {
-      this.knuckleboneSpent = true;
-      dealt -= 1;
-    }
     target.currentHP -= dealt;
     if (target.currentHP <= 0) target.riposte = false;
-    if (dealt > 0) {
-      ctx.floats.push({
-        targetId: target.id,
-        text: target.isHero ? `-${dealt}` : `${dealt}`,
-        colorHex: pixi(target.isHero ? 'floatHurt' : 'floatDamage'),
-        isLarge: false
-      });
-    }
-    if (spared) ctx.floats.push({ targetId: target.id, text: 'Revived', colorHex: pixi('floatHeal'), isLarge: false });
-    if (!target.isHero && target.currentHP <= 0) this.onEnemyFalls(ctx);
+    ctx.floats.push({
+      targetId: target.id,
+      text: target.isHero ? `-${dealt}` : `${dealt}`,
+      colorHex: pixi(target.isHero ? 'floatHurt' : 'floatDamage'),
+      isLarge: false
+    });
     if (!target.isHero) {
       ctx.damageDealt += dealt;
       if (target.isBoss && !target.bossPhaseTwo && target.currentHP > 0 && target.currentHP / target.maxHP <= 0.52) {
@@ -1073,22 +1056,39 @@ export class CombatEngine {
     return dealt;
   }
 
-  /**
-   * Bloodletter's Hook: Physical damage that reaches Health may also Bleed, adding stacks equal
-   * to the damage dealt. The hit itself is unchanged, so the preview stays exact. Live casts only.
-   */
-  private rollHookBleed(ctx: Resolution, target: Combatant, dealt: number, type: DamageType) {
-    if (type !== 'physical' || dealt <= 0 || target.currentHP <= 0 || ctx.enemies !== this.enemies) return;
-    if (!this.hasRelic('bloodletters_hook') || this.rng() >= HOOK_BLEED_CHANCE) return;
-    target.status.bleed += dealt;
+  /** Leech Jar: Bleed damage a hero dealt may Leech, healing that hero half of it. Live battles only. */
+  private rollLeechJar(ctx: Resolution, healerId: string | undefined, dealt: number) {
+    if (dealt <= 0 || ctx.heroes !== this.heroes || !this.hasRelic('leech_jar')) return;
+    const healer = this.heroes.find((h) => h.id === healerId && h.currentHP > 0);
+    if (!healer || this.rng() >= LEECH_JAR_CHANCE) return;
+    this.heal(ctx, healer, leechHeal(dealt));
   }
 
-  /** Relics that answer a kill. Runs in previews too, so the party sees what a lethal blow restores. */
-  private onEnemyFalls(ctx: Resolution) {
-    if (this.hasRelic('ember_phial')) ctx.torchlight = clamp(ctx.torchlight + 1, TORCH_MIN, TORCH_MAX);
-    if (this.hasRelic('mourning_veil')) {
-      for (const h of ctx.heroes) if (h.currentHP > 0) h.sanity = Math.min(SANITY_MAX, h.sanity + 1);
-    }
+  /**
+   * Martyr's Bell: each time a hero takes a hit or damage, their Ultimate is a turn closer.
+   * Never ready on their first turn, and a Despairing hero's Ultimate stays still.
+   */
+  private ringMartyrsBell(hero: Combatant) {
+    if (!this.hasRelic('martyrs_bell') || hero.currentHP <= 0 || hasAffliction(hero, 'despairing')) return;
+    hero.ultimateCooldown = Math.max(this.roundNumber === 1 ? 1 : 0, hero.ultimateCooldown - 1);
+  }
+
+  /** Iron Vigil: Block absorbs Sanity loss before Sanity does. Returns the Sanity still lost. */
+  private absorbSanityLoss(hero: Combatant, loss: number): number {
+    if (!this.hasRelic('iron_vigil')) return loss;
+    const absorbed = Math.min(hero.shield, loss);
+    hero.shield -= absorbed;
+    return loss - absorbed;
+  }
+
+  /** Damage a hero's ability prints before defenses, including the Dark Lantern in low light. */
+  heroDamage(hero: Combatant, amount: number, type: DamageType): number {
+    return outgoingDamage(hero, amount, type) + (this.darkLanternActive ? 1 : 0);
+  }
+
+  /** The Dark Lantern turns low-Torch penalties onto enemies. */
+  get darkLanternActive(): boolean {
+    return this.torchlight < TORCH_FAILING && this.hasRelic('dark_lantern');
   }
 
   private heal(ctx: Resolution, h: Combatant, amount: number) {
@@ -1117,7 +1117,10 @@ export class CombatEngine {
           const raw = outgoingDamage(hero, eff.amount, eff.damageType);
           for (const e of enemyTargets()) {
             const d = this.hit(ctx, e, raw, eff.damageType);
-            this.rollHookBleed(ctx, e, d, eff.damageType);
+            if (eff.damageType === 'bleed' && ctx.enemies === this.enemies) {
+              if (d > 0) e.bleedSource = hero.id;
+              this.rollLeechJar(ctx, hero.id, d);
+            }
             totalDealt += d;
             if (e.id === primary || targetIds.length === 1) primaryDealt += d;
           }
@@ -1130,7 +1133,8 @@ export class CombatEngine {
             const stacks = e.status[eff.status];
             if (stacks <= 0) continue;
             e.status[eff.status] = 0;
-            this.dealDirect(ctx, e, remainingDotDamage(eff.status, stacks), eff.status);
+            const dealt = this.dealDirect(ctx, e, remainingDotDamage(eff.status, stacks), eff.status);
+            if (eff.status === 'bleed') this.rollLeechJar(ctx, hero.id, dealt);
           }
           break;
         case 'heal':
@@ -1189,8 +1193,10 @@ export class CombatEngine {
     const dmgEff = ability.effects.find((e) => e.type === 'damage');
     const area = ability.targetScope === 'allEnemies';
     const vfx: VFXStyle = ability.vfx;
-    const torchHit = this.torchlight < TORCH_FAILING ? 1 : 0;
-    const torchDrain = this.torchlight < TORCH_GUTTERING ? 1 : 0;
+    // The Dark Lantern lifts both low-Torch penalties off the party.
+    const lantern = this.hasRelic('dark_lantern');
+    const torchHit = !lantern && this.torchlight < TORCH_FAILING ? 1 : 0;
+    const torchDrain = !lantern && this.torchlight < TORCH_GUTTERING ? 1 : 0;
     let targets: Combatant[] = area ? aliveHeroes : [this.pickEnemyTarget(enemy, aliveHeroes)];
 
     // Riposte intercepts the whole attack, whoever it was aimed at: no damage, no drain.
@@ -1211,7 +1217,7 @@ export class CombatEngine {
         struck.push(h);
         if (drain > 0 && h.currentHP > 0) {
           const prev = h.sanity;
-          h.sanity = Math.max(0, h.sanity - drain);
+          h.sanity = Math.max(0, h.sanity - this.absorbSanityLoss(h, drain));
           if (prev > 0 && h.sanity === 0 && h.resolveState === 'none') pendingResolves.push(h);
         }
       }
@@ -1251,7 +1257,9 @@ export class CombatEngine {
       // The parried blow returns as Bleed damage of the same size.
       parry.riposte = false;
       const counter = this.liveResolution();
-      this.hit(counter, enemy, counterDamage, 'bleed');
+      const countered = this.hit(counter, enemy, counterDamage, 'bleed');
+      if (countered > 0) enemy.bleedSource = parry.id;
+      this.rollLeechJar(counter, parry.id, countered);
       const basic = parry.abilities.find((a) => a.kind === 'basic');
       this.activeActionActorId = parry.id;
       this.activeActionTargetIds = [enemy.id];
@@ -1275,7 +1283,8 @@ export class CombatEngine {
       for (const h of thorns) {
         const spent = h.status.thorns;
         h.status.thorns = 0;
-        this.hit(reaction, enemy, spent, 'nature');
+        // Nightshade: Thorns deal Poison, which keeps working after the hit.
+        this.hit(reaction, enemy, spent, this.hasRelic('nightshade') ? 'poison' : 'nature');
       }
       this.activeActionTargetIds = [enemy.id];
       if (!(await this.playReaction(reaction, enemy.id, [enemy.id], 'swornWard', gen))) return;

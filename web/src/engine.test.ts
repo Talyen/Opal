@@ -1116,32 +1116,24 @@ describe('spoils and relics', () => {
     return engine;
   }
 
-  it('applies each spoil once and offers no relic already held', () => {
+  it('applies each spoil once and offers no relic already held or one it cancels', () => {
     const engine = atReward();
-    engine.rewardOffers = ['whetstone', 'oil', 'dressing'];
+    engine.rewardOffers = ['bulwark', 'oil', 'dressing'];
     engine.torchlight = 3;
-    engine.chooseReward('whetstone');
+    engine.chooseReward('bulwark');
     engine.chooseReward('oil');
     expect(engine.torchlight).toBe(3);
-    expect(engine.relics.map((r) => r.id)).toEqual(['whetstone']);
-    const lunge = engine.heroes[0].abilities[0];
-    expect(lunge.description).toBe('Deal 3 Physical damage.');
+    expect(engine.relics.map((r) => r.id)).toEqual(['bulwark_charm']);
 
-    engine.startNode(6);
-    expect(engine.rewardOffers).not.toContain('whetstone');
+    for (let i = 0; i < 20; i++) {
+      engine.startNode(6);
+      expect(engine.rewardOffers).not.toContain('bulwark');
+      expect(engine.rewardOffers).not.toContain('thornwreath');
+    }
   });
 
   it('describes no spoil in terms of enemy intent', () => {
     expect(REWARDS.map((r) => r.detail).join(' ')).not.toMatch(/intent|next (move|action)/i);
-  });
-
-  it('opens each battle with 2 Block from the Bulwark Charm', () => {
-    const engine = atReward();
-    engine.rewardOffers = ['bulwark', 'oil', 'salts'];
-    engine.chooseReward('bulwark');
-    engine.continueFromReward();
-    // The fastest hero's Block has already halved at their turn start.
-    expect(engine.heroes.map((h) => h.shield)).toEqual([1, 2, 2]);
   });
 
   it('raises the fallen and calms the afflicted', () => {
@@ -1169,77 +1161,111 @@ describe('relics from spoils', () => {
     for (const id of ids) engine.relics.push(REWARDS.find((r) => r.id === id)!.relic!);
   };
 
-  it('lights the lantern and steadies the party when an enemy falls, and previews it', async () => {
-    const engine = setup();
-    grant(engine, 'ember', 'veil');
-    const target = unit(engine, engine.selectedTargetId!);
-    target.currentHP = 1;
-    target.shield = 0;
-    engine.torchlight = 5;
-    for (const h of engine.heroes) h.sanity = 5;
-    engine.selectAbility('basic', false);
-    expect(engine.targetPreviews.get('hero_bodyguard')?.restoresSanity).toBe(true);
-    await castThen(engine, 'hero_crimson');
-    expect(target.currentHP).toBe(0);
-    expect(engine.torchlight).toBe(6);
-    expect(engine.heroes.map((h) => h.sanity)).toEqual([6, 6, 6]);
-  });
-
-  it('opens each battle with 2 Thorns from the Thornwreath', () => {
-    const engine = setup();
-    engine.startNode(2);
-    engine.heroes[2].currentHP = 0;
-    engine.rewardOffers = ['thornwreath', 'oil', 'salts'];
-    engine.chooseReward('thornwreath');
-    engine.continueFromReward();
-    expect(engine.heroes.map((h) => h.status.thorns)).toEqual([2, 2, 0]);
-  });
-
-  it('gives Physical hits a 1 in 5 chance to Bleed with the Bloodletter’s Hook, without changing the hit', async () => {
-    for (const [roll, bleed] of [[0.1, 2], [0.5, 0]] as const) {
-      vi.spyOn(Math, 'random').mockReturnValue(roll);
-      const engine = setup();
-      grant(engine, 'hook');
-      const target = unit(engine, engine.selectedTargetId!);
-      target.shield = 0;
-      target.status.armor = 0;
-      const before = target.currentHP;
-      expect(engine.targetPreviews.get(target.id)?.predictedDamage).toBe(2);
-      await castThen(engine, 'hero_crimson');
-      expect(before - target.currentHP).toBe(2);
-      expect(target.status.bleed).toBe(bleed);
-    }
-  });
-
-  it('revives only the first hero to fall each battle with the Saint’s Knucklebone', async () => {
-    const engine = setup();
-    grant(engine, 'knucklebone');
+  /** The Stalker strikes the Duelist, the most wounded hero, for `damage`. */
+  function stalkerStrikesDuelist(engine: CombatEngine, damage: number, drain = 0) {
     const stalker = unit(engine, 'enemy_stalker');
-    const [duelist, crimson] = engine.heroes;
     stalker.currentHP = 99;
     stalker.maxHP = 99;
-    forceBasic(stalker, 6, { targeting: 'weakest' });
-    duelist.currentHP = 2;
-    await castThen(engine, stalker.id, 'hero_bodyguard');
-    expect(duelist.currentHP).toBe(1);
+    forceBasic(stalker, damage, { targeting: 'weakest', drain });
+    engine.heroes[0].currentHP = 5;
+    return stalker;
+  }
 
-    duelist.currentHP = 20;
-    crimson.currentHP = 2;
-    forceBasic(stalker, 6, { targeting: 'weakest' });
-    await castThen(engine, stalker.id, 'hero_crimson');
-    expect(crimson.currentHP).toBe(0);
+  it('keeps hero Block from decaying with the Bulwark Charm', async () => {
+    const engine = setup();
+    grant(engine, 'bulwark');
+    engine.heroes[0].shield = 4;
+    await castThen(engine, 'hero_duelist');
+    expect(engine.heroes[0].shield).toBe(4);
   });
 
-  it('dims the lantern only on even rounds with the Long Wick', async () => {
+  it('turns decaying Block into Thorns with the Thornwreath', async () => {
     const engine = setup();
-    grant(engine, 'wick');
-    freezeEnemies(engine);
-    const light = [];
-    for (let round = 2; round <= 4; round++) {
-      await castThen(engine);
-      light.push(engine.torchlight);
+    grant(engine, 'thornwreath');
+    engine.heroes[0].shield = 4;
+    await castThen(engine, 'hero_duelist');
+    expect(engine.heroes[0].shield).toBe(2);
+    expect(engine.heroes[0].status.thorns).toBe(2);
+  });
+
+  it('makes Thorns deal Poison with Nightshade', async () => {
+    const engine = setup();
+    grant(engine, 'nightshade');
+    const stalker = stalkerStrikesDuelist(engine, 1);
+    engine.heroes[0].status.thorns = 2;
+    await castThen(engine, stalker.id, 'hero_bodyguard');
+    expect(stalker.status.poison).toBe(2);
+  });
+
+  it('keeps hero Armor when hit with the Graven Plate', async () => {
+    const engine = setup();
+    grant(engine, 'plate');
+    const stalker = stalkerStrikesDuelist(engine, 3);
+    engine.heroes[0].status.armor = 2;
+    await castThen(engine, stalker.id, 'hero_bodyguard');
+    expect(engine.heroes[0].currentHP).toBe(4);
+    expect(engine.heroes[0].status.armor).toBe(2);
+  });
+
+  it('lets Block absorb Sanity loss with the Iron Vigil', async () => {
+    const engine = setup();
+    grant(engine, 'vigil');
+    const stalker = stalkerStrikesDuelist(engine, 1, 2);
+    const duelist = engine.heroes[0];
+    duelist.shield = 4;
+    duelist.sanity = 8;
+    await castThen(engine, stalker.id, 'hero_bodyguard');
+    expect(duelist.shield).toBe(1);
+    expect(duelist.sanity).toBe(8);
+  });
+
+  it('brings an Ultimate a turn closer with each hit taken, never ready on the first turn, with the Martyr’s Bell', async () => {
+    const engine = setup();
+    grant(engine, 'bell');
+    const stalker = stalkerStrikesDuelist(engine, 1);
+    const duelist = engine.heroes[0];
+    duelist.ultimateCooldown = 3;
+    duelist.shield = 5;
+    await castThen(engine, stalker.id, 'hero_bodyguard');
+    expect(duelist.ultimateCooldown).toBe(2);
+    duelist.ultimateCooldown = 1;
+    forceBasic(stalker, 1, { targeting: 'weakest' });
+    await castThen(engine, stalker.id, 'hero_crimson');
+    expect(duelist.ultimateCooldown).toBe(1);
+  });
+
+  it('gives Bleed a 1 in 5 chance to Leech with the Leech Jar, including Bleed on an enemy’s turn', async () => {
+    for (const [roll, healed] of [[0.1, true], [0.5, false]] as const) {
+      vi.spyOn(Math, 'random').mockReturnValue(roll);
+      const engine = setup();
+      grant(engine, 'jar');
+      const crimson = unit(engine, 'hero_crimson');
+      crimson.currentHP = 6;
+      await castThen(engine, 'hero_crimson');
+      engine.selectAbility('skill', false);
+      // Tithe pays 2 Health, then each of three Bleed hits of 2 may Leech 1.
+      const stalker = unit(engine, 'enemy_stalker');
+      forceBasic(stalker, 0);
+      await castThen(engine, stalker.id, 'hero_bodyguard');
+      expect(stalker.bleedSource).toBe('hero_crimson');
+      // The Stalker's own Bleed (2) may Leech 1 more at its turn start.
+      expect(crimson.currentHP).toBe(healed ? 8 : 4);
     }
-    expect(light).toEqual([7, 7, 6]);
+  });
+
+  it('turns low-Torch penalties onto enemies with the Dark Lantern, and previews it', async () => {
+    const engine = setup();
+    grant(engine, 'lantern');
+    engine.torchlight = 3;
+    const target = unit(engine, engine.selectedTargetId!);
+    target.shield = 0;
+    target.status.armor = 0;
+    engine.selectAbility('basic', false);
+    expect(engine.targetPreviews.get(target.id)?.predictedDamage).toBe(3);
+    expect(engine.heroDamage(engine.heroes[0], 2, 'physical')).toBe(3);
+    const stalker = stalkerStrikesDuelist(engine, 2);
+    await castThen(engine, stalker.id, 'hero_bodyguard');
+    expect(engine.heroes[0].currentHP).toBe(3);
   });
 });
 

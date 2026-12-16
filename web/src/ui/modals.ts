@@ -4,21 +4,21 @@ import { pathMarks } from './screens/event';
 import { HABIT } from '../content';
 import { sound } from '../audio';
 import { type IconName, iconSvg } from '../icons';
-import { abilityText, cooldownOf, statuses } from './combatantInfo';
+import { abilityText, cooldownOf, heroRules, statuses } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, formatLines, ICON_SM, pct } from './dom';
 import { PALETTE } from '../palette';
 
 /** Each relic carries the glyph of the offering it came from. */
 const RELIC_ICONS: Record<string, IconName> = {
-  whetstone: 'hammer',
-  bulwark_charm: 'shieldChevron',
-  ember_phial: 'fire',
-  mourning_veil: 'moon',
+  graven_plate: 'shieldChevron',
+  bulwark_charm: 'shield',
+  martyrs_bell: 'bell',
+  iron_vigil: 'eye',
   thornwreath: 'leaf',
-  bloodletters_hook: 'knife',
-  saints_knucklebone: 'bone',
-  long_wick: 'sunHorizon',
+  leech_jar: 'jar',
+  nightshade: 'flower',
+  dark_lantern: 'moon',
   crown_gilded_thorns: 'crown'
 };
 
@@ -47,7 +47,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     if (!u) return;
     closeProfile();
     profileId = id;
-    const st = statuses(u);
+    const st = statuses(u, heroRules((id) => engine.hasRelic(id)));
     const habit = u.targeting && HABIT[u.targeting];
 
     // Like the Battle Menu, it closes by tapping outside or Esc, so it carries no close button.
@@ -69,7 +69,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
               ${orb}
               <div>
                 <div class="ab-head"><b>${a.name}</b>${cdTag}</div>
-                <div class="ab-lines">${formatLines(abilityText(u, a))}</div>
+                <div class="ab-lines">${formatLines(abilityText(u, a, engine.darkLanternActive ? 1 : 0))}</div>
               </div>
             </div>`;
           })

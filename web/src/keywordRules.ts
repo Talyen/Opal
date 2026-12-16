@@ -63,7 +63,7 @@ export function remainingDotDamage(status: 'burn' | 'poison' | 'bleed', stacks: 
 
 // ---------- Defense ----------
 
-/** Block halves at its owner's turn start. */
+/** Block decays (halves) at its owner's turn start. */
 export const decayBlock = (block: number): number => Math.floor(block / 2);
 
 export const BASE_DODGE_CHANCE = 0.05;

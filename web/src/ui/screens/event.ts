@@ -77,14 +77,14 @@ const SHRINE: EventDefinition = {
 };
 
 const REWARD_ICONS: Record<RewardId, IconName> = {
-  whetstone: 'hammer',
-  bulwark: 'shieldChevron',
-  ember: 'fire',
-  veil: 'moon',
+  plate: 'shieldChevron',
+  bulwark: 'shield',
+  bell: 'bell',
+  vigil: 'eye',
   thornwreath: 'leaf',
-  hook: 'knife',
-  knucklebone: 'bone',
-  wick: 'sunHorizon',
+  jar: 'jar',
+  nightshade: 'flower',
+  lantern: 'moon',
   salts: 'brain',
   dressing: 'firstAid',
   oil: 'flame'
@@ -168,7 +168,7 @@ function partyStrip(engine: CombatEngine): string {
     <button type="button" class="shrine-flame ${light}" style="--t:${(t / TORCH_MAX).toFixed(2)}" aria-label="Torch">
       <span class="flame-ghost" aria-hidden="true">${iconSvg('flame', { size: ICON_MD })}</span>
       <span class="flame-ic">${iconSvg('flame', { size: ICON_MD })}</span>
-      <span class="condition"><strong>Torch ${t} / ${TORCH_MAX}</strong>${torchCopy(t).name}</span>
+      <span class="condition"><strong>Torch ${t} / ${TORCH_MAX}</strong>${torchCopy(t, engine.hasRelic('dark_lantern')).name}</span>
     </button>
     ${pathMarks(engine)}
   </div>`;

@@ -60,7 +60,7 @@ export function createActionBar({ engine, gate }: UiContext) {
     const slot = cardRef.el.parentElement!;
     const centerX = slot.offsetLeft + slot.offsetWidth / 2;
     cardTip.style.left = `${centerX}px`;
-    cardTip.innerHTML = `<div class="tip-hd"><h4>${a.name}</h4>${cdHtml}</div><div class="tip-body">${formatLines(abilityText(hero, a))}</div>`;
+    cardTip.innerHTML = `<div class="tip-hd"><h4>${a.name}</h4>${cdHtml}</div><div class="tip-body">${formatLines(abilityText(hero, a, engine.darkLanternActive ? 1 : 0))}</div>`;
     cardTip.classList.add('on');
   }
 

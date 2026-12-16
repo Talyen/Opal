@@ -8,7 +8,7 @@ export type EventChoice = 'brazier' | 'rations' | 'reliquary';
 export type PolicyName = 'greedy' | 'basic';
 
 /** Spoils the scripted player prefers, best first. */
-const REWARD_PRIORITY: RewardId[] = ['whetstone', 'bulwark', 'dressing', 'knucklebone', 'thornwreath', 'hook', 'wick', 'ember', 'veil', 'salts', 'oil'];
+const REWARD_PRIORITY: RewardId[] = ['bulwark', 'dressing', 'plate', 'vigil', 'bell', 'jar', 'thornwreath', 'nightshade', 'lantern', 'salts', 'oil'];
 
 export interface RunResult {
   seed: number;

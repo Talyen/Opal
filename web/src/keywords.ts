@@ -54,7 +54,7 @@ const row = (description: string, color: string, shine: [string, string], pillBg
 const ROWS: Record<KeywordId, Row> = {
   physical: row('Physical damage type.', '#cbd5e1', ['#cbd5e1', '#64748b']),
   health: row('Health keeps you alive.', '#f87171', ['#f87171', '#b91c1c']),
-  block: row('Block absorbs damage before Health. Halves each turn.', '#7dd3fc', ['#7dd3fc', '#0ea5e9']),
+  block: row('Block absorbs damage before Health. Decays each turn.', '#7dd3fc', ['#7dd3fc', '#0ea5e9']),
   dodge: row(
     'Both sides have a base 5% chance to avoid each attack damage packet before Block and Armor, preventing its damage and status effects. Hero Dodge is capped at 75%. Damage over time, status-only effects and triggered damage cannot be Dodged.',
     '#bef264',

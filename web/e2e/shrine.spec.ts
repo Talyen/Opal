@@ -35,7 +35,7 @@ test('taking spoils keeps a relic and presses on to the next battle', async ({ p
   await waitForPlayerTurn(page);
   const s = await state(page);
   expect(s.node).toBe(3);
-  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes.map((h) => h.shield))).toEqual([1, 2, 2]);
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.relics.map((r) => r.id))).toEqual(['bulwark_charm']);
 });
 
 test('arrows move between offerings, and Enter takes one and presses on without casting', async ({ page }) => {

@@ -3,15 +3,15 @@
 import { iconSvg } from '../icons';
 import type { Combatant } from '../types';
 import { highlightKeywords } from '../keywords';
-import { statuses } from './combatantInfo';
+import { type HeroRules, heroRules, statuses } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, ICON_SM, pct } from './dom';
 import { PALETTE } from '../palette';
 
 export type WorldBars = ReturnType<typeof createWorldBars>;
 
-function statusIcons(u: Combatant) {
-  return statuses(u).map((st) => {
+function statusIcons(u: Combatant, rules: HeroRules) {
+  return statuses(u, rules).map((st) => {
     const label = st.count ? `${st.name} ${st.count}` : st.name;
     return `<button type="button" class="status-icon" aria-label="${label}" aria-description="${st.desc}" style="color:${st.color}">
       ${iconSvg(st.icon, { size: ICON_SM, color: 'currentColor' })}
@@ -57,7 +57,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       const isAnimated = flash.has(id);
       const isInjured = u.currentHP / Math.max(1, u.maxHP) < 0.5;
       const showBar = isPreviewed || isAnimated || isInjured || peeked === id;
-      const stHtml = statusIcons(u);
+      const stHtml = statusIcons(u, heroRules((id) => engine.hasRelic(id)));
       if (!showBar && !stHtml) continue;
 
       keep.add(id);

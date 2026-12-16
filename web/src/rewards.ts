@@ -21,17 +21,20 @@ const relicReward = (id: RewardId, title: string, relicId: string, detail: strin
 
 // Keep the order stable for seeded replays.
 export const REWARDS: readonly RewardDef[] = [
-  relicReward('whetstone', 'Whetstone', 'whetstone', 'Basics deal 1 more damage.'),
-  relicReward('bulwark', 'Bulwark Charm', 'bulwark_charm', 'Battle Start: Every hero gains 2 Block.'),
-  relicReward('ember', 'Ember Phial', 'ember_phial', 'On Kill: Gain 1 Torch.'),
-  relicReward('veil', 'Mourning Veil', 'mourning_veil', 'On Kill: Every hero restores 1 Sanity.'),
-  relicReward('thornwreath', 'Thornwreath', 'thornwreath', 'Battle Start: Every hero gains 2 Thorns.'),
-  relicReward('hook', 'Bloodletter’s Hook', 'bloodletters_hook', 'Physical damage has a 20% chance to Bleed.'),
-  relicReward('knucklebone', 'Saint’s Knucklebone', 'saints_knucklebone', 'Revive the first hero to fall each battle with 1 Health.'),
-  relicReward('wick', 'Long Wick', 'long_wick', 'Torch dims every other round.'),
+  relicReward('plate', 'Graven Plate', 'graven_plate', 'Armor is no longer lost when hit.'),
+  relicReward('bulwark', 'Bulwark Charm', 'bulwark_charm', 'Block no longer decays.'),
+  relicReward('bell', 'Martyr’s Bell', 'martyrs_bell', 'Taking damage reduces your Ultimate’s cooldown by 1 turn.'),
+  relicReward('vigil', 'Iron Vigil', 'iron_vigil', 'Block also absorbs Sanity loss.'),
+  relicReward('thornwreath', 'Thornwreath', 'thornwreath', 'Block that decays becomes Thorns.'),
+  relicReward('jar', 'Leech Jar', 'leech_jar', 'Bleed has a 20% chance to Leech.'),
+  relicReward('nightshade', 'Nightshade', 'nightshade', 'Thorns deal Poison damage.'),
+  relicReward('lantern', 'Dark Lantern', 'dark_lantern', 'Low Torch penalties fall on enemies instead.'),
   { id: 'salts', title: 'Smelling Salts', detail: 'Every hero restores 4 Sanity.\nAfflicted heroes recover.' },
   { id: 'dressing', title: 'Field Dressing', detail: 'Every hero restores 5 Health.\nThe fallen rise with 5 Health.' },
   { id: 'oil', title: 'Lamp Oil', detail: 'Gain 4 Torch.' }
 ];
+
+/** Relics that cancel each other: with Block that never decays, nothing becomes Thorns. */
+export const EXCLUSIVE_RELICS: ReadonlyArray<readonly [string, string]> = [['bulwark_charm', 'thornwreath']];
 
 export const rewardById = (id: RewardId) => REWARDS.find((r) => r.id === id)!;

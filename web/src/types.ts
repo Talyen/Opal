@@ -92,7 +92,7 @@ export interface Combatant {
 
   maxHP: number;
   currentHP: number;
-  /** Block: absorbs damage before Health and halves at its owner's turn start. */
+  /** Block: absorbs damage before Health and decays at its owner's turn start. */
   shield: number;
   speed: number;
   /** Armor, Forge, Thorns, damage over time and crowd control. */
@@ -105,6 +105,8 @@ export interface Combatant {
   skillCooldown: number; // 0 = ready; >0 = turns remaining
   ultimateCooldown: number; // 0 = ready; >0 = turns remaining
   riposte?: boolean;
+  /** The hero who last added Bleed to this enemy, healed by the Leech Jar. */
+  bleedSource?: string;
 
   /** Enemies only: how single-target abilities choose a hero. Defaults to guarded. */
   targeting?: EnemyTargeting;
@@ -188,14 +190,14 @@ export type AfflictionId = 'terrified' | 'wrathful' | 'despairing' | 'paranoid' 
 export type EncounterId = 'vigil' | 'hunt' | 'procession';
 
 export type RewardId =
-  | 'whetstone'
+  | 'plate'
   | 'bulwark'
-  | 'ember'
-  | 'veil'
+  | 'bell'
+  | 'vigil'
   | 'thornwreath'
-  | 'hook'
-  | 'knucklebone'
-  | 'wick'
+  | 'jar'
+  | 'nightshade'
+  | 'lantern'
   | 'salts'
   | 'dressing'
   | 'oil';

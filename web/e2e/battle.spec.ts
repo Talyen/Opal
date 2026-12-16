@@ -239,7 +239,7 @@ test('fully blocked hits spare Health and status icons disclose effects on inspe
   await expect(bleed.getByRole('tooltip')).toContainText('Lose 3 Health next turn, then clear.');
   await block.hover();
   await expect(bleed.locator('.status-tip')).toBeHidden();
-  await expect(block.getByRole('tooltip')).toHaveText('Block 20Absorbs damage. Halves each turn.');
+  await expect(block.getByRole('tooltip')).toHaveText('Block 20Absorbs damage. Decays each turn.');
   await page.mouse.move(0, 0);
   await block.focus();
   await expect(block.getByRole('tooltip')).toBeVisible();
