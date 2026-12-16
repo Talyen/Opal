@@ -11,6 +11,7 @@ import { runRng, seededRng, seedFromQuery } from './rng';
 import { createBattleHud } from './ui/battleHud';
 import type { UiContext } from './ui/context';
 import { el } from './ui/dom';
+import { battleDelay, bindOrientation } from './ui/orientation';
 import { bindKeyboard } from './ui/keyboard';
 import { createModals, type Modals } from './ui/modals';
 import { createOverlays } from './ui/overlays';
@@ -36,6 +37,7 @@ async function bootstrap() {
   const seed = seedFromQuery(window.location.search);
   const engine = new CombatEngine({
     ...(seed === null ? {} : runRng(seed)),
+    delay: battleDelay,
     actionMs: duelistActionMs
   });
   // Independent scenery rolls keep combat replays unchanged.
@@ -53,6 +55,7 @@ async function bootstrap() {
     stage.mount(stageHost)
   ]);
 
+  bindOrientation(stage);
   stageHost.addEventListener('contextmenu', (ev) => ev.preventDefault());
 
   const fit = () => {

@@ -203,6 +203,11 @@ export class BattleStage {
     });
   }
 
+  setPaused(paused: boolean) {
+    if (paused) this.app.stop();
+    else this.app.start();
+  }
+
   private buildBackdropAndLighting() {
     const bgTex = Assets.get<Texture>(this.backdropPath);
     this.bgSprite = new Sprite(bgTex);

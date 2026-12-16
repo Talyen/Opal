@@ -1,4 +1,5 @@
 // Title screen: pure art + title + Begin.
+import { enterLandscape } from '../orientation';
 import { sound } from '../../audio';
 import type { CombatEngine } from '../../engine';
 
@@ -34,6 +35,7 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement) {
       activeLayer = nextLayer;
     }, 5200);
     host.querySelector('#t-go')!.addEventListener('click', () => {
+      enterLandscape();
       sound.unlock();
       sound.playConfirm();
       engine.startNewRun();

@@ -75,7 +75,7 @@ test('the formation stays put across targeting and turns with wide enemies', asy
   expect(await formation()).toEqual(initial);
 });
 
-test('portrait HUD, edge ability tips and profiles stay reachable through rotation', async ({ page }) => {
+test('narrow desktop HUD, edge ability tips and profiles stay reachable through rotation', async ({ page }) => {
   await open(page, '?battle=1&seed=42');
   for (const [width, height] of [[390, 844], [320, 568], [640, 320]]) {
     await page.setViewportSize({ width, height });
@@ -83,6 +83,7 @@ test('portrait HUD, edge ability tips and profiles stay reachable through rotati
       document.querySelector('.rail')!.getBoundingClientRect().right <
       document.querySelector('.util')!.getBoundingClientRect().left
     )).toBe(true);
+    await expect(page.locator('#rotate')).toBeHidden();
     await page.keyboard.press('3');
     await expect(page.locator('.card-tip.on')).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('p');

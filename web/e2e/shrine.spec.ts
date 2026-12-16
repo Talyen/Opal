@@ -99,7 +99,7 @@ test.describe('touch choices', () => {
   test('taps inspect and only the action commits, even after resizing', async ({ page }) => {
     await open(page, '?shrine=1');
     const crown = page.locator('.offer[data-id="reliquary"]');
-    for (const [width, height] of [[844, 390], [390, 844], [1280, 720]]) {
+    for (const [width, height] of [[844, 390], [568, 320], [1280, 720]]) {
       await page.setViewportSize({ width, height });
       await crown.tap();
       const tip = await page.getByRole('tooltip').boundingBox();
@@ -109,6 +109,11 @@ test.describe('touch choices', () => {
       expect(tip!.y + tip!.height).toBeLessThan(action!.y);
       expect(action!.y + action!.height).toBeLessThanOrEqual(height);
     }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator('#rotate')).toBeVisible();
+    await page.keyboard.press('Enter');
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(crown).toHaveAttribute('aria-pressed', 'true');
     await page.locator('#s-confirm').tap();
     await expect(page.locator('.offer-result')).toHaveAttribute('data-id', 'reliquary');
   });
