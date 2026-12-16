@@ -1,4 +1,4 @@
-import { MIDLINE } from './staging';
+import { CENTRE_GAP, MIDLINE } from './staging';
 import { Container, type Filter, Graphics, MeshPlane, Sprite, type Texture } from 'pixi.js';
 import { type AlphaMask, alphaMaskFor } from './alphaMask';
 import { getEffectiveSanityTier, SANITY_DIRE, SANITY_LUCID, SANITY_MAX, TORCH_MAX } from './engine';
@@ -414,7 +414,7 @@ export class CombatantActor {
     this.offsetX += (this.lungeX + this.recoilX - this.offsetX) * lerp;
     const halfWidth = this.staticArt.width * this.baseSpriteScale * this.currentScale / 2;
     const x = this.targetX + this.offsetX;
-    this.root.x = this.isHero ? Math.min(x, MIDLINE - halfWidth - 8) : Math.max(x, MIDLINE + halfWidth + 8);
+    this.root.x = this.isHero ? Math.min(x, MIDLINE - halfWidth - CENTRE_GAP) : Math.max(x, MIDLINE + halfWidth + CENTRE_GAP);
     this.currentDepth += (this.targetDepth - this.currentDepth) * lerp;
 
     if (this.isHovered) {

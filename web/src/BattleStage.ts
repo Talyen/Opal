@@ -1,5 +1,5 @@
 import { Application, Assets, Container, Graphics, Sprite, Text, TextStyle, type Texture } from 'pixi.js';
-import { stageSlot } from './staging';
+import { formationFor, stageSlot } from './staging';
 import { sound } from './audio';
 import { CombatantActor, type VFXSpriteParticle } from './CombatantActor';
 import { ENEMIES, type EnemyKey } from './enemies';
@@ -315,6 +315,11 @@ export class BattleStage {
 
     this.currentTorchlight = this.engine.torchlight;
     const all = this.engine.allUnits;
+    const aspectOf = (unit: Combatant) => {
+      const tex = Assets.get<Texture>(unit.spritePath);
+      return tex.width / tex.height;
+    };
+    const formation = formationFor(all, aspectOf);
     const ids = new Set(all.map((u) => u.id));
 
     for (const [id, actor] of this.actors) {
@@ -346,7 +351,12 @@ export class BattleStage {
           (id) => this.onHoldEndUnit?.(id),
           (id) => this.onRightClickUnit?.(id)
         );
-        const pos = stageSlot(unit, tex.width / tex.height);
+        this.unitLayer.addChild(actor.root);
+        this.actors.set(unit.id, actor);
+      }
+
+      const pos = stageSlot(unit, aspectOf(unit), formation);
+      if (actor.targetX !== pos.x || actor.targetY !== pos.y || actor.targetScale !== pos.scale) {
         actor.root.zIndex = pos.front ? 2 : 1;
         actor.root.position.set(pos.x, pos.y);
         actor.root.scale.set(pos.scale);
@@ -354,14 +364,10 @@ export class BattleStage {
         actor.targetX = pos.x;
         actor.targetY = pos.y;
         actor.targetScale = pos.scale;
-        this.unitLayer.addChild(actor.root);
-        this.actors.set(unit.id, actor);
       }
-
       const isActive = unit.id === this.engine.activeUnitId;
       const isTargeted = this.engine.isPlayerTurn && highlighted.has(unit.id);
       const isPrimaryEnemy = unit.id === primaryEnemyId && this.engine.isPlayerTurn;
-      const isForeground = unit.slotIndex === 1;
       const recessed = (this.engine.isPlayerTurn || actionActorId !== null) &&
         !isActive && !isTargeted && unit.id !== actionActorId && !actionTargetSet.has(unit.id);
 
@@ -374,7 +380,7 @@ export class BattleStage {
         isActive,
         isTargeted,
         isPrimaryEnemy,
-        isForeground,
+        pos.front,
         recessed,
         readyKind,
         readyAccent,
@@ -704,7 +710,7 @@ export class BattleStage {
     let sy = 0;
     if (this.shakeTime > 0) {
       this.shakeTime -= dt;
-      sx = (Math.random() - 0.5) * 2 * this.shakeIntensity;
+      sx = (Math.random() - 0.5) * 2 * Math.min(this.shakeIntensity, 8 * this.arenaScale);
       sy = (Math.random() - 0.5) * 1.2 * this.shakeIntensity;
     }
     this.world.position.set(this.viewW / 2 + sx, this.viewH / 2 + this.camY + sy);

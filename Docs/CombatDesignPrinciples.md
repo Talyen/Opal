@@ -117,11 +117,11 @@ Follow the existing Reliquary interface design. All HUD elements share tokens (c
 
 ## 4. Staging & Cinematography
 - **Battle landscapes:** Each encounter independently draws one of the eight [approved landscapes](BattleBackgrounds.md#in-game-landscapes). Keep the scene fixed through selection, turns and resizing. A replay seed reproduces the scenery without consuming combat rolls.
-- **Fixed formation.** Slot 1 stays in front on each side. Slots 0 and 2 stay behind, including when the centre falls. In the two-enemy finale the boss takes the centre. Keep each team on its own side of the screen midpoint. Use lighting to show focus and hold the camera still during selection.
-- **Scale.** On the 1280 × 720 stage the front row stands at y = 716 and the back row at y = 596 before floor clearance. Size enemies against a 276 px hero at the same depth. Aim for at least 75% of that height in front and 60% behind. Very long bodies such as wolves use 53% and extra vertical clearance so their faces remain visible.
+- **Fixed formation.** Slot 1 stays in front on each side. Slots 0 and 2 stay behind, including when the centre falls. In the two-enemy finale the boss takes the centre. Mirror positions across the screen midpoint, including after a combatant falls. Centre the front pair at x = 320 and 960. Use the widest flank to set a shared inset and keep the full sprites on their own side. Use lighting to show focus and hold the camera still during selection.
+- **Scale.** On the 1280 × 720 stage the front row stands at y = 716 and the back row at y = 596 before floor clearance. Size enemies against a 276 px hero at the same depth. Aim for at least 75% of that height in front and 60% behind. Very long bodies such as wolves use 53% and set both rear rows to y = 536 to keep their faces visible.
 - **Grounded combatants.** Preserve proportions and planted feet. Allow attack animations, recoil and authored hovering. Keep the same formation throughout targeting, turns and area actions.
 
-Keep silhouettes separate and foreground actors clear of the action bar through the end of friendly and enemy actions. Verify both with the [browser checks](Development.md#browser-checks).
+Allow teammates to overlap. Prioritize mirrored positions, keep each combatant selectable and keep foreground actors clear of the action bar. Verify the formation with the [browser checks](Development.md#browser-checks).
 
 ### Enemy exchanges and Riposte
 

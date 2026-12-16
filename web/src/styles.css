@@ -508,7 +508,7 @@ button:focus-visible {
   left: 50%;
   bottom: 18px;
   width: 360px;
-  margin-left: -232px; /* Keep the last medallion clear of broad foreground enemies. */
+  margin-left: -200px; /* Clear the nearest foreleg of broad elites. */
   display: flex;
   flex-direction: column;
   align-items: center;
