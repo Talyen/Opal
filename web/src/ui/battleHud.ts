@@ -152,7 +152,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
       torchWrap.classList.add(t < lastTorch ? 'flinch' : 'flare');
     }
     lastTorch = t;
-    const tc = torchCopy(t);
+    const tc = torchCopy(t, engine.hasRelic('long_wick'));
     // The flame itself is the gauge: it shrinks, dims and gutters as the light fades.
     torchWrap.style.setProperty('--t', (t / TORCH_MAX).toFixed(2));
     torchWrap.classList.toggle('low', t >= TORCH_FAILING && t < TORCH_GUTTERING);

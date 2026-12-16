@@ -79,6 +79,12 @@ const SHRINE: EventDefinition = {
 const REWARD_ICONS: Record<RewardId, IconName> = {
   whetstone: 'hammer',
   bulwark: 'shieldChevron',
+  ember: 'fire',
+  veil: 'moon',
+  thornwreath: 'leaf',
+  hook: 'knife',
+  knucklebone: 'bone',
+  wick: 'sunHorizon',
   salts: 'brain',
   dressing: 'firstAid',
   oil: 'flame'

@@ -37,7 +37,20 @@ Afflictions last until the Brazier restores Sanity to 5 or more, Smelling Salts 
 
 ## 1c. The run
 
-The run follows one fixed path of seven stops (`RUN_PATH` in `engine.ts`): a battle, spoils, a battle, the Shrine, a battle, spoils and the boss. Health, Sanity and Torchlight carry from stop to stop. Spoils offer three of the five rewards in `rewards.ts`, never a relic already held.
+The run follows one fixed path of seven stops (`RUN_PATH` in `engine.ts`): a battle, spoils, a battle, the Shrine, a battle, spoils and the boss. Health, Sanity and Torchlight carry from stop to stop. Spoils offer three of the eleven rewards in `rewards.ts`, never a relic already held. Three restore Health, Sanity or Torchlight once. The eight relics last the run, and each changes a decision rather than a number on a card:
+
+| Relic | Effect | What it asks of the party |
+| --- | --- | --- |
+| Whetstone | Every hero's Basic deals 1 more damage. | Lean on Basics while Skills cool. |
+| Bulwark Charm | Every hero starts each battle with 2 Block. | Spend the first round on damage. |
+| Ember Phial | When an enemy falls, gain 1 Torchlight. | Finish one enemy before spreading damage. |
+| Mourning Veil | When an enemy falls, every living hero restores 1 Sanity. | Kill to steady nerves instead of waiting for the Brazier. |
+| Thornwreath | Every hero starts each battle with 2 Thorns. | The first hit on each hero is answered; the Bodyguard's Interpose stacks on it. |
+| Bloodletter's Hook | Every Basic that deals Physical damage deals Bleed damage instead. | Lunge and Siphon pass Armor and feed Sever, but lose Forge. Rebuke keeps its Stun. |
+| Saint's Knucklebone | Once each battle, the first hero who would fall keeps 1 Health. | One risky turn per battle is covered. "Spared" rises over the hero. |
+| Long Wick | Torchlight dims only every other round. | Longer fights cost less light. The flame's tooltip says so. |
+
+A kill relic also answers in the preview: a lethal blow shows the Sanity it restores on the heroes' bars before the cast.
 
 ### Pick 3
 

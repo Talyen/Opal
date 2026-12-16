@@ -13,6 +13,12 @@ import { PALETTE } from '../palette';
 const RELIC_ICONS: Record<string, IconName> = {
   whetstone: 'hammer',
   bulwark_charm: 'shieldChevron',
+  ember_phial: 'fire',
+  mourning_veil: 'moon',
+  thornwreath: 'leaf',
+  bloodletters_hook: 'knife',
+  saints_knucklebone: 'bone',
+  long_wick: 'sunHorizon',
   crown_gilded_thorns: 'crown'
 };
 

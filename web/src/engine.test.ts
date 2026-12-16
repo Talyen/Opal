@@ -1164,6 +1164,87 @@ describe('spoils and relics', () => {
   });
 });
 
+describe('relics from spoils', () => {
+  const grant = (engine: CombatEngine, ...ids: string[]) => {
+    for (const id of ids) engine.relics.push(REWARDS.find((r) => r.id === id)!.relic!);
+  };
+
+  it('lights the lantern and steadies the party when an enemy falls, and previews it', async () => {
+    const engine = setup();
+    grant(engine, 'ember', 'veil');
+    const target = unit(engine, engine.selectedTargetId!);
+    target.currentHP = 1;
+    target.shield = 0;
+    engine.torchlight = 5;
+    for (const h of engine.heroes) h.sanity = 5;
+    engine.selectAbility('basic', false);
+    expect(engine.targetPreviews.get('hero_bodyguard')?.restoresSanity).toBe(true);
+    await castThen(engine, 'hero_crimson');
+    expect(target.currentHP).toBe(0);
+    expect(engine.torchlight).toBe(6);
+    expect(engine.heroes.map((h) => h.sanity)).toEqual([6, 6, 6]);
+  });
+
+  it('opens each battle with 2 Thorns from the Thornwreath', () => {
+    const engine = setup();
+    engine.startNode(2);
+    engine.heroes[2].currentHP = 0;
+    engine.rewardOffers = ['thornwreath', 'oil', 'salts'];
+    engine.chooseReward('thornwreath');
+    engine.continueFromReward();
+    expect(engine.heroes.map((h) => h.status.thorns)).toEqual([2, 2, 0]);
+  });
+
+  it('turns Physical Basics to Bleed with the Bloodletter’s Hook and leaves Stun alone', async () => {
+    const engine = setup();
+    engine.startNode(2);
+    engine.rewardOffers = ['hook', 'oil', 'salts'];
+    engine.chooseReward('hook');
+    expect(engine.heroes.map((h) => h.abilities[0].description)).toEqual([
+      'Deal 2 Bleed damage.',
+      'Deal 3 Bleed damage.\nLeech.',
+      'Deal 2 Stun damage.\nGain 1 Armor.'
+    ]);
+    engine.continueFromReward();
+    const target = unit(engine, engine.selectedTargetId!);
+    target.shield = 0;
+    target.status.armor = 0;
+    await castThen(engine, 'hero_crimson');
+    expect(target.status.bleed).toBe(2);
+  });
+
+  it('spares only the first hero who would fall each battle with the Saint’s Knucklebone', async () => {
+    const engine = setup();
+    grant(engine, 'knucklebone');
+    const stalker = unit(engine, 'enemy_stalker');
+    const [duelist, crimson] = engine.heroes;
+    stalker.currentHP = 99;
+    stalker.maxHP = 99;
+    forceBasic(stalker, 6, { targeting: 'weakest' });
+    duelist.currentHP = 2;
+    await castThen(engine, stalker.id, 'hero_bodyguard');
+    expect(duelist.currentHP).toBe(1);
+
+    duelist.currentHP = 20;
+    crimson.currentHP = 2;
+    forceBasic(stalker, 6, { targeting: 'weakest' });
+    await castThen(engine, stalker.id, 'hero_crimson');
+    expect(crimson.currentHP).toBe(0);
+  });
+
+  it('dims the lantern only on even rounds with the Long Wick', async () => {
+    const engine = setup();
+    grant(engine, 'wick');
+    freezeEnemies(engine);
+    const light = [];
+    for (let round = 2; round <= 4; round++) {
+      await castThen(engine);
+      light.push(engine.torchlight);
+    }
+    expect(light).toEqual([7, 7, 6]);
+  });
+});
+
 describe('enemy habits', () => {
   it('lets the Acolyte prey on the most shaken hero who still has Sanity', async () => {
     const engine = setup();

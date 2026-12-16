@@ -187,7 +187,18 @@ export type AfflictionId = 'terrified' | 'wrathful' | 'despairing' | 'paranoid' 
 
 export type EncounterId = 'vigil' | 'hunt' | 'procession';
 
-export type RewardId = 'whetstone' | 'bulwark' | 'salts' | 'dressing' | 'oil';
+export type RewardId =
+  | 'whetstone'
+  | 'bulwark'
+  | 'ember'
+  | 'veil'
+  | 'thornwreath'
+  | 'hook'
+  | 'knucklebone'
+  | 'wick'
+  | 'salts'
+  | 'dressing'
+  | 'oil';
 
 export interface RunStats {
   totalRounds: number;

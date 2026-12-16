@@ -1714,6 +1714,11 @@ button:focus-visible {
 [data-id="brazier"] .offer-seal { --tone: var(--torch-low-lo); color: var(--torch-low-hi); }
 [data-id="rations"] .offer-seal { --tone: var(--gold-deep); }
 [data-id="reliquary"] .offer-seal { --tone: color-mix(in srgb, var(--boss) 36%, var(--ink)); }
+[data-id="ember"] .offer-seal { --tone: var(--torch-low-lo); color: var(--torch-low-hi); }
+[data-id="wick"] .offer-seal { --tone: color-mix(in srgb, var(--torch-steady-lo) 60%, var(--ink)); color: var(--torch-steady-hi); }
+[data-id="veil"] .offer-seal { --tone: color-mix(in srgb, var(--kw-sanity) 36%, var(--ink)); color: var(--kw-sanity); }
+[data-id="thornwreath"] .offer-seal { --tone: color-mix(in srgb, var(--kw-thorns) 40%, var(--ink)); color: var(--ally-soft); }
+[data-id="hook"] .offer-seal { --tone: color-mix(in srgb, var(--kw-bleed) 40%, var(--ink)); color: var(--foe-soft); }
 
 .offer-seal::before, .offer-seal::after {
   content: '';

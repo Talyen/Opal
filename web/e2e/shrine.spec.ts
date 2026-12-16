@@ -23,7 +23,7 @@ test('choosing an offering at the Shrine and ascending starts the next battle', 
 });
 
 test('taking spoils keeps a relic and presses on to the next battle', async ({ page }) => {
-  await open(page, '?spoils=1&seed=2');
+  await open(page, '?spoils=1&seed=4');
   await expect(page.locator('.shrine .offer')).toHaveCount(3);
   await expect(page.locator('.path-marks i')).toHaveCount(7);
   await expect(page.locator('.path-marks i.here')).toHaveCount(1);
@@ -128,7 +128,7 @@ test('party inspection shows only current values and preserves the selection', a
 });
 
 test('Field Dressing discloses a full party and reports only actual gains', async ({ page }) => {
-  await open(page, '?spoils=1&seed=1');
+  await open(page, '?spoils=1&seed=9');
   await page.locator('[data-id="dressing"]').hover();
   await expect(page.locator('.detail .offer-name')).toHaveText('Field Dressing');
   await expect(page.locator('.offer .offer-name')).toHaveCount(0);
@@ -137,7 +137,7 @@ test('Field Dressing discloses a full party and reports only actual gains', asyn
   await expect(page.locator('#s-confirm')).toBeDisabled();
   await page.keyboard.press('Enter');
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.takenOffer)).toBeNull();
-  await open(page, '?battle=1&seed=1');
+  await open(page, '?battle=1&seed=9');
   await page.evaluate(() => {
     const engine = window.__OPALESCENT_ENGINE__;
     engine.heroes[0].currentHP = 0;
@@ -152,8 +152,8 @@ test('Field Dressing discloses a full party and reports only actual gains', asyn
 });
 
 test('a fully recovered party can pass an entirely ineffective offer', async ({ page }) => {
-  // Seed 10 offers Smelling Salts, Lamp Oil and Field Dressing, none of which can help a full party.
-  await open(page, '?battle=1&seed=10');
+  // Seed 73 offers Smelling Salts, Lamp Oil and Field Dressing, none of which can help a full party.
+  await open(page, '?battle=1&seed=73');
   await page.evaluate(() => {
     const e = window.__OPALESCENT_ENGINE__;
     e.torchlight = 10;

@@ -46,12 +46,13 @@ export function statuses(u: Combatant): Status[] {
   return out;
 }
 
-export const torchCopy = (t: number) =>
+/** The flame's state and penalties. `longWick`: the Long Wick halves how often it dims. */
+export const torchCopy = (t: number, longWick = false) =>
   t < TORCH_FAILING
     ? { name: 'Failing', desc: 'Enemy hits deal 1 more damage.\nSanity drain increases by 1.' }
     : t < TORCH_GUTTERING
       ? { name: 'Guttering', desc: 'Sanity drain increases by 1.\nBelow 4, enemy hits deal 1 more damage.' }
-      : { name: 'Steady', desc: 'Lose 1 light each round.\nBelow 5, Sanity drain increases by 1.' };
+      : { name: 'Steady', desc: `Lose 1 light ${longWick ? 'every other' : 'each'} round.\nBelow 5, Sanity drain increases by 1.` };
 
 /** Unified cooldowns (no SP): Basics are always ready. */
 export const cooldownOf = (hero: Combatant, kind: AbilityKind) =>

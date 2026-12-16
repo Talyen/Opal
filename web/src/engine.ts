@@ -81,6 +81,8 @@ export function healthAfterOffer(h: Combatant, offer: Offering) {
 
 /** Block the Bulwark Charm grants every hero at the start of each battle. */
 const BULWARK_BLOCK = 2;
+/** Thorns the Thornwreath grants every hero at the start of each battle. */
+const THORNWREATH_THORNS = 2;
 /** Armor the Seraph gains when the Choir is unbound. */
 const BOSS_PHASE_ARMOR = 3;
 /** Chance an enemy uses a ready Skill instead of its Basic. Ultimates always fire when ready. */
@@ -186,6 +188,8 @@ export class CombatEngine {
   /** The three spoils on offer at a reward stop. */
   rewardOffers: RewardId[] = [];
   rewardResultText: string | null = null;
+  /** Saint's Knucklebone: whether it has spared a hero this battle. */
+  private knuckleboneSpent = false;
 
   heroes: Combatant[] = [];
   enemies: Combatant[] = [];
@@ -408,12 +412,14 @@ export class CombatEngine {
     const crown = this.hasRelic('crown_gilded_thorns');
     const relicReduction = crown ? 1 : 0;
     const openingBlock = this.hasRelic('bulwark_charm') ? BULWARK_BLOCK : 0;
+    const openingThorns = this.hasRelic('thornwreath') ? THORNWREATH_THORNS : 0;
+    this.knuckleboneSpent = false;
     for (const h of this.heroes) {
       const skill = h.abilities.find((a) => a.kind === 'skill');
       const ult = h.abilities.find((a) => a.kind === 'ultimate');
       h.riposte = false;
       // Statuses never carry between battles. The Crown of Gilded Thorns grants 1 Forge.
-      h.status = { ...emptyStatus(), forge: crown ? 1 : 0 };
+      h.status = { ...emptyStatus(), forge: crown ? 1 : 0, thorns: h.currentHP > 0 ? openingThorns : 0 };
       h.shield = h.currentHP > 0 ? openingBlock : 0;
       h.skillCooldown = skill?.initialCooldown ?? 0;
       const initCd = ult?.initialCooldown ?? 2;
@@ -531,6 +537,16 @@ export class CombatEngine {
           if (!basic || !dmg || dmg.type !== 'damage') continue;
           dmg.amount += 1;
           basic.description = basic.description.replace(/Deal \d+/, `Deal ${dmg.amount}`);
+        }
+        break;
+      case 'hook':
+        for (const h of this.heroes) {
+          const basic = h.abilities.find((a) => a.kind === 'basic');
+          for (const eff of basic?.effects ?? []) {
+            if (eff.type !== 'damage' || eff.damageType !== 'physical') continue;
+            eff.damageType = 'bleed';
+            basic!.description = basic!.description.replace('Physical damage', 'Bleed damage');
+          }
         }
         break;
       case 'salts':
@@ -728,7 +744,8 @@ export class CombatEngine {
 
   private async processResolveQueue(heroesToCheck: Combatant[], gen: number): Promise<boolean> {
     for (const rh of heroesToCheck) {
-      if (rh.currentHP <= 0 || rh.resolveState !== 'none') continue;
+      // A Mourning Veil can lift a hero off 0 Sanity before their check.
+      if (rh.currentHP <= 0 || rh.resolveState !== 'none' || rh.sanity > 0) continue;
       this.stats.resolveChecks += 1;
       const isVirtuous = this.rng() < 0.3;
       sound.playResolveBell(isVirtuous);
@@ -799,7 +816,8 @@ export class CombatEngine {
     if (this.turnQueue.length === 0) {
       this.roundNumber += 1;
       this.stats.totalRounds += 1;
-      this.torchlight = Math.max(TORCH_MIN, this.torchlight - 1);
+      // The Long Wick only burns down on even rounds.
+      if (!this.hasRelic('long_wick') || this.roundNumber % 2 === 0) this.torchlight = Math.max(TORCH_MIN, this.torchlight - 1);
       this.rebuildTurnQueue();
     }
 
@@ -1029,16 +1047,26 @@ export class CombatEngine {
 
   /** Health damage that ignores Block and Armor: damage over time and detonations. */
   private dealDirect(ctx: Resolution, target: Combatant, amount: number, _type: DamageType): number {
-    const dealt = Math.min(target.currentHP, Math.max(0, amount));
+    let dealt = Math.min(target.currentHP, Math.max(0, amount));
     if (dealt <= 0) return 0;
+    // Saint's Knucklebone spares the first hero who would fall each battle. Never in a preview.
+    const spared = target.isHero && dealt === target.currentHP && ctx.heroes === this.heroes && this.hasRelic('saints_knucklebone') && !this.knuckleboneSpent;
+    if (spared) {
+      this.knuckleboneSpent = true;
+      dealt -= 1;
+    }
     target.currentHP -= dealt;
     if (target.currentHP <= 0) target.riposte = false;
-    ctx.floats.push({
-      targetId: target.id,
-      text: target.isHero ? `-${dealt}` : `${dealt}`,
-      colorHex: pixi(target.isHero ? 'floatHurt' : 'floatDamage'),
-      isLarge: false
-    });
+    if (dealt > 0) {
+      ctx.floats.push({
+        targetId: target.id,
+        text: target.isHero ? `-${dealt}` : `${dealt}`,
+        colorHex: pixi(target.isHero ? 'floatHurt' : 'floatDamage'),
+        isLarge: false
+      });
+    }
+    if (spared) ctx.floats.push({ targetId: target.id, text: 'Spared', colorHex: pixi('floatHeal'), isLarge: false });
+    if (!target.isHero && target.currentHP <= 0) this.onEnemyFalls(ctx);
     if (!target.isHero) {
       ctx.damageDealt += dealt;
       if (target.isBoss && !target.bossPhaseTwo && target.currentHP > 0 && target.currentHP / target.maxHP <= 0.52) {
@@ -1051,6 +1079,14 @@ export class CombatEngine {
       }
     }
     return dealt;
+  }
+
+  /** Relics that answer a kill. Runs in previews too, so the party sees what a lethal blow restores. */
+  private onEnemyFalls(ctx: Resolution) {
+    if (this.hasRelic('ember_phial')) ctx.torchlight = clamp(ctx.torchlight + 1, TORCH_MIN, TORCH_MAX);
+    if (this.hasRelic('mourning_veil')) {
+      for (const h of ctx.heroes) if (h.currentHP > 0) h.sanity = Math.min(SANITY_MAX, h.sanity + 1);
+    }
   }
 
   private heal(ctx: Resolution, h: Combatant, amount: number) {
